@@ -10,6 +10,12 @@ const tick = p => { progress.total++; p.finally(() => { progress.done++; progres
 async function gz(url) { const r = await fetch(url); if (!r.ok) throw new Error('Nie udało się pobrać ' + url); const b = await r.arrayBuffer(), u = new Uint8Array(b, 0, 2); return u[0] === 0x1f && u[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }
 export const loadJSON = url => tick(gz(url).then(b => JSON.parse(new TextDecoder().decode(b))));
 export const loadBin = url => tick(gz(url).then(buf => { const hl = new DataView(buf).getUint32(0, true); return { buf, at: 4 + hl, head: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))) }; }));
+/* kafel miasta: nagłówek + mapa światła (WebP) i nawierzchni rozpakowane do tablic */
+export async function loadTile(url, n) {
+  const buf = await gz(url), hl = new DataView(buf).getUint32(0, true), bin = { buf, at: 4 + hl, head: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))) }, [lo, ll] = bin.head.light, [so, sl] = bin.head.surf;
+  const ids = new Uint8Array(await new Response(new Blob([new Uint8Array(buf, bin.at + so, sl)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), im = new Image(), u = URL.createObjectURL(new Blob([new Uint8Array(buf, bin.at + lo, ll)], { type: 'image/webp' })); im.src = u; await im.decode(); URL.revokeObjectURL(u);
+  const c = canvas(n), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const light = new Uint8Array(x.getImageData(0, 0, n, n).data.buffer); c.width = c.height = 1; return { bin, ids, light };
+}
 export const loadImg = (url, w, h) => tick((async () => { const r = await fetch(url); if (!r.ok) throw new Error('Nie udało się pobrać ' + url); const im = new Image(); im.src = URL.createObjectURL(await r.blob()); await im.decode(); if (!w) return im; const c = canvas(w, h || w); c.getContext('2d').drawImage(im, 0, 0, w, h || w); return c; })());
 export const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export function tex(img, o = {}) { const t = new T.Texture(img); t.colorSpace = o.linear ? T.NoColorSpace : T.SRGBColorSpace; t.wrapS = t.wrapT = o.clamp ? T.ClampToEdgeWrapping : T.RepeatWrapping; t.anisotropy = o.an || 4; if (o.noFlip) t.flipY = false; if (o.nearest) { t.minFilter = t.magFilter = T.NearestFilter; t.generateMipmaps = false; } t.needsUpdate = true; return t; }

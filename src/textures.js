@@ -40,7 +40,7 @@ export function groundTextures(asphalt, grass, S, an) {
 }
 
 /* ---------- elewacje: płótno 1 segment × 1 piętro; alfa koloru = maska tynku (barwiona) ---------- */
-export const F = { blokA: 0, blokB: 1, blokM: 2, piw: 3, domA: 4, domB: 5, domD: 6, domM: 7, modA: 8, modB: 9, hala: 10, witr: 11, biuro: 12, garaz: 13, kosc: 14, mallA: 15, mallB: 16, dach: 17, papa: 18, blacha: 19, tynk: 20, klinkier: 21 };
+export const F = { blokA: 0, blokB: 1, blokM: 2, piw: 3, domA: 4, domB: 5, domD: 6, domM: 7, modA: 8, modB: 9, hala: 10, witr: 11, biuro: 12, garaz: 13, kosc: 14, mallA: 15, mallB: 16, dach: 17, papa: 18, blacha: 19, tynk: 20, klinkier: 21, kamA: 22, kamB: 23 };
 export function facadeTextures(S, an) {
   const col = [], nor = []; const k = S / 512;
   const mk = (fn, rough = 225, kn = 1.2, wall = true) => {
@@ -84,5 +84,7 @@ export function facadeTextures(S, an) {
   mk((a, x, y) => { for (let i = 0; i < 512; i += 42.67) { x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(i, 0, 4, 512); x.fillStyle = 'rgba(255,255,255,.2)'; x.fillRect(i + 5, 0, 4, 512); y.fillStyle = '#eee'; y.fillRect(i, 0, 8, 512); } }, 110, 1, false);
   mk(() => { }, 225);
   mk((a, x, y) => { x.fillStyle = '#c7bdb2'; x.fillRect(0, 0, 512, 512); y.fillStyle = '#555'; y.fillRect(0, 0, 512, 512); for (let j = 0; j < 32; j++) for (let i = -1; i < 10; i++) { const X = i * 51.2 + (j % 2 ? 25.6 : 0), l = rng(((i + 10) % 10) * 77 + j)(); x.fillStyle = `rgb(${150 + l * 34},${84 + l * 26},${64 + l * 20})`; x.fillRect(X + 2, j * 16 + 2, 47, 12); y.fillStyle = '#ddd'; y.fillRect(X + 2, j * 16 + 2, 47, 12); } }, 215, .6);
+  const kam = (a, ped) => { const x = a.x, y = a.y; x.fillStyle = 'rgba(0,0,0,.13)'; x.fillRect(0, 0, 512, 5); y.fillStyle = '#d8d8d8'; y.fillRect(0, 488, 512, 24); x.fillStyle = 'rgba(255,255,255,.3)'; x.fillRect(0, 488, 512, 22); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 508, 512, 4); a.hole(166, 116, 180, 290); a.rect(142, 104, 24, 318, '#ece8dd', 220, 190); a.rect(346, 104, 24, 318, '#ece8dd', 220, 190); a.rect(130, 84, 252, 26, '#f1ede3', 240, 190); if (ped) { x.fillStyle = '#efeadf'; x.beginPath(); x.moveTo(124, 84); x.lineTo(256, 34); x.lineTo(388, 84); x.fill(); x.fillStyle = 'rgba(0,0,0,.2)'; x.beginPath(); x.moveTo(166, 76); x.lineTo(256, 44); x.lineTo(346, 76); x.fill(); y.fillStyle = '#eee'; y.beginPath(); y.moveTo(124, 84); y.lineTo(256, 34); y.lineTo(388, 84); y.fill(); } a.rect(134, 406, 244, 20, '#d9d4c8', 235, 190); a.rect(166, 116, 180, 290, '#e7e4da', 120, 100); a.glass(172, 122, 84, 94, 1, '#e7e4da'); a.glass(256, 122, 84, 94, 1, '#e7e4da'); a.glass(172, 218, 84, 184, 2, '#e7e4da'); a.glass(256, 218, 84, 184, 1, '#e7e4da'); };
+  mk(a => kam(a, true)); mk(a => kam(a, false));
   return { map: rawTex(col, false, an), nor: rawTex(nor, true, an) };
 }

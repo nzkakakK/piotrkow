@@ -37,17 +37,26 @@
   <div id="panel">
     <h1>Piotrków</h1>
     <h2>Czym ruszasz</h2><div id="mveh" class="cards"></div>
+    <div id="places"><h2>Skąd ruszasz</h2><div id="mpla" class="chips"></div><button id="mpick" type="button">Wybierz punkt na mapie</button></div>
+    <div id="lines" hidden><h2>Linia MZK</h2><div id="mlin" class="chips"></div></div>
     <h2>Pogoda</h2><div id="mwea" class="chips"></div>
     <h2><label for="mhour">Godzina</label> <output id="mhl"></output></h2><input id="mhour" type="range" min="0" max="23.99" step=".25">
     <h2>Upływ czasu</h2><div id="mflo" class="chips"></div>
     <h2>Ruch na ulicach</h2><div id="mtra" class="chips"></div>
     <h2>Jakość obrazu</h2><div id="mqua" class="chips"></div>
     <h2><label for="mpl">Tablica Laguny</label></h2><input id="mpl" type="text" maxlength="10" autocomplete="off" autocapitalize="characters">
-    <details><summary>Sterowanie na klawiaturze</summary><dl><dt>W S A D</dt><dd>jazda i chodzenie</dd><dt>Spacja</dt><dd>hamulec ręczny</dd><dt>Shift</dt><dd>bieg</dd><dt>F</dt><dd>wsiądź lub wysiądź, także do cudzego auta</dd><dt>J</dt><dd>weź zlecenie albo je anuluj</dd><dt>C</dt><dd>kamera</dd><dt>Z X V</dt><dd>kierunkowskazy i awaryjne</dd><dt>L H</dt><dd>światła, klakson</dd><dt>B</dt><dd>duża mapa</dd><dt>R</dt><dd>wróć na drogę</dd><dt>T M</dt><dd>godzina do przodu, dźwięk</dd><dt>Esc</dt><dd>menu</dd></dl><p>Działa też pad. Myszą lub palcem obracasz kamerę.</p></details>
+    <details><summary>Sterowanie na klawiaturze</summary><dl><dt>W S A D</dt><dd>jazda i chodzenie</dd><dt>Spacja</dt><dd>hamulec ręczny</dd><dt>Shift</dt><dd>bieg</dd><dt>F</dt><dd>wsiądź lub wysiądź, także do autobusu, pociągu i samolotu</dd><dt>J</dt><dd>weź zlecenie albo je anuluj</dd><dt>C</dt><dd>kamera</dd><dt>Z X V</dt><dd>kierunkowskazy i awaryjne</dd><dt>L H</dt><dd>światła, klakson</dd><dt>B</dt><dd>mapa miasta, trasa i nowy start</dd><dt>Lot</dt><dd>W S moc, strzałki ster, A D kierunek</dd><dt>R</dt><dd>wróć na drogę</dd><dt>T M</dt><dd>godzina do przodu, dźwięk</dd><dt>Esc</dt><dd>menu</dd></dl><p>Działa też pad. Myszą lub palcem obracasz kamerę.</p></details>
     <details><summary>Źródła danych i modeli</summary><p>Mapa: © OpenStreetMap contributors (ODbL), Overture Maps Foundation, GUGiK. Postacie: Microsoft Rocketbox (MIT). Drzewa: ez-tree, Daniel Greenheck (MIT). Asfalt: Poly Haven (CC0). Silnik 3D: three.js (MIT). Model Laguny: aplikacja Laguna. Wysokości i elewacje budynków są przybliżone.</p></details>
   </div>
-  <div id="foot"><button id="restart" hidden>Od Liściastej</button><button id="go">Jedź</button></div>
+  <div id="foot"><button id="restart" hidden>Od początku</button><button id="go">Jedź</button></div>
 </main>
+<div id="mapa" hidden>
+  <canvas id="mcv"></canvas>
+  <div id="mbar"><button id="mx" type="button" aria-label="Zamknij mapę">←</button><input id="mq" type="search" placeholder="Szukaj ulicy lub miejsca" autocomplete="off" aria-label="Szukaj ulicy lub miejsca"></div><div id="mres" hidden></div>
+  <div id="mzoom"><button id="mme" type="button" aria-label="Moja pozycja">◎</button><button id="mzin" type="button" aria-label="Przybliż">+</button><button id="mzout" type="button" aria-label="Oddal">−</button></div>
+  <div id="mcard" hidden><b id="mct"></b><span id="mcs"></span><div><button id="mstart" type="button">Start tutaj</button><button id="mroute" type="button">Wyznacz trasę</button></div></div>
+  <div id="matt"><span id="mscale"></span>© OpenStreetMap contributors</div>
+</div>
 <div id="load"><b>Piotrków</b><div id="bar"><i></i></div><span>Wczytywanie mapy</span></div>
 <script type="module" src="app.js"></script>
 </body>
