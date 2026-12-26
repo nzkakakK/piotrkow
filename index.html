@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0d1013">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Piotrków">
+<title>Piotrków: jazda po mieście</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<link rel="icon" href="ikona-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="radar"><canvas id="map" width="300" height="200"></canvas></div>
+  <div id="stat"><div id="time"></div><div id="cash"></div><div id="stars" aria-label="Poziom poszukiwania"></div></div>
+  <div id="job"><b id="jobt"></b><span id="jobd"></span></div>
+  <div id="dash"><canvas id="gauge" width="300" height="300"></canvas><div id="num"><b id="spd">0</b><small>km/h</small><i id="gear">N</i></div><div id="tell"><i id="il">◀</i><i id="ih">≣D</i><i id="esp">ESP</i><i id="ip">(P)</i><i id="ir">▶</i></div></div>
+  <div id="place"><div id="cue"></div><div id="zone"></div><div id="street"></div></div>
+  <div id="hint"></div>
+</div>
+<div id="ctl">
+  <div id="pad"><i id="knob"></i></div>
+  <button id="brk" aria-label="Hamulec i wsteczny">Hamuj</button><button id="gas" aria-label="Gaz">Gaz</button><button id="hb" aria-label="Hamulec ręczny">Ręczny</button>
+  <div id="row"><button id="bmenu">Menu</button><button id="bcam">Kamera</button><button id="bact">Auto</button><button id="bjob">Zlecenie</button><button id="blig">Światła</button><button id="horn">Klakson</button><button id="bres">Na drogę</button></div>
+</div>
+<div id="toast" role="status"></div><div id="big" role="status"></div><div id="fade"></div>
+<main id="menu">
+  <div id="panel">
+    <h1>Piotrków</h1>
+    <h2>Czym ruszasz</h2><div id="mveh" class="cards"></div>
+    <h2>Pogoda</h2><div id="mwea" class="chips"></div>
+    <h2><label for="mhour">Godzina</label> <output id="mhl"></output></h2><input id="mhour" type="range" min="0" max="23.99" step=".25">
+    <h2>Upływ czasu</h2><div id="mflo" class="chips"></div>
+    <h2>Ruch na ulicach</h2><div id="mtra" class="chips"></div>
+    <h2>Jakość obrazu</h2><div id="mqua" class="chips"></div>
+    <h2><label for="mpl">Tablica Laguny</label></h2><input id="mpl" type="text" maxlength="10" autocomplete="off" autocapitalize="characters">
+    <details><summary>Sterowanie na klawiaturze</summary><dl><dt>W S A D</dt><dd>jazda i chodzenie</dd><dt>Spacja</dt><dd>hamulec ręczny</dd><dt>Shift</dt><dd>bieg</dd><dt>F</dt><dd>wsiądź lub wysiądź, także do cudzego auta</dd><dt>J</dt><dd>weź zlecenie albo je anuluj</dd><dt>C</dt><dd>kamera</dd><dt>Z X V</dt><dd>kierunkowskazy i awaryjne</dd><dt>L H</dt><dd>światła, klakson</dd><dt>B</dt><dd>duża mapa</dd><dt>R</dt><dd>wróć na drogę</dd><dt>T M</dt><dd>godzina do przodu, dźwięk</dd><dt>Esc</dt><dd>menu</dd></dl><p>Działa też pad. Myszą lub palcem obracasz kamerę.</p></details>
+    <details><summary>Źródła danych i modeli</summary><p>Mapa: © OpenStreetMap contributors (ODbL), Overture Maps Foundation, GUGiK. Postacie: Microsoft Rocketbox (MIT). Drzewa: ez-tree, Daniel Greenheck (MIT). Asfalt: Poly Haven (CC0). Silnik 3D: three.js (MIT). Model Laguny: aplikacja Laguna. Wysokości i elewacje budynków są przybliżone.</p></details>
+  </div>
+  <div id="foot"><button id="restart" hidden>Od Liściastej</button><button id="go">Jedź</button></div>
+</main>
+<div id="load"><b>Piotrków</b><div id="bar"><i></i></div><span>Wczytywanie mapy</span></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
