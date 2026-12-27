@@ -1,0 +1,67 @@
+// Zniszczenia aut: strefy wgnieceń, silnik, zawieszenie i opony; gięcie blach w shaderze; odpryski na jezdni
+import { T, std, clamp } from './core.js';
+export const DMG = { mode: 2 }; // 0 wyłączone, 1 tylko wygląd, 2 wygląd i wpływ na jazdę
+const CORNER = .6, SIDE = .32;
+
+export class Damage {
+  /* a: [przód lewy, przód prawy, tył lewy, tył prawy], b: [lewy bok przód, lewy tył, prawy przód, prawy tył], wgniecenia w metrach */
+  constructor(hl, hw) { this.hl = hl; this.hw = hw; this.reset(); }
+  reset() { this.a = [0, 0, 0, 0]; this.b = [0, 0, 0, 0]; this.eng = 1; this.bend = [0, 0, 0, 0]; this.flat = [0, 0, 0, 0]; this.n = 0; }
+  /* punkt i normalna w układzie auta (x do przodu, y w prawo, normalna do wnętrza auta), dv: zmiana prędkości auta [m/s] */
+  hit(x, y, nx, ny, dv) {
+    if (!DMG.mode || dv < 1.6) return 0; const { a, b, hl, hw } = this, k = (dv - 1.6) * .025, F = Math.max(0, -nx), R = Math.max(0, nx), L = Math.max(0, ny), P = Math.max(0, -ny), tx = x / hl, wr = clamp(.5 + y / hw * .55, .08, .92), wx = clamp(.5 + tx * .75, 0, 1); this.n++;
+    const A = (i, v) => { a[i] = Math.min(CORNER, a[i] + v); }, B = (i, v) => { b[i] = Math.min(SIDE, b[i] + v); };
+    A(0, k * F * (1 - wr) * 1.5); A(1, k * F * wr * 1.5); A(2, k * R * (1 - wr) * 1.5); A(3, k * R * wr * 1.5); B(0, k * L * wx); B(1, k * L * (1 - wx)); B(2, k * P * wx); B(3, k * P * (1 - wx));
+    if (Math.abs(tx) > .75) { const i = tx > 0 ? 0 : 2; A(i, k * L * .5); A(i + 1, k * P * .5); }
+    if (dv > 4.5) this.eng = Math.max(0, this.eng - (dv - 4.5) * (F * (tx > .3 ? .03 : .012) + (L + P) * (tx > .3 ? .012 : .004) + R * .004));
+    if (dv > 4) { let bi = 0, bd = 1e9; for (let i = 0; i < 4; i++) { const d = Math.hypot((i < 2 ? hl * .57 : -hl * .57) - x, (i % 2 ? hw : -hw) - y); if (d < bd) { bd = d; bi = i; } } const s = (dv - 4) * .045 * clamp(1.7 - bd, .25, 1.1); this.bend[bi] = Math.min(1, this.bend[bi] + s); if (dv > 9 && bd < 1.35 && Math.random() < (dv - 6) * .06 || this.bend[bi] > .9) this.flat[bi] = 1; }
+    return dv;
+  }
+  /* to samo dla punktu i normalnej w układzie świata */
+  hitAt(o, px, pz, nx, nz, dv) { const c = Math.cos(o.yaw), s = Math.sin(o.yaw), X = px - o.x, Z = pz - o.z; return this.hit(clamp(c * X - s * Z, -this.hl, this.hl), clamp(s * X + c * Z, -this.hw, this.hw), c * nx - s * nz, s * nx + c * nz, dv); }
+  /* ocieranie: tylko lakier */
+  scrape(x, ny) { if (!DMG.mode) return; const i = (ny > 0 ? 0 : 2) + (x > 0 ? 0 : 1); if (this.b[i] < .075) this.b[i] += .0009; }
+  lamp(front, right) { return this.a[(front ? 0 : 2) + (right ? 1 : 0)] < .15 ? 1 : 0; }
+  get any() { return this.n > 0 || this.b.some(v => v > .004); }
+  get body() { return (this.a.reduce((s, v) => s + v / CORNER, 0) + this.b.reduce((s, v) => s + v / SIDE, 0)) / 8; }
+  get cost() { return Math.round((this.body * 900 + (1 - this.eng) * 500 + this.flat.reduce((s, v) => s + v, 0) * 80 + this.bend.reduce((s, v) => s + v, 0) * 90) / 10) * 10; }
+  /* wpływ na jazdę */
+  get on() { return DMG.mode === 2; }
+  get power() { return !this.on ? 1 : this.eng <= 0 ? 0 : .4 + .6 * Math.min(1, this.eng * 1.25); }
+  get pull() { const { bend: b, flat: f } = this; return this.on ? clamp((b[1] - b[0]) * .035 + (f[1] - f[0]) * .03 + (f[3] - f[2]) * .008, -.06, .06) : 0; }
+}
+
+/* ---------- gięcie blach: przesunięcie wierzchołka i natężenie uszkodzenia ---------- */
+export const DENT = `
+  float dSide(vec3 p,vec4 b){ float k=smoothstep(-.9,.9,p.x); return p.z<0.?mix(b.y,b.x,k):mix(b.w,b.z,k); }
+  vec4 dent(vec3 p,vec4 a,vec4 b,vec2 h){ float big=step(3.5,h.x);
+    float lr=smoothstep(-.7,.7,p.z/h.y), f=mix(a.x,a.y,lr), r=mix(a.z,a.w,lr), s=dSide(p,b)*(1.-.55*big);
+    float wf=smoothstep(h.x-1.5,h.x,p.x), wr=smoothstep(h.x-1.3,h.x,-p.x), nz=abs(p.z)/h.y;
+    float ws=smoothstep(.4,.95,nz)*(1.-.7*smoothstep(.8,1.35,p.y))*(1.-.5*smoothstep(h.x-.9,h.x,abs(p.x)));
+    vec3 u=p*mix(1.,.33,big); float j=sin(u.x*9.+u.z*6.)*sin(u.y*12.+u.z*8.), j2=sin(u.x*7.-u.y*9.)*cos(u.z*11.+u.x*4.);
+    vec3 o=vec3(-f*wf*(.95+j*.4)+r*wr*(.95+j*.4),0.,0.); float up=smoothstep(.62,.95,p.y)*(1.-smoothstep(1.15,1.5,p.y));
+    o.y=f*(up*.75*wf*(1.-wf)*4.*(.75+j2*.35)-.16*wf*wf+j2*.1*wf)+r*(up*.3*wr*(1.-wr)*4.*(.7+j2*.4)-.1*wr*wr+j2*.1*wr);
+    o.z=-sign(p.z)*s*ws*(.9+j*.45)+(f*wf+r*wr)*(j2*.16+sign(p.z)*nz*.1); o.y+=s*ws*j*.18;
+    return vec4(o,clamp(max(max(f*wf,r*wr),s*ws*1.7)*2.6,0.,1.4)); }
+  /* szyby pękają od uderzeń w swoją stronę */
+  float dGlass(vec3 p,vec4 a,vec4 b,vec2 h){ float lr=smoothstep(-.8,.8,p.z/h.y); return max(max(mix(a.x,a.y,lr)*smoothstep(-.1,.5,p.x),mix(a.z,a.w,lr)*smoothstep(-.6,-1.3,p.x)),dSide(p,b)*1.7*smoothstep(.45,.62,abs(p.z)/h.y))*2.; }
+  float dLamp(vec3 p,vec4 a){ return step(.15,p.x>0.?(p.z<0.?a.x:a.y):(p.z<0.?a.z:a.w)); }`;
+/* rysy, goła blacha i sadza na lakierze; siatka pęknięć na szybie */
+export const DENTF = `
+  vec3 dPaint(vec3 c,vec3 p,float w){ if(w<.02) return c; w=min(w,1.); vec2 q=vec2(p.x+p.z*.7,p.y); vec3 base=c; float m=vn(q*vec2(2.2,3.)+p.z*3.);
+    float l=vn(vec2(q.x*3.2+q.y*2.,q.y*95.+q.x*6.)+p.z), chip=vn(q*vec2(17.,23.)+p.z*9.);
+    c=mix(c,c*.72+vec3(.035),smoothstep(.1,.8,w)*.8); // zmatowienie i brud
+    c=mix(c,mix(base,vec3(.55,.54,.53),.5),step(.9-.17*w,l)*step(.38,m+w*.25)); // zadrapania
+    c=mix(c,mix(base,vec3(.4,.39,.38),.75),step(1.32-.36*w,chip*.8+m*.5)*step(.3,w)); // odpryski do blachy
+    return mix(c,vec3(.05,.045,.045),step(1.3-.5*w,chip*.4+m*.8)*.7); }
+  float dCrack(vec2 q){ vec2 i=floor(q),f=fract(q); float a=9.,b=9.; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++){ vec2 g=vec2(x,y), o=fract(sin(vec2(dot(i+g,vec2(127.1,311.7)),dot(i+g,vec2(269.5,183.3))))*43758.5); float d=length(g+o-f); if(d<a){ b=a; a=d; } else if(d<b) b=d; } return 1.-smoothstep(.02,.09,b-a); }`;
+export const dentDepth = (head, args) => { const m = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); m.onBeforeCompile = s => { Object.assign(s.uniforms, args.uniforms || {}); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + head + DENT).replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed+=dent(position,${args.v}).xyz;`); }; m.customProgramCacheKey = () => 'dentD' + args.v; return m; };
+
+/* ---------- odpryski: szkło, plastik i kawałki lakieru ---------- */
+export function createDebris(scene, height) {
+  const N = 110, P = Array.from({ length: N }, () => ({ l: 0 })), m = new T.InstancedMesh(new T.TetrahedronGeometry(1), std({ side: T.DoubleSide, flatShading: true, roughness: .4 }, { key: 'debris', snow: .4 }), N), M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3(); let hd = 0, live = false; m.frustumCulled = false; m.visible = false; for (let i = 0; i < N; i++) { m.setColorAt(i, new T.Color(1, 1, 1)); m.setMatrixAt(i, M.makeScale(0, 0, 0)); } scene.add(m);
+  const GLASS = new T.Color('#cfe2e6'), PLAST = new T.Color('#1d1b20'), LAMP = new T.Color('#d2461f');
+  return { clear() { for (const p of P) p.l = 0; live = true; },
+    spawn(x, y, z, vx, vz, col, n) { for (let i = 0; i < n; i++) { const p = P[hd], k = Math.random(), a = Math.random() * 6.28, u = 1 + Math.random() * 3; Object.assign(p, { x, y: y + Math.random() * .4, z, vx: vx * (.3 + Math.random() * .6) + Math.cos(a) * u, vy: 1.2 + Math.random() * 3, vz: vz * (.3 + Math.random() * .6) + Math.sin(a) * u, r: a, w: (Math.random() - .5) * 18, l: 14 + Math.random() * 6, g: y - .5, still: 0, sx: k < .4 ? .035 : .05 + Math.random() * .1, sy: k < .4 ? .012 : .02 + Math.random() * .03, sz: k < .4 ? .03 : .04 + Math.random() * .07 }); m.setColorAt(hd, k < .4 ? GLASS : k < .65 ? PLAST : k < .72 ? LAMP : col); hd = (hd + 1) % N; } m.instanceColor.needsUpdate = true; live = true; },
+    update(dt) { if (!live) return; let any = false; for (let i = 0; i < N; i++) { const p = P[i]; if (p.l <= 0) { m.setMatrixAt(i, M.makeScale(0, 0, 0)); continue; } any = true; p.l -= dt; if (!p.still) { p.vy -= 11 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.w * dt; const g = height(p.x, p.z, p.y) + .02; if (p.y < g) { p.y = g; p.vy = -p.vy * .32; p.vx *= .6; p.vz *= .6; p.w *= .55; if (p.vy < .35 && Math.hypot(p.vx, p.vz) < .3) p.still = 1; } } const f = Math.min(1, p.l); m.setMatrixAt(i, M.compose(v.set(p.x, p.y, p.z), q.setFromEuler(e.set(p.still ? 0 : p.r, p.r * 1.7, p.still ? 0 : p.r * .6)), s.set(p.sx * f * .75, p.sy * f, p.sz * f * .75))); } m.instanceMatrix.needsUpdate = true; m.visible = any; live = any; } };
+}

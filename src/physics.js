@@ -1,5 +1,6 @@
 // Model jazdy zręcznościowy na czterech kołach: mocny silnik i hamulce, wspomagane skręcanie, kontrolowany poślizg na ręcznym. Cztery koła z poślizgiem wzdłużnym i bocznym, silnik + skrzynia, transfer masy, ABS/ASR/ESP, zawieszenie, zderzenia
 import { clamp, lerp, sstep, damp, wrap } from './core.js';
+import { Damage } from './szkody.js';
 const G = 9.81;
 // moment [Nm] w funkcji obrotów
 const curve = pts => r => { if (r <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (r < pts[i][0]) return lerp(pts[i - 1][1], pts[i][1], (r - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0])); return 0; };
@@ -18,7 +19,7 @@ const tyre = s => s < 1 ? s * (2 - s) : 1 - .2 * sstep(1, 4.5, s);
 
 export class Car {
   constructor(spec, world) {
-    this.world = world; this.sp = spec; this.x = this.z = this.yaw = 0; this.u = this.v = this.w = 0; this.gear = 1; this.rpm = spec.idle; this.steer = 0; this.shift = 0; this.ax = this.ay = 0; this.on = true;
+    this.world = world; this.sp = spec; this.dmg = new Damage(spec.hl, spec.hw); this.t = 0; this.x = this.z = this.yaw = 0; this.u = this.v = this.w = 0; this.gear = 1; this.rpm = spec.idle; this.steer = 0; this.shift = 0; this.ax = this.ay = 0; this.on = true;
     const a = spec.wb * (1 - spec.cg), b = spec.wb * spec.cg; this.off = 0; // przesunięcie środka masy względem środka modelu
     this.wh = [[a, -1], [a, 1], [-b, -1], [-b, 1]].map(([x, s], i) => ({ x, y: s * spec.tr / 2, front: i < 2, om: 0, rot: 0, slip: 0, fz: spec.m * G / 4, h: 0, mu: 1, k: 0 }));
     this.cgx = 0; this.pitch = this.roll = this.heave = 0; this.vp = this.vr = this.vh = 0; this.revT = 0; this.skid = 0; this.hit = 0; this.esp = false; this.odo = 0; this.acc = 0;
@@ -36,8 +37,9 @@ export class Car {
     const hold = thr < .02 && Math.abs(this.u) < .45; if (hold) brk = Math.max(brk, .6); // auto hold: bez gazu pojazd stoi, także na pochyłości
     /* kierownica: kąt ograniczony tak, by przednie opony pracowały blisko szczytu przyczepności */
     this.inSt = inp.st; const mu = S.mu * lerp(1, .84, wet) * lerp(1, .58, snow), v = Math.max(1, Math.abs(this.u)), lim = Math.min(S.lock, Math.atan(S.wb * mu * G * .92 / (v * v)) + .075 + .02 * mu); let tgt = inp.st * lim; const beta = Math.atan2(this.v, v); if (v > 6) tgt += clamp(beta, -.35, .35) * .55 * (1 - Math.abs(inp.st) * .4);
+    const D = this.dmg, hurt = D.any && D.on; this.t += dt; this.pw = D.power; if (hurt) { /* uszkodzone auto ściąga, bije w kierownicę, przerywa; płonący silnik w końcu gaśnie */ tgt += D.pull * sstep(1.5, 9, v) + Math.sin(this.t * 26) * (D.bend[0] + D.bend[1]) * .004 * sstep(6, 20, v); if (D.eng < .45 && this.pw && Math.sin(this.t * 7.3) + Math.sin(this.t * 17.9) > .55 + D.eng * 3) this.pw *= .15; if (D.eng > 0 && D.eng < .14) D.eng = Math.max(0, D.eng - dt * .008); }
     const rate = (Math.abs(tgt) < Math.abs(this.steer) || tgt * this.steer < 0 ? 6 : 3.6) * lerp(1, .5, sstep(8, 36, v)) * (inp.analog ? 2 : 1); this.steer += clamp(tgt - this.steer, -rate * dt, rate * dt); this.steer = clamp(this.steer, -S.lock, S.lock);
-    for (const w of this.wh) { const p = this.wpos(w.x, w.y), gy = this.gy || 0, id = this.world.surface(p[0], p[1], gy); w.id = id; w.mu = MU[id] * S.mu * lerp(1, .84, wet) * lerp(1, .58, snow); const hg = this.world.height(p[0], p[1], gy) + (id > 8 && id < 14 ? .025 * Math.sin(p[0] * 2.3) * Math.sin(p[1] * 1.9) : 0); w.h = damp(w.h, hg, 28, dt); }
+    for (const w of this.wh) { const p = this.wpos(w.x, w.y), gy = this.gy || 0, id = this.world.surface(p[0], p[1], gy); w.id = id; w.mu = MU[id] * S.mu * lerp(1, .84, wet) * lerp(1, .58, snow); const wi = this.wh.indexOf(w); w.fl = hurt ? D.flat[wi] : 0; w.bd = hurt ? D.bend[wi] : 0; w.mu *= (1 - .16 * w.bd) * (w.fl ? .74 : 1); const hg = this.world.height(p[0], p[1], gy) - (D.flat[wi] ? .055 : 0) + (id > 8 && id < 14 ? .025 * Math.sin(p[0] * 2.3) * Math.sin(p[1] * 1.9) : 0); w.h = damp(w.h, hg, 28, dt); }
     { const W = this.wh; this.gy = (W[0].h + W[1].h + W[2].h + W[3].h) / 4; this.slope = clamp(((W[0].h + W[1].h) - (W[2].h + W[3].h)) / 2 / S.wb, -.2, .2); }
     let n = 0; while (this.acc >= h && n++ < 24) { this.acc -= h; this.step(h, thr, brk, inp.hb); }
     /* nadwozie na sprężynach */
@@ -52,8 +54,8 @@ export class Car {
     let om = 0; for (const i of drv) om += W[i].om; om /= nD; const ratio = (this.gear < 0 ? -3.55 : S.gears[this.gear - 1]) * S.fd, wr = Math.abs(om * ratio) * 9.549; let Te = 0;
     if (this.shift > 0) { this.shift -= h; this.rpm = lerp(this.rpm, Math.max(S.idle, wr), .02); }
     else {
-      const slipR = S.idle + (S.red * .42 - S.idle) * thr, er = Math.max(wr, Math.min(slipR, Math.max(S.idle, wr + 900 * thr))); this.rpm += (er - this.rpm) * .06; Te = thr > .02 ? S.T(Math.max(er, S.idle)) * thr * S.pw : 0; if (wr > S.red) Te = 0; if (thr < .05 && wr > S.idle * 1.15) Te = -S.T(1500) * .16 * (wr / S.red + .3);
-      if (thr < .03 && brk < .03 && !hb && wr < S.idle && this.gear !== 0) Te = S.T(S.idle) * .16; // pełzanie jak w automacie
+      const slipR = S.idle + (S.red * .42 - S.idle) * thr, er = Math.max(wr, Math.min(slipR, Math.max(S.idle, wr + 900 * thr))); this.rpm += (er - this.rpm) * .06; Te = thr > .02 ? S.T(Math.max(er, S.idle)) * thr * S.pw * (this.pw ?? 1) : 0; if (wr > S.red) Te = 0; if (thr < .05 && wr > S.idle * 1.15) Te = -S.T(1500) * .16 * (wr / S.red + .3);
+      if (thr < .03 && brk < .03 && !hb && wr < S.idle && this.gear !== 0 && this.pw !== 0) Te = S.T(S.idle) * .16; // pełzanie jak w automacie
       if (this.gear > 0) { const up = lerp(S.red * .46, S.red * .93, thr ** 1.3), dn = lerp(S.idle * 1.45, S.red * .5, thr ** 2); if (wr > up && this.gear < S.gears.length && !(W[drv[0]].k > .2)) { this.gear++; this.shift = .1; } else if (wr < dn && this.gear > 1 && wr * S.gears[this.gear - 2] / S.gears[this.gear - 1] < up * .92) { this.gear--; this.shift = .07; } }
     }
     const Tw = Te * ratio * .92 / nD;
@@ -64,8 +66,8 @@ export class Car {
       const w = W[i], ui = this.u - this.w * w.y, vi = this.v + this.w * w.x, c = w.front ? cs : 1, s = w.front ? sn : 0, uw = ui * c + vi * s, vw = -ui * s + vi * c, R = S.r, ref = Math.max(Math.abs(uw), 1.6);
       const loose = w.id > 6 && w.id < 14 && w.id !== 10, kp = loose ? .2 : .095, ap = loose ? .22 : .135, k = (w.om * R - uw) / Math.max(ref, Math.abs(w.om * R) * .7), t = vw / ref, a = k / kp, b = t / ap, sg = Math.hypot(a, b), load = w.fz * (1.06 - .06 * w.fz / (base / 4)), F = w.mu * load * tyre(sg), fx = sg > 1e-6 ? F * a / sg : 0, fy = sg > 1e-6 ? -F * b / sg : 0;
       /* hamulce z ABS, ręczny blokuje tył */
-      let Tb = brk * S.brake * R * (w.front ? 1.16 : .56); if (w.abs) Tb *= .25; w.abs = !hb && Math.abs(uw) > 2.5 && k * Math.sign(uw) < -.13 && brk > .05; if (hb && !w.front) Tb = Math.max(Tb, S.m * G * .2 * R);
-      const roll = (loose ? .055 : .011) * w.fz * R, Iw = 1.1 * S.m / 1500 + (drv.includes(i) ? .9 * S.m / 1500 : 0), cap = w.mu * w.fz * R * (kp > .1 ? 1.25 : 1.04), Td = drv.includes(i) ? clamp(Tw, -cap, cap) : 0, K = 2 * w.mu * w.fz * R * R / (kp * ref) * (sg < 1 ? 1 - sg * .9 : .06), T = Td - fx * R; let on = w.om + h / Iw * T / (1 + h * K / Iw); const br = (Tb + roll) * h / Iw / (1 + h * K / Iw); on = Math.abs(on) <= br ? 0 : on - Math.sign(on) * br; w.om = on; w.rot += on * h; w.k = Math.abs(k);
+      let Tb = brk * S.brake * R * (w.front ? 1.16 : .56) * (1 - .25 * (w.bd || 0)); if (w.abs) Tb *= .25; w.abs = !hb && Math.abs(uw) > 2.5 && k * Math.sign(uw) < -.13 && brk > .05; if (hb && !w.front) Tb = Math.max(Tb, S.m * G * .2 * R);
+      const roll = ((loose ? .055 : .011) + (w.fl ? .035 : 0) + (w.bd || 0) * .02) * w.fz * R, Iw = 1.1 * S.m / 1500 + (drv.includes(i) ? .9 * S.m / 1500 : 0), cap = w.mu * w.fz * R * (kp > .1 ? 1.25 : 1.04), Td = drv.includes(i) ? clamp(Tw, -cap, cap) : 0, K = 2 * w.mu * w.fz * R * R / (kp * ref) * (sg < 1 ? 1 - sg * .9 : .06), T = Td - fx * R; let on = w.om + h / Iw * T / (1 + h * K / Iw); const br = (Tb + roll) * h / Iw / (1 + h * K / Iw); on = Math.abs(on) <= br ? 0 : on - Math.sign(on) * br; w.om = on; w.rot += on * h; w.k = Math.abs(k);
       if (drv.includes(i) && Math.abs(Tw) > cap) asr = .2; w.slip = this.speed > 1.2 || Math.abs(w.om) > 6 ? clamp((sg - 1.05) * .55, 0, 1) * (loose ? .35 : 1) : 0;
       const X = fx * c - fy * s, Y = fx * s + fy * c; Fx += X; Fy += Y; Mz += w.x * Y - w.y * X;
     }
@@ -82,7 +84,7 @@ export class Car {
   impulse(px, pz, nx, nz, depth, ov = [0, 0], om = Infinity, e = .1) {
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw), S = this.sp; this.x += nx * depth; this.z += nz * depth; let vx = c * this.u + s * this.v, vz = -s * this.u + c * this.v; const rx = px - this.x, rz = pz - this.z, W = -this.w; // W: dodatnie = w lewo (oś y)
     const cvx = vx + W * rz - ov[0], cvz = vz - W * rx - ov[1], vn = cvx * nx + cvz * nz; if (vn >= 0) return 0; const rn = rz * nx - rx * nz, im = 1 / S.m + rn * rn / S.iz + 1 / om, J = -(1 + e) * vn / im, tx = -nz, tz = nx, vt = cvx * tx + cvz * tz, rt = rz * tx - rx * tz, Jt = clamp(-vt / (1 / S.m + rt * rt / S.iz + 1 / om), -J * .13, J * .13);
-    const ix = nx * J + tx * Jt, iz = nz * J + tz * Jt; vx += ix / S.m; vz += iz / S.m; this.w -= (rn * J + rt * Jt) / S.iz * .55; this.u = c * vx - s * vz; this.v = s * vx + c * vz; this.hit = Math.max(this.hit, Math.min(1, -vn / 9)); this.hitV = -vn; return J;
+    const ix = nx * J + tx * Jt, iz = nz * J + tz * Jt; vx += ix / S.m; vz += iz / S.m; this.w -= (rn * J + rt * Jt) / S.iz * .55; this.u = c * vx - s * vz; this.v = s * vx + c * vz; this.hit = Math.max(this.hit, Math.min(1, -vn / 9)); this.hitV = -vn; const dv = J / S.m; if (dv > .02) { const k = this.dmg.hitAt(this, px, pz, nx, nz, dv); if (!k && this.speed > 4) { const s2 = s * nx + c * nz; if (Math.abs(s2) > .6) { this.dmg.scrape(c * (px - this.x) - s * (pz - this.z), s2); this.scr = 1; } } this.onHit?.(px, pz, nx, nz, dv); } return J;
   }
   collide() {
     const S = this.sp, L = S.hl, B = S.hw, list = this.world.query(this.x, this.z, L + 1.5, this._q ||= [], this.gy);
@@ -91,8 +93,10 @@ export class Car {
       if (o.t) { if (this.thin && o.r < .35) continue; const [x, y] = loc(o.x, o.z), qx = clamp(x, -L, L), qy = clamp(y, -B, B), dx = qx - x, dy = qy - y, d = Math.hypot(dx, dy); if (d >= o.r) continue; if (d > 1e-4) { const n = [dx / d, dy / d], p = wrl(qx, qy); this.impulse(p[0], p[1], c * n[0] + s * n[1], -s * n[0] + c * n[1], o.r - d); } else { const ex = L - Math.abs(x), ey = B - Math.abs(y), n = ex < ey ? [-Math.sign(x), 0] : [0, -Math.sign(y)], p = wrl(x, y); this.impulse(p[0], p[1], c * n[0] + s * n[1], -s * n[0] + c * n[1], Math.min(ex, ey) + o.r); } continue; }
       let [ax, ay] = loc(o.x0, o.z0), [bx, by] = loc(o.x1, o.z1), t0 = 0, t1 = 1; const dx = bx - ax, dy = by - ay; let ok = true;
       for (const [p, q] of [[-dx, ax + L], [dx, L - ax], [-dy, ay + B], [dy, B - ay]]) { if (Math.abs(p) < 1e-9) { if (q < 0) ok = false; } else { const r = q / p; if (p < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r); } } if (!ok || t0 >= t1) continue;
-      const len = Math.hypot(dx, dy) || 1; let nx = -dy / len, ny = dx / len, dist = -(ax * nx + ay * ny); if (dist < 0) { nx = -nx; ny = -ny; dist = -dist; } const ext = L * Math.abs(nx) + B * Math.abs(ny); let depth = ext - dist; const mx = ax + dx * (t0 + t1) / 2, my = ay + dy * (t0 + t1) / 2, ex = L - Math.abs(ax + dx * (Math.abs(ax + dx * t0) > Math.abs(ax + dx * t1) ? t1 : t0)), ey = B - Math.abs(ay + dy * (Math.abs(ay + dy * t0) > Math.abs(ay + dy * t1) ? t1 : t0));
-      if (Math.min(ex, ey) < depth) { if (ex < ey) { depth = ex; nx = -Math.sign(mx); ny = 0; } else { depth = ey; nx = 0; ny = -Math.sign(my); } } if (depth <= 0) continue; const p = wrl(mx, my); this.impulse(p[0], p[1], c * nx + s * ny, -s * nx + c * ny, Math.min(depth, .5));
+      const len = Math.hypot(dx, dy) || 1; let nx = -dy / len, ny = dx / len, dist = -(ax * nx + ay * ny); if (dist < 0) { nx = -nx; ny = -ny; dist = -dist; } const ext = L * Math.abs(nx) + B * Math.abs(ny); let depth = ext - dist; const mx = ax + dx * (t0 + t1) / 2, my = ay + dy * (t0 + t1) / 2;
+      /* najkrótsza droga wyjścia: prostopadle do ściany albo wzdłuż osi auta (koniec ściany) */
+      const x1 = Math.max(ax, bx) + L, x2 = L - Math.min(ax, bx), y1 = Math.max(ay, by) + B, y2 = B - Math.min(ay, by), ex = Math.min(x1, x2), ey = Math.min(y1, y2);
+      if (Math.min(ex, ey) < depth) { if (ex < ey) { depth = ex; nx = x1 < x2 ? 1 : -1; ny = 0; } else { depth = ey; nx = 0; ny = y1 < y2 ? 1 : -1; } } if (depth <= 0) continue; const p = wrl(mx, my); this.impulse(p[0], p[1], c * nx + s * ny, -s * nx + c * ny, Math.min(depth, .5));
     }
   }
 }

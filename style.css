@@ -82,3 +82,5 @@ details{margin-top:16px;color:var(--dim);font-size:14px}summary{cursor:pointer;c
 .touch #row{max-width:calc(100vw - 104px);gap:5px}.touch #place{bottom:auto;top:calc(84px + var(--st))}.touch #zone{font-size:22px}.touch #big{top:21%}
 @media (orientation:landscape){.touch #row button{padding:0}.touch #dash{right:calc(204px + var(--sr))}}
 @media (max-width:640px) and (orientation:portrait){.touch #place{bottom:auto;top:calc(84px + var(--st))}.touch #radar{bottom:calc(150px + var(--sb))}.touch #dash{right:calc(100px + var(--sr));bottom:calc(172px + var(--sb));width:112px;height:112px}.touch.foot #radar{bottom:calc(176px + var(--sb))}.touch #big{top:24%}.touch #job{top:calc(150px + var(--st))}.touch #hint{bottom:calc(330px + var(--sb))}}
+
+#dmg{position:absolute;right:100%;bottom:10px;width:56px;height:101px;margin-right:2px;display:none;filter:drop-shadow(0 1px 2px #0008)}#dmg.on{display:block}#row button[hidden]{display:none}#bfix{border-color:#f4c542!important}.touch #dmg{right:auto;left:50%;transform:translateX(-50%);bottom:100%;width:38px;height:68px;margin:0 0 2px}
