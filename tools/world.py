@@ -92,7 +92,7 @@ for r in seg:
         s = substring(g, a * L, b * L)
         if not s.intersects(DOM) or s.geom_type != 'LineString': continue
         m = (a + b) / 2; cl = r['class']; n = nm(r)
-        e = dict(a=node(ca, Point(s.coords[0])), b=node(cb, Point(s.coords[-1])), cl=cl, sub=r['subclass'], w=width(r, ow), ow=ow, n=n, g=s, rb=bool(n and n.startswith('Rondo')), deny=deny, surf=surf, tun=any(t[0] <= m <= t[1] for t in tun))
+        e = dict(a=node(ca, Point(s.coords[0])), b=node(cb, Point(s.coords[-1])), cl=cl, sub=r['subclass'], w=width(r, ow), ow=ow, n=n, g=s, rb=bool(n and n.startswith('Rondo')), deny=deny, sid=r['id'], lim=next((int(q['max_speed']['value']) for q in r['speed_limits'] or [] if q['max_speed'] and not q['when'] and (q['between'] or [0, 1])[0] <= m <= (q['between'] or [0, 1])[1]), 0), surf=surf, tun=any(t[0] <= m <= t[1] for t in tun))
         (foots if cl in FOOT else edges).append(e)
 drive = [e for e in edges if e['cl'] in MAIN]; serv = [e for e in edges if e['cl'] == 'service']; track = [e for e in edges if e['cl'] == 'track']
 # małe zamknięte pętle jednokierunkowe bez nazwy też są rondami
@@ -270,7 +270,7 @@ for r in infra:
     if e['g'].distance(r['g']) > 2 or e['cl'] in ('living_street', 'motorway'): continue
     s = e['g'].project(r['g'])
     if any(math.hypot(z[0] - r['g'].x, z[1] - r['g'].y) < 4 for z in zebra[-60:]) or any(c[0] == k and abs(s - c[1]) < 9 for c in cross): continue
-    zebra.append([R2(r['g'].x), R2(r['g'].y), round(dirat(e['g'], s), 3), R2(e['w']), k, R2(s)])
+    zebra.append([R2(r['g'].x), R2(r['g'].y), round(dirat(e['g'], s), 3), R2(e['w']), k, R2(s), int(tag(r).get('crossing') == 'traffic_signals' or tag(r).get('crossing:signals') == 'yes')])
 zby = {}
 for z in zebra: zby.setdefault(z[4], []).append(z)
 for k, e in enumerate(main):
@@ -310,23 +310,25 @@ for (n, cl, w), gs in sorted(names.items(), key=lambda t: -t[0][2]):
 for g in lines(linemerge([e['g'] for e in foots if e['cl'] != 'path' and not e['tun']])):
     if g.length > 30: place(g, 2.2, 38, 4, off=.7)
 lampc = [l for l in lampc if len(urban.query(Point(l[0], l[1]).buffer(70), 'intersects'))] # za miastem ciemno
-sig = [r['g'] for r in infra if r['class'] == 'traffic_signals' and DOM.contains(r['g'])]; cl = []
-for p in sig:
-    for c in cl:
-        if min(p.distance(q) for q in c) < 45: c.append(p); break
-    else: cl.append([p])
-signals = []
-for ci, c in enumerate(cl):
-    if len(c) < 3: continue
-    cc = MultiPoint(c).centroid; Rr = max(q.distance(cc) for q in c) + 6
-    for k in mt.query(cc.buffer(Rr + 60), 'intersects'):
-        k = int(k); e = main[k]
-        for rev in ([0] if e['ow'] else [0, 1]):
-            A, Bn = (nodes[e['a']], nodes[e['b']]) if not rev else (nodes[e['b']], nodes[e['a']]); da, db = math.dist(A, cc.coords[0]), math.dist(Bn, cc.coords[0])
-            if da > Rr >= db and e['cl'] in ('secondary', 'tertiary', 'primary', 'residential'):
-                a = math.atan2(Bn[1] - A[1], Bn[0] - A[0]); inter = e['g'].intersection(cc.buffer(max(12, Rr - 6)).boundary); s = e['g'].project(inter if inter.geom_type == 'Point' else inter.geoms[0]) if not inter.is_empty else (e['g'].length if not rev else 0)
-                signals.append([k, rev, R2(s), ci, int(abs(math.sin(a)) > .7)])
-print('sygnalizacja: skrzyżowania', len({s[3] for s in signals}), 'wloty', len(signals)); stops = []
+# organizacja ruchu z danych mapy: punkty sygnalizatorów, znaki „ustąp” i STOP, zakazy skrętu; resztę wylicza src/drogi.js
+signals = [[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] == 'traffic_signals' and DOM.contains(r['g'])]; prio = []
+for r in infra:
+    if r['class'] not in ('give_way', 'stop') or not DOM.contains(r['g']): continue
+    k = int(mt.nearest(r['g'])); e = main[k]
+    if e['g'].distance(r['g']) > 2.5: continue
+    t = tag(r); d = t.get('direction') or t.get('traffic_signals:direction'); q = e['g'].project(r['g']); rev = 1 if d == 'backward' else 0 if d == 'forward' or e['ow'] else int(q < e['g'].length / 2)
+    prio.append([k, 0 if e['ow'] else rev, 2 if r['class'] == 'stop' else 1])
+bys = {}
+for k, e in enumerate(main): bys.setdefault(e['sid'], []).append(k)
+zakaz = []
+for r in seg:
+    for q in r.get('prohibited_transitions') or []:
+        if len(q['sequence']) != 1 or any((q['when'] or {}).get(z) for z in ('during', 'using', 'recognized', 'mode', 'vehicle')): continue
+        c = nid.get(q['sequence'][0]['connector_id']); hd = (q['when'] or {}).get('heading')
+        for a in bys.get(r['id'], []):
+            for b in bys.get(q['sequence'][0]['segment_id'], []):
+                if a != b and c in (main[a]['b'] if hd == 'forward' else main[a]['a'], ) and c == (main[b]['a'] if q['final_heading'] == 'forward' else main[b]['b']): zakaz.append([a, b])
+print('sygnalizatory', len(signals), 'znaki pierwszeństwa', len(prio), 'zakazy skrętu', len(zakaz), 'odcinki z limitem', sum(e['lim'] > 0 for e in drive)); stops = []
 for r in infra:
     if r['class'] in ('platform', 'bus_stop') and DOM.contains(r['g'].centroid) and 'peron' not in (nm(r) or ''):
         p = r['g'].centroid; k = int(mt.nearest(p)); g = main[k]['g']; q = g.interpolate(g.project(p)); a = math.atan2(q.y - p.y, q.x - p.x); w = main[k]['w'] / 2 + 2.6
@@ -441,8 +443,8 @@ CLS = ['living_street', 'unknown', 'residential', 'unclassified', 'tertiary', 's
 place_ = [[nm(r), R2(r['g'].centroid.x), R2(r['g'].centroid.y)] for r in bld if nm(r) and r['g'].area > 120]
 XY = lambda g, t=.08: [[R2(v) for v in c] for c in g.simplify(t).coords]
 GW = dict(bounds=[B0, Z0, B1, Z1], cell=CS, i0=I0, j0=J0, ni=I1 - I0 + 1, nj=J1 - J0 + 1, names=nms, nodes=[[R2(v) for v in nodes[n]] for n in used],
-    edges=[[mp[e['a']], mp[e['b']], XY(e['g']), R2(e['w']), int(e['ow']), ci_(e['cl']), int(e['rb']), nms.index(e['n'] or ''), 70 if e['cl'] == 'motorway' and e['sub'] == 'link' else 25 if e['rb'] or e['sub'] == 'link' else sp.get(e['cl'], 50)] for e in drive],
-    peds=[len(pn), pe], zebra=zebra, signals=signals, places=place_, tracks=[XY(t, .05) for t in trk], cross=cross, buses=buses,
+    edges=[[mp[e['a']], mp[e['b']], XY(e['g']), R2(e['w']), int(e['ow']), ci_(e['cl']), int(e['rb']), nms.index(e['n'] or ''), 70 if e['cl'] == 'motorway' and e['sub'] == 'link' else 25 if e['rb'] or e['sub'] == 'link' else min(130, e['lim'] or sp.get(e['cl'], 50))] for e in drive],
+    peds=[len(pn), pe], zebra=zebra, signals=signals, prio=prio, zakaz=zakaz, places=place_, tracks=[XY(t, .05) for t in trk], cross=cross, buses=buses,
     cor=[dict(p=[[R2(x), R2(z)] for x, z in c['g'].simplify(.05).coords], f0=R2(c['f0']), f1=R2(c['f1']), H=R2(c['H']), h=R2(c['h']), w=R2(c['w']), mw=int(c['mw'])) for c in cor])
 if len(sys.argv) < 3 or sys.argv[2] == 'g':
     raw = json.dumps(GW, ensure_ascii=False, separators=(',', ':')).encode(); z = gzip.compress(raw, 9); open(OUT + 'miasto.json.gz', 'wb').write(z); print('miasto.json', len(raw) // 1024, 'KB', len(z) // 1024, 'KB gz', {k: len(json.dumps(v)) // 1024 for k, v in GW.items()})

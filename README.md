@@ -9,6 +9,7 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 
 - `src/`: kod gry, `tools/publikuj.sh` buduje `app.js` i wersję w `sw.js` (wymaga `npm install` w `tools/`)
 - `data/c/`: kafle miasta 400 × 400 m, doczytywane w czasie jazdy
+- `src/drogi.js`: organizacja ruchu (skrzyżowania, fazy świateł, pierwszeństwo, linie zatrzymania), `src/traffic.js`: auta, `src/peds.js`: piesi, `sh tools/ruch.sh [miejsce] [1]`: test ruchu bez grafiki (czerwone światła, styki, zatory)
 - `tools/world.py`: buduje miasto z danych mapy, `tools/daleki.py`: dalekie tło i mapa, `tools/fizyka.sh`: pomiary modelu jazdy
 - `tools/centrum.txt`: ręczny przegląd centrum (typ, liczba pięter i dach 1870 budynków oraz lista nieistniejących), czytany przez `world.py`
 - `tools/pietra.txt`, `tools/dodane.json`: liczba kondygnacji z ewidencji budynków i obrysy budynków, których brakowało na mapie
