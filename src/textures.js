@@ -58,5 +58,9 @@ export function facadeTextures(S, an) {
   mk((a, x) => { x.fillStyle = '#c9b8a4'; x.fillRect(0, 0, 512, 512); for (let j = 0; j < 8; j++) for (let i = -1; i < 5; i++) { x.fillStyle = pick(['#b5674c', '#a95c43', '#bd7156']); x.fillRect(i * 128 + (j % 2 ? 64 : 0), j * 64, 118, 54); } });
   const kam = (a, ped) => { const x = a.x; x.fillStyle = 'rgba(70,45,70,.16)'; x.fillRect(0, 0, 512, 10); x.fillStyle = '#fff'; x.fillRect(0, 486, 512, 18); a.hole(160, 116, 192, 290); a.rect(130, 96, 252, 322, '#f4ead4'); if (ped) { x.fillStyle = '#f4ead4'; x.beginPath(); x.moveTo(112, 84); x.lineTo(256, 24); x.lineTo(400, 84); x.fill(); } a.rect(118, 80, 276, 24, '#fff6e2'); a.rect(130, 406, 252, 22, '#dccfb6'); a.glass(160, 116, 100, 292, 2); a.glass(252, 116, 100, 292, 1); };
   mk(a => kam(a, true)); mk(a => kam(a, false));
+  mk((a, x) => { seam(x); a.hole(150, 0, 212, 170, false); a.glass(150, 0, 212, 170, 0); a.hole(150, 330, 212, 182, false); a.glass(150, 330, 212, 182, 0); }); // 24: klatka schodowa, okna w pół piętra
+  mk(a => { a.hole(150, 96, 212, 416, false); a.glass(150, 96, 106, 416, 1); a.glass(250, 96, 112, 416, 0); a.rect(96, 400, 320, 14, '#6b6670'); for (let i = 0; i < 9; i++) a.rect(100 + i * 38, 400, 8, 100, '#6b6670'); }); // 25: drzwi balkonowe z balustradą
+  mk(a => { a.hole(96, 150, 320, 190); a.glass(96, 150, 110, 190, 1); a.glass(200, 150, 112, 190, 0); a.glass(306, 150, 110, 190, 1); }); // 26: szerokie okno trójdzielne
+  mk((a, x) => { a.hole(166, 140, 180, 210); a.glass(166, 140, 180, 210, 3); for (const X of [92, 352]) { a.rect(X, 136, 68, 218, '#7b5236'); x.fillStyle = '#5f3d28'; for (let i = 0; i < 9; i++) x.fillRect(X + 8, 146 + i * 23, 52, 8); } }); // 27: okiennice
   const t = arrayTex([canvas(S)], false, an), d = new Uint8Array(S * S * 4 * out.length); out.forEach((o, i) => d.set(o, i * S * S * 4)); t.image = { data: d, width: S, height: S, depth: out.length }; t.needsUpdate = true; return t;
 }

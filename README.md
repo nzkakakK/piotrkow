@@ -15,6 +15,7 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - `src/galeria.js`: galeria handlowa z parkingiem, `src/mcd.js`: McDonald's, `src/miejsca.js`: okno zakupów i skutki (ubrania, jedzenie, taksówka, pociągi). Rozmieszczenie sklepów jest przybliżone
 - `src/szkody.js`: zniszczenia aut (strefy wgnieceń, silnik, zawieszenie, opony, gięcie blach w shaderze, odpryski), `sh tools/szkody.sh`: pomiar wpływu uszkodzeń i zderzeń
 - `tools/world.py`: buduje miasto z danych mapy, `tools/daleki.py`: dalekie tło i mapa, `tools/fizyka.sh`: pomiary modelu jazdy
+- `tools/obiekty.py`: osobne modele charakterystycznych budynków (urząd, straż, policja, sąd, szkoły, kościoły, Mediateka, pływalnia i inne), `tools/miejsca.py`: Bugaj, parki, pomniki, stadion, place po wyburzeniach, `tools/bryly.py`: wspólne klocki geometrii
 - `tools/centrum.txt`: ręczny przegląd centrum (typ, liczba pięter i dach 1870 budynków oraz lista nieistniejących), czytany przez `world.py`
 - `tools/miasto.txt`: to samo dla reszty miasta (ok. 15 tys. budynków; mniejsze z automatycznego odczytu koloru dachu, większe przejrzane pojedynczo), `tools/szyldy.txt`: nazwy na budynkach, `tools/drzewa.py`: położenie i wysokość drzew, `tools/adresy.py`: spis adresów do wyszukiwarki, `tools/granice.json`: zasięg mapy
 - Tryb roboczy (DEV): w menu przycisk teleportu; na mapie można wyszukać adres albo wskazać punkt i przenieść się tam od razu

@@ -57,7 +57,9 @@ code = lambda c: obok(CENTRUM, c) # kod budynku o danym środku albo None
 KD = 'rgboswnuya' # kolejność barw dachów jak uRf w world.js
 SRODEK = lambda c: True # reguły z przeglądu obowiązują w całym mieście
 def dachy(c, seed): return (1, 2, 1, 0, 1, 2, 3, 1, 4, 0, 1, 2, 6)[seed % 13] # domy bez opisu: rozkład barw jak na zdjęciu
+import miejsca as MJ
 seg = load('segment'); infra = load('infrastructure'); land = load('land'); use = load('land_use'); water = load('water'); bld = [r for r in load('building') if r['g'].area > 8 and code(r['g'].centroid) != 'x']
+seg = [r for r in seg if not MJ.bez(r['g']) or r['class'] not in ('service', 'footway', 'path', 'pedestrian', 'steps', 'cycleway')]; land, water = [[r for r in l if not MJ.bez(r['g'])] for l in (land, water)]; use, infra = [[r for r in l if not MJ.bez(r['g'], 1)] for l in (use, infra)] # miejsca, których już nie ma
 print('wczytano', len(bld), 'budynków', round(time.time() - T0))
 
 # ---------------------------------------------------------------- drogi
