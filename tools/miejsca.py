@@ -11,6 +11,8 @@ USUN = box(1925, 2645, 2105, 2768) # dawne baseny letnie przy stadionie: dziś �
 WODNY = Polygon([(-965.3, 1512), (-904.7, 1512), (-904.7, 1540.5), (-965.3, 1540.5)]) # wodny plac zabaw w Parku Belzackim
 AMFI = Polygon([(1926, 998), (1962, 998), (1962, 1036), (1926, 1036)]); PLACJP = Polygon([(1971.5, 957), (1993, 957), (1993, 988), (1971.5, 988)])
 MLYN = Polygon([(1484, 896), (1501.5, 898), (1496, 957), (1477, 955)]); KAM54 = Polygon([(1203, 883), (1226, 886), (1224, 906), (1201, 903)]); RATUSZ = box(2320, 996, 2342, 1018)
+# trzciny w Słoneczku wzdłuż zachodniego brzegu, sięgające daleko w wodę
+TRZCINY = Polygon([(4720, 535), (4680, 530), (4620, 580), (4560, 630), (4505, 710), (4475, 760), (4452, 838), (4468, 836), (4487, 795), (4528, 772), (4545, 725), (4598, 668), (4640, 628), (4672, 578), (4716, 552)])
 PUSTE = [PLAZA, box(2119, 2105, 2143, 2141), WODNY.buffer(12), AMFI, PLACJP, MLYN, KAM54, RATUSZ, box(1955, 2495, 1977, 2640)] # tu nie sadzimy drzew
 BEZ2 = [box(4425, 945, 4500, 1025), box(2110, 2095, 2155, 2150), box(2316, 992, 2344, 1020)] # boiska i murki, których nie ma albo mają własny model
 bez = lambda g, i=0: USUN.contains(g.centroid) or i and any(b.contains(g.centroid) and g.area < 3000 for b in BEZ2)
@@ -32,6 +34,14 @@ def figura(s, x, z, y, h, c='#4d5a50'): # stojąca postać: szata, ramiona, gło
     k = h / 2.4; s.walec(x, z, .42 * k, .27 * k, y, y + 1.55 * k, c, 7); s.walec(x, z, .34 * k, .2 * k, y + 1.55 * k, y + 1.95 * k, c, 7); s.kopula(x, z, .17 * k, y + 2 * k, .34 * k, c, 7, 3); lin(s, x - .3 * k, y + 1.7 * k, z, x - .45 * k, y + 1.1 * k, z + .25 * k, .15 * k, c); lin(s, x + .3 * k, y + 1.7 * k, z, x + .5 * k, y + 1.5 * k, z + .4 * k, .15 * k, c)
 
 # ---------- Bugaj
+def przystan(s): # szkielet nieczynnej przystani: same poprzeczki na pływakach
+    for P, st in ((((5142.2, 823.1), (5196.9, 838.8)), 2.9), (((5144.4, 806.9), (5142.2, 823.1), (5135.4, 839.1)), 3), (((5171, 806.9), (5167.7, 830.6), (5157.9, 853.7)), 3), (((5193.1, 806), (5188.7, 836.5), (5176.2, 866.2)), 3)):
+        for (x0, z0), (x1, z1) in zip(P, P[1:]):
+            L = math.dist((x0, z0), (x1, z1)); an = math.atan2(z1 - z0, x1 - x0); n = round(L / st)
+            for k in (-.75, .75): lin(s, x0 - math.sin(an) * k, -.02, z0 + math.cos(an) * k, x1 - math.sin(an) * k, -.02, z1 + math.cos(an) * k, .1, '#5b5650')
+            for i in range(n + 1): x, z = x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n; s.pud(x, z, .04, .16, .28, 3, an, '#cfcabf'); s.pud(x, z, -.4, .04, .6, 1.2, an, '#6a665f')
+    for x, z in ((5142.2, 823.1), (5167.7, 830.6), (5188.7, 836.5)): s.pud(x, z, .1, .2, 3.4, 3.8, .28, '#d8d3c8')
+
 def bugaj(s):
     P = [(4446, 918), (4463, 907.7), (4487.4, 950.6), (4468, 961.5)] # pływający pomost w kształcie litery U
     for (x0, z0), (x1, z1) in zip(P, P[1:]):
@@ -75,11 +85,7 @@ def bugaj(s):
         if i % 2: parasol(s, x, z, rn.choice(('#e8b32a', '#2f7fd6', '#d8322c', '#f3efe4')))
         c = rn.choice(('#e8b32a', '#3f93ea', '#e07a3a', '#f3efe4')); an = rn.uniform(-.5, .3); s.pud(x + 1.2, z, .3, .36, 1.3, .6, an, c); s.pud(x + 1.2 + math.cos(an) * .8, z + math.sin(an) * .8, .3, .8, .1, .6, an, c)
     # rowery wodne i kajaki przy pomoście, bojki kąpieliska
-    for i in range(5):
-        x, z = 4436.5 + i * 2.6, 900 + i * 3.1; x += 6; z -= 4
-        for k in (-.55, .55): s.pud(x, z + k, -.05, .35, 3.2, .5, .5, '#c9302a')
-        s.pud(x, z, .35, .5, 1.7, 1.5, .5, BIEL); s.pud(x - .4, z - .2, .5, 1.1, .15, 1.4, .5, '#c9302a')
-    for i in range(8): s.pud(4424 + i * .9, 906 + i * .55, .1, .45, .65, 3.6, -.55 - .4, ('#2f6fd0', '#f3f1ea')[i % 2])
+    for i in range(5): s.pud(4427.5 + i * .85, 888.6 + i * .3, .05, .4, .62, 3.6, -.5, ('#2f6fd0', '#f3f1ea', '#e8a822')[i % 3]) # kajaki wyciągnięte na trawę
     for a, b in (((4464, 909), (4486, 949)), ((4452, 925), (4470, 957))):
         for i in range(25): t = i / 24; s.kopula(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, .16, 0, .2, ('#e0442e', '#f1efe8')[i % 2], 6, 2)
     # tyczki geodezyjne i tablica budowy: przebudowa ruszyła, teren na razie bez zmian
@@ -203,5 +209,5 @@ def maszt_k(x, z, h=42): # kratownica telefonii
         s.kopula(x, z, .22, h, .4, '#ff4030', 6, 2); s.kol.append(([(x - 2, z - 2), (x + 2, z - 2), (x + 2, z + 2), (x - 2, z + 2)], h)); s.pud(x + 4, z, 0, 2.4, 3, 2.2, 0, '#d5d8d6', kol=True)
     return x, z, f
 
-WOLNE = [(4440, 925, bugaj), (-935, 1525, wodny), (-1004, 1469, linowy), (1945, 1012, amfiteatr), (1982, 972, placjp), (2330, 1006, ratusz), (2150, 943, nieznany), (2128, 977, kolumna_m), (2122, 1002, katyn), postac(2386, 1163, 2.4, 2.2, '#5b5a52'),
+WOLNE = [(4440, 925, bugaj), (5168, 835, przystan), (-935, 1525, wodny), (-1004, 1469, linowy), (1945, 1012, amfiteatr), (1982, 972, placjp), (2330, 1006, ratusz), (2150, 943, nieznany), (2128, 977, kolumna_m), (2122, 1002, katyn), postac(2386, 1163, 2.4, 2.2, '#5b5a52'),
     glaz(2089, 1042), (2086.7, 2003, fontanna), (2131, 2123, slizgawka), (1969, 2570, trybuny), (1490, 925, mlyn), (1214, 894, kam54), maszt_k(-534, -1352), maszt_k(1509, 1520, 34), maszt_k(3969, -2602)]

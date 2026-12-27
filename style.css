@@ -38,7 +38,7 @@ body:not(.play) #ctl *,body:not(.play) #radar{pointer-events:none}
 .foot #pad{width:138px;height:138px;border-radius:50%}
 #ctl>button{position:absolute;border:2px solid #fff5;background:#0006;border-radius:18px;font-weight:600;font-size:15px;text-shadow:0 1px 3px #000}#ctl button.on{background:#ffffff59}
 #gas{right:calc(14px + var(--sr));bottom:calc(16px + var(--sb));width:84px;height:122px}#brk{right:calc(108px + var(--sr));bottom:calc(16px + var(--sb));width:84px;height:92px}#hb{right:calc(108px + var(--sr));bottom:calc(118px + var(--sb));width:84px;height:44px}
-.foot #gas,.foot #brk,.foot #hb{display:none}
+.foot #gas,.foot #brk,.boat #hb,.boat #brun{display:none!important}.touch.foot #hb{right:calc(118px + var(--sr));bottom:calc(118px + var(--sb));width:88px;height:56px}
 #row{position:absolute;left:calc(12px + var(--sl));top:calc(10px + var(--st));display:flex;gap:6px;flex-wrap:wrap;max-width:min(58vw,560px)}
 #row button{border:1px solid #fff4;background:#0007;border-radius:12px;min-height:44px;padding:0 12px;font-size:14px;font-weight:600}
 .touch #radar{left:calc(12px + var(--sl));bottom:auto;top:calc(64px + var(--st));width:150px;height:104px}
@@ -65,6 +65,7 @@ details{margin-top:16px;color:var(--dim);font-size:14px}summary{cursor:pointer;c
 #go,#restart{flex:1;min-height:54px;border-radius:12px;font-weight:700;font-size:19px;border:0;background:var(--hot);color:#2b1a2c}#restart{background:#ffffff1c;color:var(--ink);font-size:16px}
 #load{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:9;padding:24px;text-align:center}#load b{font:700 clamp(56px,12.5vw,124px)/1 var(--num);color:#fff3d6;text-shadow:0 4px 0 #5a386899}#load{justify-content:flex-start;padding-top:13vh}#bar{margin-top:auto;height:6px!important}#load span{margin-bottom:calc(10px + var(--sb))}#art{position:absolute;inset:0;width:100%;height:100%;z-index:-1}#bar{width:min(320px,70vw);height:4px;background:#ffffff22;border-radius:2px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--hot);transition:width .3s}#load span{color:#fff3d6;min-height:22px}#load.err span{color:#ff8d7c}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}#stars.cool{animation:none}}
+.boat #bact{right:calc(18px + var(--sr))!important}
 .touch.air #pad{width:138px;height:138px;border-radius:50%}.air #hb,.air #blig,.air #horn,.air #bjob{display:none}
 #mpick{width:100%;margin-top:8px;min-height:48px;border-radius:10px;border:1px solid var(--hot);background:none;color:var(--hot);font-weight:600}
 #mapa{position:fixed;inset:0;z-index:7;background:#e4efe2;color:#202124}#mcv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
@@ -98,3 +99,6 @@ details{margin-top:16px;color:var(--dim);font-size:14px}summary{cursor:pointer;c
 
 /* opcje programistyczne (robocze) */
 .dev i{font:700 11px/1 monospace;color:#111;background:#ffd400;padding:4px 6px;border-radius:4px;letter-spacing:.06em}#mapa .dev{display:flex;align-items:center;gap:10px;margin-top:12px;padding:8px 10px;border:1.5px dashed #b58a00;border-radius:10px;background:#fff8dc}#mapa .dev span{flex:1;font-size:13px;color:#5b4a00;min-width:0}#mapa .dev button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#111;color:#ffd400;font:600 15px Saira,sans-serif}#mdevb{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:10px 0;padding:8px 12px;border:1.5px dashed #ffd400;border-radius:10px;background:transparent;color:inherit;font:500 15px Saira,sans-serif;text-align:left;cursor:pointer}
+
+#bnur{display:none}.touch.plywa #bnur{display:block;position:absolute;right:calc(18px + var(--sr));bottom:calc(118px + var(--sb));width:88px;height:56px}
+.duch #bnur{display:block}.touch.duch #bnur{position:absolute;right:calc(18px + var(--sr));bottom:calc(118px + var(--sb));width:88px;height:56px}#row #bduch{border-color:#ffb02e;color:#ffce7a}#row #bduch.on{background:#b36b00;color:#fff}.duch #dash,.duch #bact,.duch #bres,.duch #bfix{display:none!important}

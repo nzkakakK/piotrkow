@@ -7,6 +7,10 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - **Focus Mall**: dwa piętra sklepów z zakupami, ruchome schody, winda, strefa restauracji, sala kinowa i czteropoziomowy parking z rampami, myjnią i lakiernią
 - **McDonald's**: sala z kasami i kioskami oraz przejazd McDrive (tablica z menu, okienko odbioru)
 - **MZK**: trasy i przystanki linii 0–10; można prowadzić autobus albo wsiąść jako pasażer
+- **Woda**: 27 zbiorników z dnem, roślinami i rybami. Da się pływać, nurkować (Q albo „Nurkuj”), wypłynąć kajakiem lub rowerem wodnym i odszukać przedmioty leżące na dnie
+- **Teren**: miasto ma prawdziwe wzniesienia i spadki
+- **Zniszczenia**: płoty, znaki, latarnie, sygnalizatory, hydranty, wiaty, murki i cieńsze drzewa łamią się zależnie od masy i prędkości auta; budynki i grube drzewa zostają
+- **Komenda policji (Szkolna 30/38)**: wejście przez niski budynek z dyżurką i salą odpraw, dalej wewnętrzne przejście do jedenastokondygnacyjnego biurowca ze schodami, windą i biurami. Układ pomieszczeń i wydziały na piętrach są umowne
 - **Kolej i lotnisko**: pociągi, przejazdy z rogatkami, lekki samolot i śmigłowiec
 
 - `src/`: kod gry, `tools/publikuj.sh` buduje `app.js` i wersję w `sw.js` (wymaga `npm install` w `tools/`)
@@ -18,9 +22,14 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - `tools/obiekty.py`: osobne modele charakterystycznych budynków (urząd, straż, policja, sąd, szkoły, kościoły, Mediateka, pływalnia i inne), `tools/miejsca.py`: Bugaj, parki, pomniki, stadion, place po wyburzeniach, `tools/bryly.py`: wspólne klocki geometrii
 - `tools/centrum.txt`: ręczny przegląd centrum (typ, liczba pięter i dach 1870 budynków oraz lista nieistniejących), czytany przez `world.py`
 - `tools/miasto.txt`: to samo dla reszty miasta (ok. 15 tys. budynków; mniejsze z automatycznego odczytu koloru dachu, większe przejrzane pojedynczo), `tools/szyldy.txt`: nazwy na budynkach, `tools/drzewa.py`: położenie i wysokość drzew, `tools/adresy.py`: spis adresów do wyszukiwarki, `tools/granice.json`: zasięg mapy
-- Tryb roboczy (DEV): w menu przycisk teleportu; na mapie można wyszukać adres albo wskazać punkt i przenieść się tam od razu
+- Tryb roboczy (DEV): w menu przycisk teleportu; na mapie można wyszukać adres albo wskazać punkt i przenieść się tam od razu. Tryb ducha (klawisz G albo przycisk „Duch”): swobodny lot przez ściany i pod wodą, Shift przyspiesza, kółko myszy zmienia prędkość
+- `src/woda.js`: tafla, dno, rośliny, ryby i znaleziska, `tools/dno.py`: głębokość zbiorników (oszacowana z odległości od brzegu, nie z pomiarów), `src/gracz.js`: skok, pływanie, nurkowanie, łódki, `src/ruchy.js`: ruchy postaci liczone w kodzie
+- `src/teren.js`, `tools/relief.py`: ukształtowanie terenu
+- `src/niszcz.js`: łamanie otoczenia; tabela `BR` w `src/szkody.js` określa wytrzymałość, masę i odpryski każdego rodzaju obiektu
+- `src/komenda.js`: komenda z wnętrzem; `src/szlabany.js`, `tools/szlabany.py`: szlabany z mapy i wspólne łamane ramię rogatek
+- `tools/osiedle.py`: szeregówki na ul. Liściastej
 - `tools/pietra.txt`, `tools/dodane.json`: liczba kondygnacji z ewidencji budynków i obrysy budynków, których brakowało na mapie
-- Dane mapy: © OpenStreetMap contributors (ODbL), Overture Maps Foundation, GUGiK (EGiB, BDOT10k: liczba kondygnacji, przez budynki.openstreetmap.org.pl). Drzewa: mapa wysokości koron, © Meta i World Resources Institute (CC BY 4.0), przetworzona. Adresy: GUGiK, przez Overture Maps. Postacie: Microsoft Rocketbox (MIT). three.js (MIT). Czcionki Saira i Rowdies (OFL).
+- Dane mapy: © OpenStreetMap contributors (ODbL), Overture Maps Foundation, GUGiK (EGiB, BDOT10k: liczba kondygnacji, przez budynki.openstreetmap.org.pl). Drzewa: mapa wysokości koron, © Meta i World Resources Institute (CC BY 4.0), przetworzona. Adresy: GUGiK, przez Overture Maps. Wysokości terenu: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved; dane przetworzone. Postacie: Microsoft Rocketbox (MIT). three.js (MIT). Czcionki Saira i Rowdies (OFL).
 
 Grafika jest celowo prosta: kanciaste bryły, małe pikselowe tekstury, malowane niebo i warstwowa mgła, żeby gra działała płynnie na telefonie. `tools/vehicles.mjs` buduje 21 typów pojazdów, `tools/people.cjs` składa 32 postacie ze wspólnym zapisem ruchu, a `tools/ludzie.py` ich atlas ubrań. Szyldy, markizy, włazy i małą architekturę układa w trakcie gry `src/detale.js`, psy i gołębie `src/zwierzeta.js`, kabiny aut `src/kabina.js`.
 

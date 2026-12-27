@@ -1,6 +1,6 @@
 // Pamięć podręczna: po pierwszym uruchomieniu gra działa bez internetu
-const V = '16b87b159a';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'ikona-180.png', 'ikona-192.png', 'ikona-512.png', 'assets/ludzie.webp', 'data/daleki.bin.gz', 'data/daleki.webp', 'data/laguna.bin.gz', 'data/mapa.webp', 'data/miasto.json.gz', 'data/people.bin.gz', 'data/vehicles.bin.gz', 'fonts/rowdies-latin-700-normal.woff2', 'fonts/rowdies-latin-ext-700-normal.woff2', 'fonts/saira-latin-ext-wght-normal.woff2', 'fonts/saira-latin-wght-normal.woff2'];
+const V = '41f1728bd7';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'ikona-180.png', 'ikona-192.png', 'ikona-512.png', 'assets/ludzie.webp', 'data/daleki.bin.gz', 'data/daleki.webp', 'data/dno.bin.gz', 'data/laguna.bin.gz', 'data/mapa.webp', 'data/miasto.json.gz', 'data/people.bin.gz', 'data/teren.bin.gz', 'data/vehicles.bin.gz', 'fonts/rowdies-latin-700-normal.woff2', 'fonts/rowdies-latin-ext-700-normal.woff2', 'fonts/saira-latin-ext-wght-normal.woff2', 'fonts/saira-latin-wght-normal.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => Promise.all(FILES.map(f => c.add(new Request(f, { cache: 'no-cache' }))))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V && x.length === 10).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 // Kafle miasta (data/c) trafiają do pamięci dopiero wtedy, gdy gracz do nich dojedzie
