@@ -17,7 +17,7 @@ road = unary_union([Polygon(p.exterior, [h for h in p.interiors if Polygon(h).ar
 svc = unary_union([buf(e) for e in serv]); svc = svc.union(road).buffer(2, quad_segs=4).buffer(-2, quad_segs=4).difference(road).difference(med)
 trk = unary_union([buf(e) for e in track]) if track else Polygon()
 # ---------------------------------------------------------------- budynki
-B = [r for r in load('building') if r['g'].area > 8]
+B = [r for r in load('building') if r['g'].area > 8 and code(r['g'].centroid) != 'x']
 bl = []
 for r in B:
     for p in polys(make_valid(r['g'])):
@@ -52,6 +52,9 @@ OLD = box(1540, 560, 2900, 1720); small = unary_union([p.buffer(13) for p, r in 
 STN = Polygon([(1536, 900), (1547, 780), (1556, 640), (1604, 640), (1604, 700), (1668, 712), (1665, 806), (1655, 820), (1619, 820), (1617, 846), (1636, 880), (1636, 905)])
 BUSY = Polygon([(1629, 772), (1643, 758), (1648, 711), (1667, 713), (1663.5, 760), (1660, 806), (1653, 819), (1620, 818.5), (1624, 806), (1626, 790)]) # plac manewrowy Powiatowego Centrum Przesiadkowego
 yard = unary_union([lawn.buffer(15).buffer(-9).difference(small), unary_union([p for p, _ in bl if OLD.contains(p.centroid)]).buffer(9).buffer(-6.5), STN]); yard = pg(pg(yard).difference(green))
+CEN = SRODEK(Point(CX, CZ)); cem = pg(U(lambda r: r['class'] == 'cemetery')) if CEN else Polygon(); hale = pg(unary_union([p for p, r in bl if (code(r['g'].centroid) or 'h')[0] in 'ir' and p.area > 240])) if CEN else Polygon()
+if CEN and not hale.is_empty: yard = pg(unary_union([yard, hale.buffer(8), hale.buffer(24).intersection(U(lambda r: r['class'] in ('industrial', 'commercial', 'retail')))]).difference(green)) # place wokół hal i sklepów
+if not cem.is_empty: yard = pg(yard.union(cem))
 svc = pg(svc).union(pg(BUSY.intersection(DOM)).difference(lawn).difference(BU.buffer(.6)).difference(plat)).difference(road)
 plaza = plaza.difference(lawn); slab = unary_union([p for r in use if r['class'] in ('plaza', 'pedestrian') and 'Rynek' in (nm(r) or '') for p in polys(make_valid(r['g']))] or [Polygon()]).difference(BU) # rynek z jasnych płyt
 hard = pg(road.union(svc).union(park))
@@ -197,6 +200,20 @@ def classify(p, r):
     if a > 330: return 'office', 7.2, 2
     if f == 1 or a < 75 and not 60 < a: return 'house', 3.4, 1
     return 'house', (5.7, 5.7, 3.6)[int(ce.x * 7 + ce.y * 3) % 3] if a > 85 else 5.7, 2 if a <= 85 or int(ce.x * 7 + ce.y * 3) % 3 < 2 else 1
+def opis(p, k): # kod z przeglądu -> (styl, wysokość, piętra, barwa dachu, dach spadzisty albo None)
+    m = re.fullmatch(r'(.)(.?)(\d*)(\^?)', k); t, d, f, s = m.groups(); col = KD.index(d) if d else 4; n = int(f) if f else 0; a = p.area
+    if t == 'k': n = n or 2; return 'kam', n * 3.35 + .5, n, col, bool(s)
+    if t == 'b': n = n or 5; return 'block', n * 2.8 + 1, n, col, bool(s)
+    if t == 'm': n = n or 4; return 'modern', n * 2.9 + .8, n, col, bool(s)
+    if t == 'o': n = n or 3; return 'office', n * 3.3 + .8, n, col, bool(s)
+    if t == 'r': n = n or 1; return 'retail', (4.4 if a < 500 else 5.8) + (n - 1) * 3.2, n, col, bool(s)
+    if t == 'i': return 'shed', (3 if a < 220 else 4.4) + (3.4 if n > 1 else 0), 1, col, bool(s)
+    if t == 'g': return 'garage', 2.7, 1, col, False
+    if t == 'c': return 'church', 13 if a > 700 else 10, 1, col, True
+    if t == 'z': return 'glass', 2.3, 0, 4, True
+    n = n or (1 if a < 115 and int(p.centroid.x * 7 + p.centroid.y * 3) % 3 == 0 else 2); return 'house', 3.4 if n == 1 else 2.85 * n, n, col, True
+# wieże kościołów: x, z, bok, wysokość, hełm, barwa hełmu
+WIEZE = [(2423.3, 1075, 8, 34, 14, 1), (2340.3, 1091, 6, 22, 7, 6), (2352.8, 1091, 6, 22, 7, 6), (2269.5, 923, 5, 22, 10, 6), (2106.7, 975, 3.5, 19, 7, 6), (2261.7, 819, 2.6, 17, 6, 1), (1879.3, 893, 8, 14, 7, 4), (1879.3, 906.5, 5, 18, 6, 4), (-25, 1088, 9, 24, 5, 0)]
 STY = ['block', 'house', 'modern', 'retail', 'office', 'garage', 'shed', 'church', 'mall', 'roofTile', 'roofFlat', 'roofMetal', 'plain', 'glass', 'kam']
 BAY = dict(kam=(2.7, 3.3), block=(3.0, 2.8), house=(2.9, 2.8), modern=(3.2, 2.9), retail=(4.5, 5), office=(3.0, 3.2), garage=(2.8, 2.7), shed=(3, 2.6), church=(4.5, 12), mall=(6, 6.75))
 PAL = 24
@@ -238,19 +255,33 @@ def gable(o, rect, y, col, wst, wcol, seed, slope=.7, hip=False, ov=.45, along=N
     r0 = (a + d_) / 2 + ux * (ins if hip else -ou); r1 = (b + c) / 2 - ux * (ins if hip else -ou); P = lambda p, yy: (p[0], yy, p[1])
     yl, yh = y - dr, y + h; sl = math.hypot(W / 2 + ov, h + dr); tb_ = lambda s: s / 1.6
     def pan(p, q_, r, s):
-        pts = [P(p, yl), P(q_, yl), P(r, yh), P(s, yh)]; n = nrm3(*pts[:3]); f = (STY.index('roofTile'), col, seed, 0); w = lambda k: float(np.dot(k - a2, ux)) / 1.6
+        pts = [P(p, yl), P(q_, yl), P(r, yh), P(s, yh)]; n = nrm3(*pts[:3]); f = (STY.index('roofMetal' if col in (4, 5, 6, 7, 8) else 'roofTile'), col, seed, 0); w = lambda k: float(np.dot(k - a2, ux)) / 1.6
         for lift, nn in ((0.12, n), (0, (0, -1, 0))): quad(o, [(x, yy + lift, z) for x, yy, z in pts], nn, [(w(p), 0), (w(q_), 0), (w(r), sl / 1.6), (w(s), sl / 1.6)], f if lift else (STY.index('plain'), 2, seed, 0))
     pan(a2, b2, r1, r0); pan(c2, d2, r0, r1)
     for s, (p, q_) in enumerate(((a2, b2), (c2, d2))): # rynny i czoło okapu
         n = -uz if s == 0 else uz; quad(o, [P(p, yl - .02), P(q_, yl - .02), P(q_, yl + .12), P(p, yl + .12)], (n[0], 0, n[1]), [(0, 0), (1, 0), (1, .1), (0, .1)], (STY.index('plain'), 23, seed, 0))
     if hip:
         for p, q_, r in ((b2, c2, r1), (d2, a2, r0)):
-            pts = [P(p, yl + .12), P(q_, yl + .12), P(r, yh + .12)]; quad(o, pts, nrm3(*pts), [(0, 0), (W / 1.6, 0), (W / 3.2, sl / 1.6)], (STY.index('roofTile'), col, seed, 0))
+            pts = [P(p, yl + .12), P(q_, yl + .12), P(r, yh + .12)]; quad(o, pts, nrm3(*pts), [(0, 0), (W / 1.6, 0), (W / 3.2, sl / 1.6)], (STY.index('roofMetal' if col in (4, 5, 6, 7, 8) else 'roofTile'), col, seed, 0))
     else:
         for p, q_, e, n in ((b, c, (b + c) / 2, ux), (d_, a, (a + d_) / 2, -ux)): quad(o, [P(p, y), P(q_, y), P(e, yh)], (n[0], 0, n[1]), [(0, 0), (W / 3, 0), (W / 6, h / 3)], (STY.index(wst), wcol, seed, 0))
         for e0, e1, r, n in ((a2, d2, r0, -ux), (b2, c2, r1, ux)):
             for e in (e0, e1): quad(o, [P(e, yl), P(r, yh), P(r, yh + .12), P(e, yl + .12)], (n[0], 0, n[1]), [(0, 0), (1, 0), (1, .1), (0, .1)], (STY.index('plain'), 23, seed, 0))
     return yh, (r0 + r1) / 2, ux, uz
+def kopert(o, p, y, col, seed, slope=.5, dmax=5): # dach czterospadowy nad dowolnym obrysem: pas połaci od okapu do kalenicy
+    e = polys(p.simplify(.4).buffer(.35, join_style='mitre')); st = STY.index('roofMetal' if col in (4, 5, 6, 7, 8) else 'roofTile')
+    lv = [(q, 0) for q in e]
+    while lv: # kolejne odsunięcia: wąskie skrzydła kończą się niżej niż środek bryły
+        q, d = lv.pop(); s0 = 1.7 if dmax < 7 else 2.4; inn = q.buffer(-s0, join_style='mitre') if d < dmax else Polygon(); B_ = q.boundary; ps = [r_ for r_ in polys(inn) if r_.area > 1.5]; inn = unary_union(ps) if ps else Polygon(); y0 = y - .12 + slope * d
+        if not ps: flat(o, q, y0, 'roofTile' if st == 9 else 'roofMetal', col, seed); continue
+        lv += [(r_, d + s0) for r_ in ps]
+        for r_ in polys(q.difference(inn)):
+            v, ix = tri(r_); t, cx, cz = o
+            for f_ in ix:
+                P_ = [(v[i][0], y0 + slope * min(s0, B_.distance(Point(*v[i][:2]))), v[i][1]) for i in f_]; n_ = nrm3(*P_); s_ = (-n_[2], n_[0]); l_ = math.hypot(*s_)
+                u_ = [((a[0] * s_[0] + a[2] * s_[1]) / l_ / 1.6, a[1] / 1.6 * 2) if l_ > .05 else (a[0] / 1.6, a[2] / 1.6) for a in P_]
+                b_ = t['n']; [t['P'].append((a[0] - cx, a[1], a[2] - cz)) for a in P_]; [t['N'].append(n_) for _ in P_]; [t['U'].append(a) for a in u_]; [t['F'].append((st, col, seed, 0)) for _ in P_]
+                A_, B2, C_ = P_; cr = (B2[0] - A_[0]) * (C_[2] - A_[2]) - (B2[2] - A_[2]) * (C_[0] - A_[0]); t['I'].append((b_, b_ + 2, b_ + 1) if cr > 0 else (b_, b_ + 1, b_ + 2)); t['n'] += 3
 def boxm(o, x, z, y0, y1, w, d_, ang, st, col, seed=0):
     r = rotate(box(x - w / 2, z - d_ / 2, x + w / 2, z + d_ / 2), ang, use_radians=True); walls(o, r.exterior, y0, y1, st, col, seed, 0, plain=True); flat(o, r, y1, 'plain', col, seed)
 def rects(p, depth=0): # podział obrysu na prostokąty
@@ -280,6 +311,7 @@ def rects(p, depth=0): # podział obrysu na prostokąty
         if k is None: return None
         o += k
     return o
+LIS = lambda c: -40 < c.x < 45 and -70 < c.y < 62 # szeregówki na Liściastej: brązowe dachy, od wschodu z lukarnami
 colliders = []; labels = []; balc = []; doors = []; fronts = []; cnt = {}
 roadlines = STRtree([e['g'] for e in edges] or [LineString([(CX, CZ), (CX + 1, CZ)])]); 
 btree2 = STRtree([p for p, _ in bl])
@@ -297,15 +329,29 @@ for bi, (p, r) in enumerate(bl):
             n_ = max(4, int(ring.length // 6))
             for k in range(n_): c_ = ring.interpolate((k + .5) / n_, normalized=True); boxm(o, c_.x, c_.y, 0, y, .16, .16, 0, 'plain', 23)
         continue
-    p = p.simplify(.12); st, h, fl = classify(p, r); cnt[st] = cnt.get(st, 0) + 1; ce = p.centroid; o = out(ce.x, ce.y); seed = random.randrange(256)
+    ko = code(r['g'].centroid) if abs(r['g'].area - p.area) < 5 else None; srod = SRODEK(p.centroid); p = p.simplify(.12); st, h, fl, dk, sp = opis(p, ko) if ko else (*classify(p, r), None, None);  cnt[st] = cnt.get(st, 0) + 1; ce = p.centroid; o = out(ce.x, ce.y); seed = random.randrange(256)
     colliders.append([[R2(v) for v in c] for c in list(p.exterior.coords)[:-1]] + [[R2(h)]])
     nb = int((ce.x + 4000) // 60 + (ce.y + 4000) // 60 * 7)
-    wc = {'block': nb % 6, 'house': 6 + seed % 7, 'modern': 13 + nb % 3, 'office': 16 + seed % 3, 'retail': 19 + seed % 2, 'garage': 21, 'shed': 21 + seed % 2, 'church': 17, 'mall': 16, 'kam': (0, 3, 6, 5, 7, 9, 10, 12, 1, 16, 18)[int(ce.x // 9 + ce.y // 9 * 3) % 11]}[st]
+    wc = {'block': nb % 6, 'house': 6 + seed % 7, 'modern': 13 + nb % 3, 'office': 16 + seed % 3, 'retail': 19 + seed % 2, 'garage': 21, 'shed': 21 + seed % 2, 'church': 17, 'mall': 16, 'glass': 19, 'kam': (0, 3, 6, 5, 7, 9, 10, 12, 1, 16, 18)[int(ce.x // 9 + ce.y // 9 * 3) % 11]}[st]
+    if ko and ko[0] == 'i' and dk in (3, 4, 5, 7, 8): wc = {3: 18, 4: 19, 5: 13, 7: 20, 8: 17}[dk] # hale z blachy
+    if ko == 'cw': # kościół NSJ: dach z białych załamanych płyt
+        g = p.minimum_rotated_rectangle; q = np.array(g.exterior.coords); a_, b_ = (q[0], q[1]) if math.dist(q[0], q[1]) > math.dist(q[1], q[2]) else (q[1], q[2]); v_ = (b_ - a_); L_ = np.linalg.norm(v_); an = math.atan2(v_[1], v_[0]); n_ = 9
+        walls(o, p.exterior, 0, 7.5, 'church', 13, seed, 1); flat(o, p, 7.5, 'roofFlat', 5, seed)
+        for t_ in range(n_):
+            s_ = rotate(box(ce.x + ((t_ + .5) / n_ - .5) * L_ - L_ / n_ / 2, ce.y - 40, ce.x + ((t_ + .5) / n_ - .5) * L_ + L_ / n_ / 2, ce.y + 40), an, origin=(ce.x, ce.y), use_radians=True).intersection(p)
+            for g_ in polys(s_):
+                if g_.area > 8: gable(o, g_.minimum_rotated_rectangle, 7.5 + 3.2 * math.sin(math.pi * (t_ + .6) / n_), 5, 'plain', 13, seed, .9, False, .05, (-math.sin(an), math.cos(an))); walls(o, g_.minimum_rotated_rectangle.exterior, 7.4, 7.5 + 3.2 * math.sin(math.pi * (t_ + .6) / n_), 'plain', 13, seed, 0, plain=True)
+        continue
     if st == 'mall':
         walls(o, p.exterior, 0, 13.5, 'mall', wc, seed, 2); flat(o, p.buffer(-.4), 12.7, 'roofFlat', 0, seed); inn = p.buffer(-.4, join_style='mitre')
         for q in polys(inn): walls(o, q.exterior, 12.7, 13.5, 'plain', 16, seed, 0, plain=True, inside=True)
         flat(o, p.difference(inn), 13.5, 'plain', 23, seed)
-        for k in range(46):
+        fz = lambda q: [(190 + a / 3, 490 + b / 3) for a, b in q] # punkty odczytane z porównania z widokiem z góry
+        for q in ([(204, 266), (296, 270), (284, 600), (274, 700), (262, 850), (162, 836), (176, 684), (194, 684), (198, 424), (196, 420)], [(304, 292), (522, 296), (518, 414), (298, 402)]): flat(o, Polygon(fz(q)).buffer(0).intersection(inn), 12.82, 'roofFlat', 10, seed)
+        for a0, b0, a1, b1 in ((382, 447, 436, 470), (533, 458, 586, 483), (375, 480, 416, 548), (546, 495, 583, 562), (370, 560, 410, 622), (540, 572, 578, 634), (362, 632, 402, 700), (532, 645, 574, 712), (360, 712, 416, 738), (512, 722, 572, 748), (460, 450, 508, 492), (440, 706, 490, 752)):
+            (xa, za), (xb, zb) = fz(((a0, b0), (a1, b1))); boxm(o, (xa + xb) / 2, (za + zb) / 2, 12.7, 14, xb - xa, zb - za, .08, 'roofMetal', 7); boxm(o, (xa + xb) / 2, (za + zb) / 2, 12.7, 13.3, xb - xa + 1, zb - za + 1, .08, 'plain', 19)
+        boxm(o, *fz([(475, 570)])[0], 12.7, 16.5, 17, 23, .08, 'plain', 16)
+        for k in range(20):
             x, z = random.uniform(*p.bounds[::2]), random.uniform(*p.bounds[1::2])
             if inn.buffer(-6).contains(Point(x, z)): boxm(o, x, z, 12.7, 12.7 + random.uniform(1, 2.6), random.uniform(2, 6), random.uniform(1.6, 3), .1, 'plain', 23)
         continue
@@ -313,23 +359,35 @@ for bi, (p, r) in enumerate(bl):
     for ho in p.interiors: walls(o, ho, 0, h, st, wc, seed, fl, inside=True)
     rc = (0 if seed % 5 < 2 else 1 if seed % 5 < 4 else 2) if st != 'kam' else (1, 1, 2, 1, 0, 1, 1)[seed % 7]
     pitched = st in ('house', 'church', 'kam') or (st == 'shed' and p.area > 14)
+    if ko: rc, pitched = dk, sp
+    elif srod and st in ('house', 'shed'): rc = dachy(ce, seed); pitched = pitched and not (st == 'house' and p.area > 50 and seed % 5 == 1 and not any(bl[j][0] is not p and bl[j][0].area > 50 for j in btree2.query(p.buffer(.3), 'intersects') if j != bi))
+    elif srod: dk = 1 if st != 'house' else None
     if pitched:
         rs = rects(p); along = None
         if st == 'house' and 60 < p.area < 200:
             nb_ = [bl[j][0] for j in btree2.query(p.buffer(.3), 'intersects') if j != bi and 60 < bl[j][0].area < 200]
             if len(nb_) >= 1:
                 q_ = max(nb_, key=lambda t: t.buffer(.3).intersection(p).area); v_ = np.array([q_.centroid.x - ce.x, q_.centroid.y - ce.y]); along = v_ / (np.linalg.norm(v_) or 1); rs = [p.minimum_rotated_rectangle]
-                rwi = int((ce.x * along[1] - ce.y * along[0]) // 25) % 3; rc = rwi; wc = 6 + (rwi * 2 + bi % 2) % 7; h, fl = 5.7, 2
+                rwi = int((ce.x * along[1] - ce.y * along[0]) // 25) % 3; rc = (2 if ce.x < 0 or bi % 4 else 0) if LIS(ce) else ((1, 0, 2)[(rwi + bi // 3) % 3] if srod and not ko else rc if ko else rwi); wc = 6 + (rwi * 2 + bi % 2) % 7; h, fl = 5.7, 2
         if rs:
-            slope = 1.3 if st == 'church' else .32 if st == 'shed' else (.62, .75, .5)[seed % 3] if st != 'kam' else (.3, .36, .24)[seed % 3]; hp = st == 'house' and seed % 4 == 0 and len(rs) == 1
+            slope = (1.25 if st == 'church' else .28 if st in ('shed', 'office', 'block', 'modern', 'retail') else .45 if st == 'glass' else (.62, .5, .72)[seed % 3] if st == 'house' else (.34, .42, .28)[seed % 3]) if ko else 1.3 if st == 'church' else .32 if st == 'shed' else (.62, .75, .5)[seed % 3] if st != 'kam' else (.3, .36, .24)[seed % 3]; hp = st == 'house' and seed % 4 == 0 and len(rs) == 1
             for k, q in enumerate(sorted(rs, key=lambda q: -q.area)):
                 sh = min(math.dist(*[q.exterior.coords[i] for i in (0, 1)]), math.dist(*[q.exterior.coords[i] for i in (1, 2)]))
                 if sh < .8: continue
                 yh, m, ux, uz = gable(o, q, h, rc, st, wc, seed, (.5 if along is not None else slope), hp and along is None, .2 if st == 'shed' else .45, along)
                 if k == 0 and st in ('house', 'kam'): c_ = m + ux * (seed % 5 - 2) * .6 + uz * .7; boxm(o, c_[0], c_[1], h, yh + .7, .9, .5, math.atan2(ux[1], ux[0]), 'plain', 22)
-            if st == 'church' and p.area > 300:
+                if along is not None and LIS(ce) and ce.x > 0: # lukarna od strony ulicy
+                    s_ = uz if uz[0] < 0 else -uz; m_ = m + s_ * sh * .24; y_ = yh - sh * .24 * .5; a_ = math.atan2(ux[1], ux[0]); boxm(o, *m_, y_ - 1.2, y_ + .95, 2.3, 2.0, a_, 'plain', 22); boxm(o, *(m_ + s_ * 1.02), y_ - .35, y_ + .7, 1.7, .06, a_, 'glass', 0); boxm(o, *(m_ + s_ * 1.0), y_ + .95, y_ + 1.07, 2.7, 2.4, a_, 'roofTile', 2)
+            if st == 'church' and p.area > 300 and not srod:
                 b0 = min(p.exterior.coords, key=lambda c: c[1] * .3 + c[0]); boxm(o, b0[0], b0[1], 0, 26, 5, 5, .2, 'plain', 17); gable(o, rotate(box(b0[0] - 2.5, b0[1] - 2.5, b0[0] + 2.5, b0[1] + 2.51), .2, use_radians=True), 26, 2, 'plain', 17, 0, 2.6, True, .2)
             flat(o, p, h - .05, 'plain', 2, seed); pitched = 'ok'
+        elif ko:
+            kopert(o, p, h, dk, seed, 1.1 if st == 'church' else .5, 8 if st == 'church' else 5); flat(o, p.buffer(.35, join_style='mitre'), h - .13, 'plain', 2, seed); pitched = 'ok'
+    if st == 'church':
+        for x_, z_, b_, h_, c_, k_ in WIEZE:
+            if p.buffer(4).contains(Point(x_, z_)):
+                q_ = p.minimum_rotated_rectangle.exterior.coords; a_ = math.atan2(q_[1][1] - q_[0][1], q_[1][0] - q_[0][0]); g_ = rotate(box(x_ - b_ / 2, z_ - b_ / 2, x_ + b_ / 2, z_ + b_ / 2.001), a_, use_radians=True); walls(o, g_.exterior, 0, h_, 'church', wc, seed, 2 if h_ > 20 else 1)
+                boxm(o, x_, z_, h_, h_ + .4, b_ + .7, b_ + .7, a_, 'plain', 13); gable(o, g_, h_ + .4, k_, 'plain', wc, 0, c_ / (b_ / 2), True, .15); boxm(o, x_, z_, h_ + c_ - .2, h_ + c_ + 2, .12, .12, a_, 'plain', 23); boxm(o, x_, z_, h_ + c_ + 1.2, h_ + c_ + 1.35, .8, .12, a_, 'plain', 23)
     walls(o, p.exterior, 0, h, st, wc, seed, fl)
     if bi in fr and st == 'house':
         m, n, L, s_ = fr[bi]; k = L / 6.5; R_ = np.array([n[1], -n[0]]); fronts.append([R2(m[0]), R2(m[1]), round(math.atan2(n[0], n[1]), 3), R2(L), s_, wc, seed % 5]); g = m - R_ * s_ * 1.45 * k
@@ -340,7 +398,7 @@ for bi, (p, r) in enumerate(bl):
             for q in polys(e_): walls(o, q.exterior, y_, y_ + h_, 'plain', 13, seed, 0, plain=True); flat(o, q.difference(p.buffer(-.02)) if q.difference(p.buffer(-.02)).geom_type == 'Polygon' else q, y_ + h_, 'plain', 13, seed)
     if pitched != 'ok':
         par = .5 if st in ('block', 'modern', 'office', 'retail') else .15; inn = p.buffer(-.3, join_style='mitre'); y = h + par
-        walls(o, p.exterior, h, y, 'plain', wc if st != 'garage' else 23, seed, 0, plain=True); flat(o, p, h + .02, 'roofFlat', 0, seed)
+        walls(o, p.exterior, h, y, 'plain', wc if st != 'garage' else 23, seed, 0, plain=True); flat(o, p, h + .02, 'roofFlat', dk if dk not in (None, 9) else 0, seed)
         for q in polys(inn): walls(o, q.exterior, h, y, 'plain', wc, seed, 0, plain=True, inside=True)
         rim = p.difference(inn)
         for q in polys(rim): flat(o, q, y, 'plain', 23, seed)
@@ -471,9 +529,18 @@ def scatter(g, per, f):
                 x, z = random.uniform(b[0], b[2]), random.uniform(b[1], b[3])
                 if q.contains(Point(x, z)): f(x, z); break
 scatter(wood, 55 if wood.area < 40000 else 95, lambda x, z: tree(x, z, random.choice((0, 1, 2, 2, 3, 3)), .8 + rnd() * .5, 4)); scatter(scrub, 40, lambda x, z: tree(x, z, random.choice((5, 5, 2)), .6 + rnd() * .6, 2))
-gard = hb.difference(noT); scatter(gard, 170, lambda x, z: tree(x, z, random.choice((0, 0, 1, 2, 3, 3)), .35 + rnd() * .35, 5)); scatter(gard, 110, lambda x, z: tree(x, z, random.choice((4, 4, 5, 5)), .6 + rnd() * .7, 2))
-blk = unary_union([p.buffer(22) for p, r in bl if classify(p, r)[0] in ('block', 'modern')]).difference(noT); scatter(blk, 260, lambda x, z: tree(x, z, random.choice((0, 0, 1, 2)), .6 + rnd() * .5, 6)); scatter(blk, 230, lambda x, z: tree(x, z, 5, .5 + rnd() * .6, 2))
-opn = layers['grass'].difference(unary_union([hb, blk])); scatter(opn, 1100, lambda x, z: tree(x, z, random.choice((0, 1, 2, 5, 5)), .5 + rnd() * .6, 6))
+gard = hb.difference(noT); gest = .58 if CEN else 1; scatter(gard, 170 * gest, lambda x, z: tree(x, z, random.choice((0, 0, 1, 2, 3, 3)), .35 + rnd() * .35, 5)); scatter(gard, 110 * gest, lambda x, z: tree(x, z, random.choice((4, 4, 5, 5)), .6 + rnd() * .7, 2))
+blk = unary_union([p.buffer(22) for p, r in bl if classify(p, r)[0] in ('block', 'modern')]).difference(noT); scatter(blk, 260 * gest, lambda x, z: tree(x, z, random.choice((0, 0, 1, 2)), .6 + rnd() * .5, 6)); scatter(blk, 230, lambda x, z: tree(x, z, 5, .5 + rnd() * .6, 2))
+opn = layers['grass'].difference(unary_union([hb, blk])); scatter(opn, 1100 * gest, lambda x, z: tree(x, z, random.choice((0, 1, 2, 5, 5)), .5 + rnd() * .6, 6))
+graves = [] # kwatery cmentarza: bloki po 4 groby
+if not cem.is_empty:
+    scatter(cem.difference(noT), 420, lambda x, z: tree(x, z, random.choice((0, 0, 1, 4, 4)), .7 + rnd() * .6, 6))
+    gp = pr(cem.buffer(-2).difference(unary_union([hard.buffer(1), pav.buffer(1), BU.buffer(1.5)])).buffer(-1.6)); ca, sa = math.cos(.19), math.sin(.19); b = cem.intersection(CELL).bounds
+    if len(b) == 4 and b[0] == b[0]:
+        for u in np.arange(-900, 900, 4.1):
+            for v in np.arange(-900, 900, 6.6):
+                x, z = CX + u * ca - v * sa, CZ + u * sa + v * ca
+                if inC(x, z) and gp.contains(Point(x, z)) and rnd() < .96: graves.append([R2(x), R2(z)])
 # ---------------------------------------------------------------- zapis kafla
 C_ = CELL; ctr = lambda g: inC(g.centroid.x, g.centroid.y)
 def cl2(l): return [v for v in l if inC(v[0], v[1])]
@@ -484,7 +551,7 @@ for r in infra:
             q = list(l.coords)
             for a, b in zip(q, q[1:]):
                 if inC((a[0] + b[0]) / 2, (a[1] + b[1]) / 2): power.append([[R2(v) for v in a], [R2(v) for v in b]])
-W = dict(marks=cl2(marks), slots=slots, street=street, fences=fences, trees=trees, lamps=lamps, stops=cl2(stops), buildings=colliders, balconies=[b for b in balc], doors=doors, fronts=fronts, labels=labels,
+W = dict(graves=graves, marks=cl2(marks), slots=slots, street=street, fences=fences, trees=trees, lamps=lamps, stops=cl2(stops), buildings=colliders, balconies=[b for b in balc], doors=doors, fronts=fronts, labels=labels,
     rails=[[a, XY(l, .03)] for g, a in railc for l in lines(g.intersection(CELL))], benches=[[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] == 'bench' and r['g'].geom_type == 'Point' and ctr(r['g'])],
     pylons=[[R2(r['g'].centroid.x), R2(r['g'].centroid.y)] for r in infra if r['class'] == 'power_tower' and ctr(r['g'])], power=power,
     bins=[[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] in ('waste_basket', 'recycling', 'waste_disposal') and r['g'].geom_type == 'Point' and ctr(r['g'])],
@@ -492,4 +559,4 @@ W = dict(marks=cl2(marks), slots=slots, street=street, fences=fences, trees=tree
 if not mall.is_empty and ctr(mall): W['mall'] = [[R2(v) for v in c] for c in mall.simplify(.3).exterior.coords]
 W = {k_: v for k_, v in W.items() if v}
 hd = dict(W=W, g=GH, b=BH, light=[gb.add(lb), len(lb)], surf=[gb.add(sb), len(sb)]); h_ = json.dumps(hd, ensure_ascii=False, separators=(',', ':')).encode(); h_ += b' ' * (-len(h_) % 4)
-raw = gzip.compress(struct.pack('<I', len(h_)) + h_ + bytes(gb.b), 7); open(OUT + f'c/{CI}_{CJ}.bin', 'wb').write(raw); SIZE = len(raw); INFO = dict(bud=len(colliders), drz=len(trees), tris=sum(q['c'] for q in GH) // 3 + BH.get('c', 0) // 3)
+raw = gzip.compress(struct.pack('<I', len(h_)) + h_ + bytes(gb.b), 7, mtime=0); open(OUT + f'c/{CI}_{CJ}.bin', 'wb').write(raw); SIZE = len(raw); INFO = dict(bud=len(colliders), drz=len(trees), tris=sum(q['c'] for q in GH) // 3 + BH.get('c', 0) // 3)

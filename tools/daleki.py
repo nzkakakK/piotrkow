@@ -26,7 +26,7 @@ g = (ids[1::3, 1::3][:hh, :ww] == 13)[..., None] * fld[..., None] * .75; t = t *
 Image.fromarray(np.clip(t, 0, 255).astype('u1')).save(OUT + 'daleki.webp', quality=80, method=6); Image.fromarray(shrink(rad, 3)).save(OUT + 'mapa.webp', quality=82, method=6)
 # bryły budynków: x,z [0,25 m], długość, szerokość [0,1 m], kąt, wysokość [0,5 m], barwa, dach
 rows = []
-for r in (r for r in load('building')):
+for r in bld:
     a = r['g'].area
     if a < 26: continue
     c = r['g'].centroid
@@ -36,7 +36,11 @@ for r in (r for r in load('building')):
     k = min(1, (a / max(1, L * B)) ** .5); ctr = r['g'].minimum_rotated_rectangle.centroid; n = r['num_floors'] or 0
     old = 1560 < c.x < 2900 and 700 < c.y < 1720; h = r['height'] if r['height'] and r['height'] < 60 else n * 2.9 + .8 if n else (9.5 if old and a > 90 else 14.5 if a > 230 and L > 25 and B < 21 and (r['class'] in ('apartments', 'residential')) else 7 if a > 700 else 5.7 if a > 60 else 2.8); 
     if 'Kościół' in (nm(r) or ''): h = 16
-    pit = h < 12 and a < 420; rows.append((round(ctr.x * 4), round(ctr.y * 4), round(L * k * 10), round(B * k * 10), int(((math.atan2(-e[1], e[0]) % math.pi) / math.pi) * 255), min(255, round(h * 2)), int(c.x * 7 + c.y * 3) % 12, int(pit)))
+    pit = h < 12 and a < 420; bar = int(c.x * 7 + c.y * 3) % 12; ko = code(c)
+    if ko: # wysokość i dach z ręcznego przeglądu, żeby daleka bryła zgadzała się z bliską
+        m_ = re.fullmatch(r'(.)(.?)(\d*)(\^?)', ko); t_, d_, f_, s_ = m_.groups(); f_ = int(f_ or n or dict(b=5, m=4, o=3, k=2, h=2).get(t_, 1)); h = dict(k=3.35, b=2.8, m=2.9, o=3.3, r=4.6, i=3.4, g=2.7, z=2.3, h=2.85, c=13).get(t_, 3) * f_ + .5; pit = t_ in 'hz' or bool(s_) or t_ == 'c'; bar = bar + 24 * (1 + KD.index(d_ or 's'))
+    elif SRODEK(c) and a < 230: bar += 24 * (1 + (1, 2, 1, 0, 1, 2, 3, 1, 4, 0, 1, 2, 6)[int(c.x * 5 + c.y * 3) % 13])
+    rows.append((round(ctr.x * 4), round(ctr.y * 4), round(L * k * 10), round(B * k * 10), int(((math.atan2(-e[1], e[0]) % math.pi) / math.pi) * 255), min(255, round(h * 2)), bar, int(pit)))
 rows.sort(key=lambda q: (q[0] // 3200, q[1] // 3200)); A = np.array(rows)
 blob = np.zeros(len(A), [('p', '<i2', 2), ('s', '<u2', 2), ('b', 'u1', 4)]); blob['p'] = A[:, :2]; blob['s'] = np.minimum(A[:, 2:4], 65535); blob['b'] = A[:, 4:8]
 F = [] # korony drzew w lasach co 16 m

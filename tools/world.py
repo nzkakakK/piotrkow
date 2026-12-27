@@ -33,7 +33,19 @@ def lines(g):
     if g.geom_type in ('LineString', 'LinearRing'): return [LineString(g.coords)]
     return [p for q in getattr(g, 'geoms', []) for p in lines(q)]
 R2 = lambda v: round(float(v), 2)
-seg = load('segment'); infra = load('infrastructure'); land = load('land'); use = load('land_use'); water = load('water'); bld = [r for r in load('building') if r['g'].area > 8]
+# ręczny przegląd centrum: typ budynku, liczba pięter, kolor i kształt dachu (opis kodów w pierwszej linii pliku)
+CENTRUM = {}
+for q_ in open(os.path.join(HERE, 'centrum.txt'), encoding='utf8'):
+    if q_[0] != '#': q_ = q_.split(); CENTRUM.setdefault((round(float(q_[0])), round(float(q_[1]))), []).append((float(q_[0]), float(q_[1]), q_[2]))
+def code(c): # kod budynku o danym środku albo None
+    for i in (0, -1, 1):
+        for j in (0, -1, 1):
+            for x, z, k in CENTRUM.get((round(c.x) + i, round(c.y) + j), ()):
+                if abs(x - c.x) < .25 and abs(z - c.y) < .25: return k
+KD = 'rgboswnuya' # kolejność barw dachów jak uRf w world.js
+SRODEK = lambda c: -300 < c.x < 2700 and -300 < c.y < 1300
+def dachy(c, seed): return (1, 2, 1, 0, 1, 2, 3, 1, 4, 0, 1, 2, 6)[seed % 13] # domy bez opisu: rozkład barw jak na zdjęciu
+seg = load('segment'); infra = load('infrastructure'); land = load('land'); use = load('land_use'); water = load('water'); bld = [r for r in load('building') if r['g'].area > 8 and code(r['g'].centroid) != 'x']
 print('wczytano', len(bld), 'budynków', round(time.time() - T0))
 
 # ---------------------------------------------------------------- drogi
@@ -51,8 +63,8 @@ def width(r, oneway):
     if c == 'service': return {'parking_aisle': 5.4, 'driveway': 3.2, 'alley': 3}.get(s, 4)
     return 3
 # szerokości jezdni odczytane z porównania ze zdjęciem lotniczym (nazwa, jednokierunkowa): metry
-SZER = {(n, o): w for o, l in ((True, {'Aleje Generała Władysława Sikorskiego': 8, 'Aleje Armii Krajowej': 8.4, 'Żelazna': 7.2, 'Sulejowska': 9, 'Aleje Mikołaja Kopernika': 11, 'Aleje Marszałka Józefa Piłsudskiego': 11, 'Aleja Concordii': 8, 'Wojska Polskiego': 9, 'Aleje 800-lecia Miasta Piotrkowa Trybunalskiego': 7.4, 'Śląska': 8, 'Kostromska': 6, 'Polskiej Organizacji Wojskowej': 5}),
-    (False, {'Juliusza Słowackiego': 9.4, 'Michałowska': 6, 'Sulejowska': 9.4, 'Aleja 3 Maja': 10.5, 'Śląska': 10.4, 'Wyzwolenia': 8.6, 'Generała Stefana Grota-Roweckiego': 8, 'Polskiej Organizacji Wojskowej': 8.6})) for n, w in l.items()}
+SZER = {(n, o): w for o, l in ((True, {'Aleje Generała Władysława Sikorskiego': 8, 'Aleje Armii Krajowej': 8.4, 'Żelazna': 7.2, 'Sulejowska': 9, 'Aleje Mikołaja Kopernika': 11, 'Aleje Marszałka Józefa Piłsudskiego': 11, 'Aleja Concordii': 8, 'Wojska Polskiego': 9, 'Aleje 800-lecia Miasta Piotrkowa Trybunalskiego': 7.4, 'Śląska': 8, 'Kostromska': 6, 'Polskiej Organizacji Wojskowej': 5, 'Henryka Sienkiewicza': 6, 'Ludwika Zamenhofa': 6, 'Hugona Kołłątaja': 5, 'Leona Pereca': 5, 'Jarosława Dąbrowskiego': 5, 'Mikołaja Reja': 6.4, 'Mieczysława Kobyłeckiego': 6, 'Plac Stefana Czarnieckiego': 5, 'Plac Tadeusza Kościuszki': 8}),
+    (False, {'Juliusza Słowackiego': 9.4, 'Michałowska': 6, 'Sulejowska': 9.4, 'Aleja 3 Maja': 10.5, 'Śląska': 10.4, 'Wyzwolenia': 8.6, 'Generała Stefana Grota-Roweckiego': 8, 'Polskiej Organizacji Wojskowej': 8.6, 'Wojska Polskiego': 9, 'Gabriela Narutowicza': 8, 'Adama Mickiewicza': 7.4, 'Partyzantów': 6, 'Budki': 3.8, 'Sadowa': 6.6, 'Joachima Lelewela': 6, 'Cmentarna': 7.4, 'Jerozolimska': 6.4, 'Jarosława Daniłowskiego': 6, 'Stanisława Wyspiańskiego': 8, 'Wysoka': 6.4, 'Biała': 7, 'Garncarska': 8.4, 'Zamkowa': 7.2, 'Starowarszawska': 7, 'Czysta': 7, 'Jana Matejki': 6.4, 'Marii Konopnickiej': 6.4, 'Jaworowa': 7.6})) for n, w in l.items()}
 nodes, nid, edges, foots = [], {}, [], []
 def node(cid, p):
     if cid not in nid: nid[cid] = len(nodes); nodes.append([p.x, p.y])
