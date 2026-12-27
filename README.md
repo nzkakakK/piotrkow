@@ -16,8 +16,10 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - `src/szkody.js`: zniszczenia aut (strefy wgnieceń, silnik, zawieszenie, opony, gięcie blach w shaderze, odpryski), `sh tools/szkody.sh`: pomiar wpływu uszkodzeń i zderzeń
 - `tools/world.py`: buduje miasto z danych mapy, `tools/daleki.py`: dalekie tło i mapa, `tools/fizyka.sh`: pomiary modelu jazdy
 - `tools/centrum.txt`: ręczny przegląd centrum (typ, liczba pięter i dach 1870 budynków oraz lista nieistniejących), czytany przez `world.py`
+- `tools/miasto.txt`: to samo dla reszty miasta (ok. 15 tys. budynków; mniejsze z automatycznego odczytu koloru dachu, większe przejrzane pojedynczo), `tools/szyldy.txt`: nazwy na budynkach, `tools/drzewa.py`: położenie i wysokość drzew, `tools/adresy.py`: spis adresów do wyszukiwarki, `tools/granice.json`: zasięg mapy
+- Tryb roboczy (DEV): w menu przycisk teleportu; na mapie można wyszukać adres albo wskazać punkt i przenieść się tam od razu
 - `tools/pietra.txt`, `tools/dodane.json`: liczba kondygnacji z ewidencji budynków i obrysy budynków, których brakowało na mapie
-- Dane mapy: © OpenStreetMap contributors (ODbL), Overture Maps Foundation, GUGiK (EGiB, BDOT10k: liczba kondygnacji, przez budynki.openstreetmap.org.pl). Postacie: Microsoft Rocketbox (MIT). three.js (MIT). Czcionki Saira i Rowdies (OFL).
+- Dane mapy: © OpenStreetMap contributors (ODbL), Overture Maps Foundation, GUGiK (EGiB, BDOT10k: liczba kondygnacji, przez budynki.openstreetmap.org.pl). Drzewa: mapa wysokości koron, © Meta i World Resources Institute (CC BY 4.0), przetworzona. Adresy: GUGiK, przez Overture Maps. Postacie: Microsoft Rocketbox (MIT). three.js (MIT). Czcionki Saira i Rowdies (OFL).
 
 Grafika jest celowo prosta: kanciaste bryły, małe pikselowe tekstury, malowane niebo i warstwowa mgła, żeby gra działała płynnie na telefonie. `tools/vehicles.mjs` buduje 21 typów pojazdów, `tools/people.cjs` składa 32 postacie ze wspólnym zapisem ruchu, a `tools/ludzie.py` ich atlas ubrań. Szyldy, markizy, włazy i małą architekturę układa w trakcie gry `src/detale.js`, psy i gołębie `src/zwierzeta.js`, kabiny aut `src/kabina.js`.
 

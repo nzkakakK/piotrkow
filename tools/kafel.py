@@ -100,11 +100,57 @@ def rest(name, g):
     g = mpg(mpg(g).difference(occ)); lay(name, g); occ = mpg(occ.union(g))
 rest('concrete', apron.union(APR).union(slab)); rest('gravel', trk.union(union([g.buffer(1.75, cap_style='flat') for g, _ in railc])).union(U(lambda r: r['class'] in ('brownfield', 'construction')).buffer(0))); rest('water', unary_union([p for r in load('water') for p in polys(r['g'])] + [r['g'].buffer(1.3) for r in load('water') if r['g'].geom_type.endswith('LineString') and not r.get('is_intermittent')]))
 rest('concrete2', yard.union(med.intersection(yard)).difference(unary_union([p for r in use if r['class'] in ('playground', 'pitch') for p in polys(make_valid(r['g']))] or [Polygon()])).buffer(-.4).buffer(.4)); layers['concrete'] = mpg(layers['concrete'].union(layers.pop('concrete2')))
-rest('sand', U(lambda r: r['class'] == 'playground')); rest('tartan', U(lambda r: r['class'] == 'pitch')); rest('soil', dirt.union(U(lambda r: r['class'] == 'allotments').intersection(Polygon())))
+def grzedy(): # ogródki działkowe: grządki w równych rzędach na każdej działce
+    o = []; zr = random.Random(CI * 911 + CJ * 37)
+    for r in use:
+        if r['class'] != 'allotments': continue
+        g = make_valid(r['g']); q = list(g.minimum_rotated_rectangle.exterior.coords); a = math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0]); c, s = math.cos(a), math.sin(a); q0 = q[0]; L1 = math.dist(q[0], q[1]); L2 = math.dist(q[1], q[2]); h = pr0(g.intersection(CELL.buffer(6)).difference(BU.buffer(1.5)).buffer(-1.5)); sg = 1 if (q[2][0] - q[1][0]) * -s + (q[2][1] - q[1][1]) * c > 0 else -1
+        for i in range(int(L1 / 15)):
+            for j in range(int(L2 / 12)):
+                if zr.random() < .25: continue
+                u, v = i * 15 + 7 + zr.uniform(-1, 1), j * 12 + 6 + zr.uniform(-1, 1); x, z = q0[0] + u * c - v * s * sg, q0[1] + u * s + v * c * sg
+                if not h.contains(Point(x, z)): continue
+                w, d = zr.uniform(1.6, 3.4), zr.uniform(1.4, 2.4); o.append(Polygon([(x + (k * w) * c - (m * d) * s, z + (k * w) * s + (m * d) * c) for k, m in ((-1, -1), (1, -1), (1, 1), (-1, 1))]))
+    return unary_union(o) if o else Polygon()
+from shapely.prepared import prep as pr0
+rest('sand', U(lambda r: r['class'] == 'playground')); 
+def boiska(): # murawa (piłka nożna i duże boiska), bieżnie, białe linie; reszta boisk ma nawierzchnię sztuczną
+    tr, bi, li = [], [], []
+    for r in use:
+        g = make_valid(r['g'])
+        if r['class'] not in ('pitch', 'track') or not g.intersects(CELL.buffer(60)): continue
+        t = dict(r.get('source_tags') or []); sp = t.get('sport') or ''
+        if r['class'] == 'track':
+            if sp != 'horse_racing': bi.append(g.difference(g.buffer(-8.5)) if g.area > .6 * g.convex_hull.area else g)
+            continue
+        if not ('soccer' in sp or r.get('surface') == 'recreation_grass' or t.get('surface') == 'grass' or g.area > 3500 and not sp): continue
+        tr.append(g); q = [np.array(c) for c in g.minimum_rotated_rectangle.exterior.coords][:4]
+        if g.area < .85 * g.minimum_rotated_rectangle.area: continue
+        if math.dist(q[0], q[1]) < math.dist(q[1], q[2]): q = q[1:] + q[:1]
+        L, W = math.dist(q[0], q[1]) - 3, math.dist(q[1], q[2]) - 3; u, n = (q[1] - q[0]) / (L + 3), (q[2] - q[1]) / (W + 3); m = (q[0] + q[2]) / 2; k = min(1, L / 100)
+        P = lambda a, b: tuple(m + u * a + n * b); ring = lambda a0, a1, b0, b1: LineString([P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1), P(a0, b0)])
+        l = [ring(-L / 2, L / 2, -W / 2, W / 2), LineString([P(0, -W / 2), P(0, W / 2)]), Point(*m).buffer(9.15 * k).exterior] + [ring(*sorted((s * L / 2, s * (L / 2 - d * k))), -b * k, b * k) for s in (-1, 1) for d, b in ((16.5, 20), (5.5, 9.2))]
+        li += [x.buffer(.09, cap_style='square', join_style='mitre') for x in l]
+    f = lambda a: unary_union(a) if a else Polygon()
+    return f(tr), f(bi), f(li)
+BO_, BI_, LI_ = boiska(); rest('linie', LI_); rest('boisko', BO_); rest('tartan', U(lambda r: r['class'] == 'pitch').union(BI_)); rest('soil', dirt.union(grzedy()))
 wood = unary_union([p for r in land if r['class'] in ('wood', 'forest') for p in polys(r['g'])]).intersection(DOM); scrub = unary_union([p for r in land if r['class'] == 'scrub' for p in polys(r['g'])]).intersection(DOM)
 rest('forest', wood); layers['grass'] = DOM.difference(occ)
-LN = ['asphalt', 'svc', 'parking', 'kerb', 'paving', 'cycle', 'concrete', 'gravel', 'water', 'sand', 'tartan', 'soil', 'forest', 'grass']
-HY = dict(kerb=.12, paving=.1, cycle=.1, concrete=.09, grass=.07, forest=.07, soil=.07, sand=.07, tartan=.08, water=-.25)
+from shapely import set_precision, union_all
+polep = [[] for _ in range(6)]; ogr = unary_union([p.buffer(16) for p, _ in bl if p.area > 40]) # pola uprawne: wąskie pasy z różnymi uprawami, wzdłuż dłuższego boku pola
+for r in use:
+    if r['class'] not in ('farmland', 'meadow', 'orchard'): continue
+    g = make_valid(r['g']); q = list(g.minimum_rotated_rectangle.exterior.coords); q = q if math.dist(q[0], q[1]) > math.dist(q[1], q[2]) else q[1:] + [q[1]]; a = math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0]); a = a if a > -1e-9 else a + math.pi; u, n = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a)); pr_ = [c[0] * n[0] + c[1] * n[1] for c in q[:4]]; al = [c[0] * u[0] + c[1] * u[1] for c in q[:4]]; v, k = min(pr_), 0; zr = random.Random(round(v * 7 + min(al))); gc = g.intersection(CELL.buffer(2))
+    if gc.is_empty: continue
+    while v < max(pr_):
+        w = zr.choice((14, 18, 22, 30, 44)); t = zr.choice((0, 1, 2, 3, 4, 5)); m0, m1 = min(al) - 5, max(al) + 5; s = Polygon([(u[0] * i + n[0] * j, u[1] * i + n[1] * j) for i, j in ((m0, v), (m1, v), (m1, v + w), (m0, v + w))])
+        if s.intersects(gc): polep[t] += [p for p in polys(set_precision(s.intersection(gc), .01)) if p.area > 6]
+        v += w
+zaj = Polygon(); trawa = mpg(set_precision(mpg(layers['grass']), .01).difference(mpg(set_precision(mpg(ogr), .01)), grid_size=.01))
+for k in range(6): f_ = mpg(mpg(mpg(union_all(polep[k] or [Polygon()], grid_size=.01)).intersection(trawa, grid_size=.01)).difference(zaj, grid_size=.01)); layers[f'pole{k}'] = f_; zaj = mpg(zaj.union(f_, grid_size=.01))
+if not zaj.is_empty: layers['grass'] = mpg(mpg(set_precision(mpg(layers['grass']), .01)).difference(mpg(zaj), grid_size=.01))
+LN = ['asphalt', 'svc', 'parking', 'kerb', 'paving', 'cycle', 'concrete', 'gravel', 'water', 'sand', 'tartan', 'soil', 'forest', 'grass'] + [f'pole{k}' for k in range(6)] + ['boisko', 'linie'] # 14–19: pola
+HY = dict(boisko=.075, linie=.085, **{f'pole{k}': .07 for k in range(6)}, kerb=.12, paving=.1, cycle=.1, concrete=.09, grass=.07, forest=.07, soil=.07, sand=.07, tartan=.08, water=-.25)
 
 # ---------------------------------------------------------------- siatka terenu (cztery ćwiartki, wycięte korytarze tuneli)
 def tri(p):
@@ -201,19 +247,20 @@ def classify(p, r):
     if f == 1 or a < 75 and not 60 < a: return 'house', 3.4, 1
     return 'house', (5.7, 5.7, 3.6)[int(ce.x * 7 + ce.y * 3) % 3] if a > 85 else 5.7, 2 if a <= 85 or int(ce.x * 7 + ce.y * 3) % 3 < 2 else 1
 def opis(p, k): # kod z przeglądu -> (styl, wysokość, piętra, barwa dachu, dach spadzisty albo None)
-    m = re.fullmatch(r'(.)(.?)(\d*)(\^?)', k); t, d, f, s = m.groups(); col = KD.index(d) if d else 4; n = int(f) if f else 0; a = p.area
-    if t == 'k': n = n or 2; return 'kam', n * 3.35 + .5, n, col, bool(s)
-    if t == 'b': n = n or 5; return 'block', n * 2.8 + 1, n, col, bool(s)
-    if t == 'm': n = n or 4; return 'modern', n * 2.9 + .8, n, col, bool(s)
-    if t == 'o': n = n or 3; return 'office', n * 3.3 + .8, n, col, bool(s)
-    if t == 'r': n = n or 1; return 'retail', (4.4 if a < 500 else 5.8) + (n - 1) * 3.2, n, col, bool(s)
-    if t == 'i': return 'shed', (3 if a < 220 else 4.4) + (3.4 if n > 1 else 0), 1, col, bool(s)
+    m = re.fullmatch(r'(.)(.?)(\d*)([_^]?)', k); t, d, f, s = m.groups(); col = KD.index(d) if d else 4; n = int(f) if f else 0; a = p.area
+    if t == 'k': n = n or 2; return 'kam', n * 3.35 + .5, n, col, s == '^'
+    if t == 'b': n = n or 5; return 'block', n * 2.8 + 1, n, col, s == '^'
+    if t == 'm': n = n or 4; return 'modern', n * 2.9 + .8, n, col, s == '^'
+    if t == 'o': n = n or 3; return 'office', n * 3.3 + .8, n, col, s == '^'
+    if t == 'r': n = n or 1; return 'retail', (4.4 if a < 500 else 5.8) + (n - 1) * 3.2, n, col, s == '^'
+    if t == 'i': return 'shed', (3 if a < 220 else 4.4 if a < 700 else 6.5 if a < 2500 else 9) + (3.4 if n > 1 and a < 2500 else 0), 1, col, s == '^'
     if t == 'g': return 'garage', 2.7, 1, col, False
+    if t in 'tq': return 'shed', n * 3 or 1.3, 1, col, False # t: zbiornik, silos; q: komin (wysokość = liczba × 3 m)
     if t == 'c': return 'church', 13 if a > 700 else 10, 1, col, True
     if t == 'z': return 'glass', 2.3, 0, 4, True
-    n = n or (1 if a < 115 and int(p.centroid.x * 7 + p.centroid.y * 3) % 3 == 0 else 2); return 'house', 3.4 if n == 1 else 2.85 * n, n, col, True
+    n = n or (1 if a < 115 and int(p.centroid.x * 7 + p.centroid.y * 3) % 3 == 0 else 2); return 'house', 3.4 if n == 1 else 2.85 * n, n, col, s != '_' # „_”: dom kostka z płaskim dachem
 # wieże kościołów: x, z, bok, wysokość, hełm, barwa hełmu
-WIEZE = [(2423.3, 1075, 8, 34, 14, 1), (2340.3, 1091, 6, 22, 7, 6), (2352.8, 1091, 6, 22, 7, 6), (2269.5, 923, 5, 22, 10, 6), (2106.7, 975, 3.5, 19, 7, 6), (2261.7, 819, 2.6, 17, 6, 1), (1879.3, 893, 8, 14, 7, 4), (1879.3, 906.5, 5, 18, 6, 4), (-25, 1088, 9, 24, 5, 0)]
+WIEZE = [(2423.3, 1075, 8, 34, 14, 1), (2340.3, 1091, 6, 22, 7, 6), (2352.8, 1091, 6, 22, 7, 6), (2269.5, 923, 5, 22, 10, 6), (2106.7, 975, 3.5, 19, 7, 6), (2261.7, 819, 2.6, 17, 6, 1), (1879.3, 893, 8, 14, 7, 4), (1879.3, 906.5, 5, 18, 6, 4), (841.5, -688.5, 4.5, 24, 8, 0), (2396.5, 1697, 1.8, 11, 5, 1), (5388.5, 715, 4, 13, 5, 1), (-25, 1088, 9, 24, 5, 0)]
 STY = ['block', 'house', 'modern', 'retail', 'office', 'garage', 'shed', 'church', 'mall', 'roofTile', 'roofFlat', 'roofMetal', 'plain', 'glass', 'kam']
 BAY = dict(kam=(2.7, 3.3), block=(3.0, 2.8), house=(2.9, 2.8), modern=(3.2, 2.9), retail=(4.5, 5), office=(3.0, 3.2), garage=(2.8, 2.7), shed=(3, 2.6), church=(4.5, 12), mall=(6, 6.75))
 PAL = 24
@@ -333,7 +380,7 @@ for bi, (p, r) in enumerate(bl):
     colliders.append([[R2(v) for v in c] for c in list(p.exterior.coords)[:-1]] + [[R2(h)]])
     nb = int((ce.x + 4000) // 60 + (ce.y + 4000) // 60 * 7)
     wc = {'block': nb % 6, 'house': 6 + seed % 7, 'modern': 13 + nb % 3, 'office': 16 + seed % 3, 'retail': 19 + seed % 2, 'garage': 21, 'shed': 21 + seed % 2, 'church': 17, 'mall': 16, 'glass': 19, 'kam': (0, 3, 6, 5, 7, 9, 10, 12, 1, 16, 18)[int(ce.x // 9 + ce.y // 9 * 3) % 11]}[st]
-    if ko and ko[0] == 'i' and dk in (3, 4, 5, 7, 8): wc = {3: 18, 4: 19, 5: 13, 7: 20, 8: 17}[dk] # hale z blachy
+    if ko and ko[0] in 'it' and dk in (3, 4, 5, 7, 8): wc = {3: 18, 4: 19, 5: 13, 7: 20, 8: 17}[dk] # hale z blachy
     if ko == 'cw': # kościół NSJ: dach z białych załamanych płyt
         g = p.minimum_rotated_rectangle; q = np.array(g.exterior.coords); a_, b_ = (q[0], q[1]) if math.dist(q[0], q[1]) > math.dist(q[1], q[2]) else (q[1], q[2]); v_ = (b_ - a_); L_ = np.linalg.norm(v_); an = math.atan2(v_[1], v_[0]); n_ = 9
         walls(o, p.exterior, 0, 7.5, 'church', 13, seed, 1); flat(o, p, 7.5, 'roofFlat', 5, seed)
@@ -354,6 +401,11 @@ for bi, (p, r) in enumerate(bl):
         for k in range(20):
             x, z = random.uniform(*p.bounds[::2]), random.uniform(*p.bounds[1::2])
             if inn.buffer(-6).contains(Point(x, z)): boxm(o, x, z, 12.7, 12.7 + random.uniform(1, 2.6), random.uniform(2, 6), random.uniform(1.6, 3), .1, 'plain', 23)
+        continue
+    if ko and ko[0] == 'q': # komin: zwężany trzon, pasy ostrzegawcze przy barwie czerwonej
+        k_ = max(1, round(h / 6))
+        for q_ in range(k_):
+            r_ = p.buffer(-1.1 * q_ / k_); red = dk == 0 and q_ >= k_ // 2; walls(o, r_.exterior, h * q_ / k_, h * (q_ + 1) / k_, 'roofMetal' if red and q_ % 2 else 'plain', (0 if red and q_ % 2 else 13 if red else 17), seed, 0, plain=True); flat(o, r_, h * (q_ + 1) / k_, 'plain', 22, seed)
         continue
     pend = 1
     for ho in p.interiors: walls(o, ho, 0, h, st, wc, seed, fl, inside=True)
@@ -398,7 +450,7 @@ for bi, (p, r) in enumerate(bl):
             for q in polys(e_): walls(o, q.exterior, y_, y_ + h_, 'plain', 13, seed, 0, plain=True); flat(o, q.difference(p.buffer(-.02)) if q.difference(p.buffer(-.02)).geom_type == 'Polygon' else q, y_ + h_, 'plain', 13, seed)
     if pitched != 'ok':
         par = .5 if st in ('block', 'modern', 'office', 'retail') else .15; inn = p.buffer(-.3, join_style='mitre'); y = h + par
-        walls(o, p.exterior, h, y, 'plain', wc if st != 'garage' else 23, seed, 0, plain=True); flat(o, p, h + .02, 'roofFlat', dk if dk not in (None, 9) else 0, seed)
+        walls(o, p.exterior, h, y, 'plain', wc if st != 'garage' else 23, seed, 0, plain=True); flat(o, p, h + .02, 'roofFlat', {None: 0, 9: 0, 0: 3}.get(dk, dk), seed)
         for q in polys(inn): walls(o, q.exterior, h, y, 'plain', wc, seed, 0, plain=True, inside=True)
         rim = p.difference(inn)
         for q in polys(rim): flat(o, q, y, 'plain', 23, seed)
@@ -422,6 +474,20 @@ for bi, (p, r) in enumerate(bl):
                     elif k % 3 != 1 and nb > 2:
                         for f in range(1, fl): balc.append([R2(cx_), R2(f * bh), R2(cz_), round(math.atan2(nx, nz), 3), R2(w * .94), 0 if st == 'block' else 1, nb % 1 + (int(ce.x // 90) + int(ce.y // 90)) % 5])
     if nm(r): labels.append([nm(r), R2(ce.x), R2(ce.y), R2(h), st])
+for x_, z0_, z1_ in ((1968, 2499, 2550), (1968, 2591, 2648)): # trybuny stadionu OSiR: cztery stopnie, czerwone i białe siedziska
+    if not inC(x_, (z0_ + z1_) / 2): continue
+    for k in range(4):
+        h_ = 2 - k * .5; boxm(out(x_, z0_), x_ + k * 1.7, (z0_ + z1_) / 2, 0, h_, 1.7, z1_ - z0_, 0, 'plain', 23)
+        n_ = int((z1_ - z0_) // 6)
+        for j in range(n_): boxm(out(x_, z0_), x_ + k * 1.7 - .3, z0_ + (j + .5) * (z1_ - z0_) / n_, h_, h_ + .38, .5, (z1_ - z0_) / n_ - 1.1, 0, 'roofMetal', 0 if j % 2 else 5)
+for mur in ([(-110.3, 3012.3), (-138.5, 2996.3), (-166, 3044.3), (-220.4, 3159.5), (-263.3, 3242.7), (-98.8, 3261.9), (-23.3, 3105.1), (2.3, 3060.3), (-47.6, 3037.9)],): # mur Zakładu Karnego
+    for (x0, z0), (x1, z1) in zip(mur, mur[1:]):
+        L_ = math.dist((x0, z0), (x1, z1)); n_ = max(1, round(L_ / 16)); an_ = math.atan2(z1 - z0, x1 - x0)
+        for k in range(n_):
+            x_, z_ = x0 + (x1 - x0) * (k + .5) / n_, z0 + (z1 - z0) * (k + .5) / n_
+            if not inC(x_, z_): continue
+            boxm(out(x_, z_), x_, z_, 0, 5, L_ / n_ + .1, .4, an_, 'plain', 13); boxm(out(x_, z_), x_, z_, 5, 5.2, L_ / n_ + .1, .7, an_, 'plain', 23)
+            colliders.append([[R2(v) for v in c] for c in list(rotate(box(x_ - L_ / n_ / 2, z_ - .2, x_ + L_ / n_ / 2, z_ + .2), an_, use_radians=True).exterior.coords)[:-1]] + [[5]])
 BH = {}
 if tb:
     t = tb[0]; small = t['n'] < 65536
@@ -501,8 +567,8 @@ for i, h in enumerate(houses):
 SPEC = unary_union([box(1540, 690, 1592, 905), Point(1622.6, 858.4).buffer(11)]) # plac dworcowy i wieża: zieleń ustawiona ręcznie
 wood, scrub = wood.intersection(CELL.buffer(8)), scrub.intersection(CELL.buffer(8)); trees = [] # x,z,gatunek,skala  gatunki: 0 lipa/jesion 1 dąb 2 brzoza 3 sosna 4 tuja 5 krzew
 grid = {}
-RAILB = union([g.buffer(4) for g, _ in railc]); AERO = unary_union([RWY.buffer(16), APR.buffer(6)]) if not RWY.is_empty or not APR.is_empty else Polygon(); noT = unary_union([AERO, DOWN.intersection(DOM), UPC.intersection(DOM), RAILB, SPEC, hard.buffer(1.3), pav.buffer(.8), cyc.buffer(.8), BU.buffer(2.6), layers['water'].buffer(.5), layers['tartan'].buffer(1)]); from shapely.prepared import prep as pr
-pT = pr(noT); pS = pr(unary_union([AERO, DOWN.intersection(DOM), UPC.intersection(DOM), RAILB, SPEC, hard.buffer(.7), pav.buffer(.4), BU.buffer(.9), layers['water'], layers['tartan']])); lt = [(a[0], a[1]) for a in lamps]
+RAILB = union([g.buffer(4) for g, _ in railc]); AERO = unary_union([RWY.buffer(16), APR.buffer(6)]) if not RWY.is_empty or not APR.is_empty else Polygon(); noT = unary_union([AERO, DOWN.intersection(DOM), UPC.intersection(DOM), RAILB, SPEC, hard.buffer(1.3), pav.buffer(.8), cyc.buffer(.8), BU.buffer(2.6), layers['water'].buffer(.5), layers['tartan'].buffer(1), BO_]); from shapely.prepared import prep as pr
+pT = pr(noT); pS = pr(unary_union([AERO, DOWN.intersection(DOM), UPC.intersection(DOM), RAILB, SPEC, hard.buffer(.7), pav.buffer(.4), BU.buffer(.9), layers['water'], layers['tartan'], BO_])); lt = [(a[0], a[1]) for a in lamps]
 hb3, bb1 = hard.buffer(.3), BU.buffer(1); prepare(hb3); prepare(bb1)
 def tree(x, z, k, s, dmin=4, force=False):
     p = Point(x, z)
@@ -528,10 +594,16 @@ def scatter(g, per, f):
             for _ in range(12):
                 x, z = random.uniform(b[0], b[2]), random.uniform(b[1], b[3])
                 if q.contains(Point(x, z)): f(x, z); break
-scatter(wood, 55 if wood.area < 40000 else 95, lambda x, z: tree(x, z, random.choice((0, 1, 2, 2, 3, 3)), .8 + rnd() * .5, 4)); scatter(scrub, 40, lambda x, z: tree(x, z, random.choice((5, 5, 2)), .6 + rnd() * .6, 2))
-gard = hb.difference(noT); gest = .58 if CEN else 1; scatter(gard, 170 * gest, lambda x, z: tree(x, z, random.choice((0, 0, 1, 2, 3, 3)), .35 + rnd() * .35, 5)); scatter(gard, 110 * gest, lambda x, z: tree(x, z, random.choice((4, 4, 5, 5)), .6 + rnd() * .7, 2))
-blk = unary_union([p.buffer(22) for p, r in bl if classify(p, r)[0] in ('block', 'modern')]).difference(noT); scatter(blk, 260 * gest, lambda x, z: tree(x, z, random.choice((0, 0, 1, 2)), .6 + rnd() * .5, 6)); scatter(blk, 230, lambda x, z: tree(x, z, 5, .5 + rnd() * .6, 2))
-opn = layers['grass'].difference(unary_union([hb, blk])); scatter(opn, 1100 * gest, lambda x, z: tree(x, z, random.choice((0, 1, 2, 5, 5)), .5 + rnd() * .6, 6))
+las = pr(wood) # drzewa tam, gdzie stoją naprawdę: w lesie głównie sosny, poza nim liściaste
+for x, z, h_ in DRZ[(DRZ[:, 0] >= X0_) & (DRZ[:, 0] < X0_ + CS) & (DRZ[:, 1] >= Y0_) & (DRZ[:, 1] < Y0_ + CS)].tolist():
+    k = random.choice((3, 3, 3, 3, 2, 1) if wood.area > 40000 else (0, 1, 2, 2, 3)) if las.contains(Point(x, z)) else random.choice((0, 0, 0, 1, 2, 3) if h_ > 6 else (0, 2, 2, 3, 4)); s_ = h_ / (3.2 if k == 4 else 14 if k == 3 else 10.6)
+    tree(round(x, 1), round(z, 1), k, max(.45, min(1.9, s_ * (.92 + rnd() * .2))), 3)
+scatter(wood, 130, lambda x, z: tree(x, z, random.choice((0, 1, 2, 2, 3, 3)), .8 + rnd() * .5, 4)); scatter(scrub, 40, lambda x, z: tree(x, z, random.choice((5, 5, 2)), .6 + rnd() * .6, 2))
+gard = hb.difference(noT); gest = .58 if CEN else 1; scatter(gard, 210, lambda x, z: tree(x, z, random.choice((0, 0, 1, 2, 3, 3)), .35 + rnd() * .35, 5)); scatter(gard, 110 * gest, lambda x, z: tree(x, z, random.choice((4, 4, 5, 5)), .6 + rnd() * .7, 2))
+blk = unary_union([p.buffer(22) for p, r in bl if classify(p, r)[0] in ('block', 'modern')]).difference(noT); scatter(blk, 1000, lambda x, z: tree(x, z, random.choice((0, 0, 1, 2)), .6 + rnd() * .5, 6)); scatter(blk, 230, lambda x, z: tree(x, z, 5, .5 + rnd() * .6, 2))
+opn = layers['grass'].difference(unary_union([hb, blk])); scatter(opn, 1500, lambda x, z: tree(x, z, random.choice((5, 5, 5, 5, 2)), .5 + rnd() * .6, 6))
+for r in use: # działki: drzewka owocowe, krzewy i żywopłoty
+    if r['class'] == 'allotments': dz_ = make_valid(r['g']).intersection(CELL).difference(BU.buffer(1)); scatter(dz_, 95, lambda x, z: tree(x, z, random.choice((0, 2, 4, 1)), .32 + rnd() * .3, 3)); scatter(dz_, 130, lambda x, z: tree(x, z, 5, .7 + rnd() * .6, 2))
 graves = [] # kwatery cmentarza: bloki po 4 groby
 if not cem.is_empty:
     scatter(cem.difference(noT), 420, lambda x, z: tree(x, z, random.choice((0, 0, 1, 4, 4)), .7 + rnd() * .6, 6))
@@ -551,11 +623,15 @@ for r in infra:
             q = list(l.coords)
             for a, b in zip(q, q[1:]):
                 if inC((a[0] + b[0]) / 2, (a[1] + b[1]) / 2): power.append([[R2(v) for v in a], [R2(v) for v in b]])
+for x, z, n in SZYLDY: # szyldy sklepów, szkół, stacji: na ścianie najbliższego budynku
+    if not inC(x, z): continue
+    c = sorted((p.distance(Point(x, z)), i) for i, (p, r) in enumerate(bl) if p.area > 45 and r['class'] != 'roof' and p.distance(Point(x, z)) < 25)
+    if c: p, r = bl[c[0][1]]; ko = code(r['g'].centroid); s_ = opis(p, ko)[1] if ko else classify(p, r)[1]; labels.append([n, R2(p.representative_point().x), R2(p.representative_point().y), R2(s_), 's'])
 W = dict(graves=graves, marks=cl2(marks), slots=slots, street=street, fences=fences, trees=trees, lamps=lamps, stops=cl2(stops), buildings=colliders, balconies=[b for b in balc], doors=doors, fronts=fronts, labels=labels,
     rails=[[a, XY(l, .03)] for g, a in railc for l in lines(g.intersection(CELL))], benches=[[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] == 'bench' and r['g'].geom_type == 'Point' and ctr(r['g'])],
     pylons=[[R2(r['g'].centroid.x), R2(r['g'].centroid.y)] for r in infra if r['class'] == 'power_tower' and ctr(r['g'])], power=power,
     bins=[[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] in ('waste_basket', 'recycling', 'waste_disposal') and r['g'].geom_type == 'Point' and ctr(r['g'])],
-    pitches=[[[R2(v) for v in c] for c in p.minimum_rotated_rectangle.exterior.coords][:4] for p in polys(layers['tartan']) if p.area > 150 and ctr(p)], plays=[[R2(p.centroid.x), R2(p.centroid.y)] for p in polys(layers['sand']) if p.area > 40 and ctr(p)])
+    pitches=[[[R2(v) for v in c] for c in p.minimum_rotated_rectangle.exterior.coords][:4] for p in polys(layers['tartan']) + polys(BO_) if p.area > 150 and p.area > .6 * p.minimum_rotated_rectangle.area and ctr(p)], plays=[[R2(p.centroid.x), R2(p.centroid.y)] for p in polys(layers['sand']) if p.area > 40 and ctr(p)])
 if not mall.is_empty and ctr(mall): W['mall'] = [[R2(v) for v in c] for c in mall.simplify(.3).exterior.coords]
 W = {k_: v for k_, v in W.items() if v}
 hd = dict(W=W, g=GH, b=BH, light=[gb.add(lb), len(lb)], surf=[gb.add(sb), len(sb)]); h_ = json.dumps(hd, ensure_ascii=False, separators=(',', ':')).encode(); h_ += b' ' * (-len(h_) % 4)

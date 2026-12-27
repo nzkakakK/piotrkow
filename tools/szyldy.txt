@@ -1,0 +1,126 @@
+# x z nazwa: szyldy na budynkach, których nazw nie ma w danych budynków (Overture places, BDOT10k)
+236 1374 AMIC
+-1118 1026 AVIA
+1086 557 Action
+4193 1431 Action
+1783 1348 Biedronka
+2072 1094 Biedronka
+2236 881 Biedronka
+487 2517 Ciepłownia
+1562 -831 Ciepłownia
+2628 1489 Dino
+2164 1421 Dom kultury
+3701 1269 Dom kultury
+853 2549 Dom weselny
+1097 1736 Dom weselny
+1421 1308 Dom weselny
+1582 2485 Dom weselny
+3303 535 Dom weselny
+5899 -3469 Dom weselny
+2040 2448 Hala sportowa
+-1136 1416 Hotel
+382 1810 Hotel
+5151 1744 Hotel
+258 1753 Hotel Altamira
+383 1832 Hotel Altamira
+1074 186 Kaufland
+1449 3635 Lotnisko Piotrków
+2946 698 MOL
+692 -1029 MOYA
+1017 1031 MOYA
+495 650 Media Expert
+3755 1242 Media Expert
+1642 2265 Młyn
+-1109 1116 ORLEN
+784 -763 ORLEN
+1144 2891 ORLEN
+5113 1674 ORLEN
+332 686 Pepco
+814 33 Pepco
+3828 1457 Pepco
+-1831 1187 Przedszkole
+59 1746 Przedszkole
+495 1799 Przedszkole
+1155 -446 Przedszkole
+2115 -516 Przedszkole
+3324 248 Przedszkole
+4134 1735 Przedszkole nr 12
+2396 1444 Przedszkole nr 14
+739 1197 Przedszkole nr 15
+707 872 Przedszkole nr 16
+52 1083 Przedszkole nr 19
+882 106 Przedszkole nr 26
+1666 1348 Przedszkole nr 5
+903 1365 Przedszkole nr 7
+3155 755 Przedszkole nr 8
+-1160 950 Przychodnia
+258 1754 Przychodnia
+2894 661 Przychodnia
+2974 1059 Przychodnia
+3590 -1 Przychodnia
+1195 -2657 Shell
+1387 1212 Shell
+4278 1541 Shell
+1956 1262 Szkoła Podstawowa nr 10
+3233 1337 Szkoła Podstawowa nr 11
+152 1208 Szkoła Podstawowa nr 12
+1263 1620 Szkoła Podstawowa nr 13
+2388 1341 Szkoła Podstawowa nr 16
+406 465 Szkoła Podstawowa nr 2
+1218 -245 Szkoła Podstawowa nr 3
+2728 496 Szkoła Podstawowa nr 5
+1840 748 Szkoła Podstawowa nr 8
+1949 1863 Szpital
+2782 897 Szpital
+3636 -251 Szpital
+-198 3204 Zakład Karny
+-82 3027 Zakład Karny
+74 1779 Zespół Szkół
+750 2278 Zespół Szkół
+1678 1501 Zespół Szkół
+1901 2113 Zespół Szkół
+1956 1792 Zespół Szkół
+2262 1717 Zespół Szkół
+2439 1625 Zespół Szkół
+3033 993 Zespół Szkół
+3184 893 Zespół Szkół
+3279 721 Zespół Szkół
+3454 823 Zespół Szkół
+1049 310 bp
+4007 -2359 bp
+-140 -383 Żabka
+-119 724 Żabka
+-56 1662 Żabka
+327 821 Żabka
+335 -2309 Żabka
+476 838 Żabka
+523 300 Żabka
+681 592 Żabka
+703 1058 Żabka
+762 868 Żabka
+824 -518 Żabka
+982 616 Żabka
+1000 1072 Żabka
+1021 -467 Żabka
+1247 -88 Żabka
+1315 1413 Żabka
+1367 908 Żabka
+1606 786 Żabka
+1639 925 Żabka
+1747 2209 Żabka
+1783 1348 Żabka
+1820 970 Żabka
+1831 -613 Żabka
+1947 1119 Żabka
+1964 1519 Żabka
+2036 725 Żabka
+2075 1339 Żabka
+2178 962 Żabka
+2326 1583 Żabka
+2370 1023 Żabka
+2873 2354 Żabka
+2928 1276 Żabka
+3132 818 Żabka
+3352 350 Żabka
+3522 744 Żabka
+3539 1488 Żabka

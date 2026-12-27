@@ -16,15 +16,15 @@ def shrink(pal, k): # uśrednienie barw bloku k×k
     return out
 ter = {0: (92, 92, 92), 1: (104, 103, 101), 2: (110, 109, 107), 3: (150, 148, 144), 4: (142, 138, 131), 5: (126, 88, 76), 6: (138, 136, 131), 7: (120, 112, 104), 8: (46, 62, 70), 9: (170, 152, 118), 10: (128, 82, 62), 11: (110, 94, 70), 12: (52, 68, 34), 13: (92, 106, 56), 15: (118, 110, 102)}
 rad = {0: (252, 252, 253), 1: (240, 242, 245), 2: (236, 239, 243), 3: (240, 240, 238), 4: (241, 243, 246), 5: (232, 236, 240), 6: (241, 243, 244), 7: (238, 232, 220), 8: (157, 214, 240), 9: (226, 222, 210), 10: (190, 228, 200), 11: (232, 240, 228), 12: (184, 226, 196), 13: (225, 243, 228), 15: (222, 225, 231)} # jasna paleta map internetowych, zgodna z PALM w src/map.js
-t = shrink(ter, 3).astype(np.float32) # 2,34 m na piksel
+KR = 4; t = shrink(ter, KR).astype(np.float32) # 3,1 m na piksel
 # pola uprawne: łagodna mozaika poza zabudową
 from scipy.ndimage import gaussian_filter, zoom
 hh, ww = t.shape[:2]; rng = np.random.default_rng(3)
-blt = (ids[1::3, 1::3][:hh, :ww] == 15).astype(np.float32); dens = gaussian_filter(blt, 60); fld = np.clip(1 - dens * 60, 0, 1); yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32); a = .28; u = xx * math.cos(a) + yy * math.sin(a); v = -xx * math.sin(a) + yy * math.cos(a)
+blt = (ids[1::KR, 1::KR][:hh, :ww] == 15).astype(np.float32); dens = gaussian_filter(blt, 60); fld = np.clip(1 - dens * 60, 0, 1); yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32); a = .28; u = xx * math.cos(a) + yy * math.sin(a); v = -xx * math.sin(a) + yy * math.cos(a)
 cell_ = (np.floor(u / 23).astype(int) * 7919 + np.floor(v / 150).astype(int) * 104729) % 997; pc = np.array([(118, 118, 62), (146, 132, 82), (84, 108, 50), (104, 116, 58), (134, 122, 78), (76, 98, 48)], np.float32)[cell_ % 6]
-g = (ids[1::3, 1::3][:hh, :ww] == 13)[..., None] * fld[..., None] * .75; t = t * (1 - g) + pc * g; t *= .94 + .12 * gaussian_filter(rng.random((hh, ww)), 3)[..., None] * 1.0
-Image.fromarray(np.clip(t, 0, 255).astype('u1')).save(OUT + 'daleki.webp', quality=80, method=6); Image.fromarray(shrink(rad, 3)).save(OUT + 'mapa.webp', quality=82, method=6)
-# bryły budynków: x,z [0,25 m], długość, szerokość [0,1 m], kąt, wysokość [0,5 m], barwa, dach
+g = (ids[1::KR, 1::KR][:hh, :ww] == 13)[..., None] * fld[..., None] * .75; t = t * (1 - g) + pc * g; t *= .94 + .12 * gaussian_filter(rng.random((hh, ww)), 3)[..., None] * 1.0
+Image.fromarray(np.clip(t, 0, 255).astype('u1')).save(OUT + 'daleki.webp', quality=80, method=6); Image.fromarray(shrink(rad, KR)).save(OUT + 'mapa.webp', quality=82, method=6)
+# bryły budynków: x,z [1/3 m], długość, szerokość [0,1 m], kąt, wysokość [0,5 m], barwa, dach
 rows = []
 for r in bld:
     a = r['g'].area
@@ -38,14 +38,15 @@ for r in bld:
     if 'Kościół' in (nm(r) or ''): h = 16
     pit = h < 12 and a < 420; bar = int(c.x * 7 + c.y * 3) % 12; ko = code(c)
     if ko: # wysokość i dach z ręcznego przeglądu, żeby daleka bryła zgadzała się z bliską
-        m_ = re.fullmatch(r'(.)(.?)(\d*)(\^?)', ko); t_, d_, f_, s_ = m_.groups(); f_ = int(f_ or n or dict(b=5, m=4, o=3, k=2, h=2).get(t_, 1)); h = dict(k=3.35, b=2.8, m=2.9, o=3.3, r=4.6, i=3.4, g=2.7, z=2.3, h=2.85, c=13).get(t_, 3) * f_ + .5; pit = t_ in 'hz' or bool(s_) or t_ == 'c'; bar = bar + 24 * (1 + KD.index(d_ or 's'))
+        m_ = re.fullmatch(r'(.)(.?)(\d*)([_^]?)', ko); t_, d_, f_, s_ = m_.groups(); f_ = int(f_ or n or dict(b=5, m=4, o=3, k=2, h=2).get(t_, 1)); h = dict(k=3.35, b=2.8, m=2.9, o=3.3, r=4.6, i=3.4, g=2.7, z=2.3, h=2.85, c=13).get(t_, 3) * f_ + .5; h = max(h, 9 if r['g'].area > 2500 else 6.5 if r['g'].area > 700 else 0) if t_ == 'i' else h; pit = t_ in 'hz' and s_ != '_' or s_ == '^' or t_ == 'c'; bar = bar + 24 * (1 + KD.index(d_ or 's'))
     elif SRODEK(c) and a < 230: bar += 24 * (1 + (1, 2, 1, 0, 1, 2, 3, 1, 4, 0, 1, 2, 6)[int(c.x * 5 + c.y * 3) % 13])
-    rows.append((round(ctr.x * 4), round(ctr.y * 4), round(L * k * 10), round(B * k * 10), int(((math.atan2(-e[1], e[0]) % math.pi) / math.pi) * 255), min(255, round(h * 2)), bar, int(pit)))
-rows.sort(key=lambda q: (q[0] // 3200, q[1] // 3200)); A = np.array(rows)
+    rows.append((round(ctr.x * 3), round(ctr.y * 3), round(L * k * 10), round(B * k * 10), int(((math.atan2(-e[1], e[0]) % math.pi) / math.pi) * 255), min(255, round(h * 2)), bar, int(pit)))
+rows.sort(key=lambda q: (q[0] // 2400, q[1] // 2400)); A = np.array(rows)
 blob = np.zeros(len(A), [('p', '<i2', 2), ('s', '<u2', 2), ('b', 'u1', 4)]); blob['p'] = A[:, :2]; blob['s'] = np.minimum(A[:, 2:4], 65535); blob['b'] = A[:, 4:8]
-F = [] # korony drzew w lasach co 16 m
+F = [] # korony drzew w lasach i większych zadrzewieniach co 16 m
+DRZ = np.load(SRC + '/drzewa.npy'); DRZ = DRZ[DRZ[:, 2] > 6]; Hd, _, _ = np.histogram2d(DRZ[:, 1], DRZ[:, 0], bins=[Z0 + np.arange(0, H + 20, 20) * .78125, B0 + np.arange(0, W + 20, 20) * .78125])
 for y in range(0, H, 20):
     for x in range(0, W, 20):
-        if (ids[y:y + 20, x:x + 20] == 12).mean() > .55: F.append((round((B0 + (x + 10 + rng.uniform(-7, 7)) * .78125) * 4), round((Z0 + (y + 10 + rng.uniform(-7, 7)) * .78125) * 4)))
+        if (ids[y:y + 20, x:x + 20] == 12).mean() > .55 or Hd[y // 20, x // 20] >= 3: F.append((round((B0 + (x + 10 + rng.uniform(-7, 7)) * .78125) * 3), round((Z0 + (y + 10 + rng.uniform(-7, 7)) * .78125) * 3)))
 F = np.array(F, '<i2'); h = json.dumps(dict(b=len(A), f=len(F))).encode(); h += b' ' * (-len(h) % 4)
 raw = struct.pack('<I', len(h)) + h + blob.tobytes() + F.tobytes(); open(OUT + 'daleki.bin.gz', 'wb').write(gzip.compress(raw, 9)); print('bryły', len(A), 'korony', len(F), 'KB', os.path.getsize(OUT + 'daleki.bin.gz') // 1024, os.path.getsize(OUT + 'daleki.webp') // 1024, os.path.getsize(OUT + 'mapa.webp') // 1024, t.shape)

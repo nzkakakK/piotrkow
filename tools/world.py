@@ -12,8 +12,10 @@ SRC = sys.argv[1]; OUT = __file__.rsplit('/', 2)[0] + '/data/'; HERE = os.path.d
 random.seed(7); np.random.seed(7)
 LON0, LAT0 = 19.66259, 51.41733
 KX = 111320 * math.cos(math.radians(LAT0)); KY = 111250
-CS = 400; I0, I1, J0, J1 = -7, 16, -6, 12 # zakres kafli (włącznie)
+CS = 400; I0, I1, J0, J1 = -7, 25, -10, 12 # zakres kafli (włącznie)
 B0, Z0, B1, Z1 = I0 * CS, J0 * CS, (I1 + 1) * CS, (J1 + 1) * CS; DOM = box(B0, Z0, B1, Z1)
+MIASTO = Polygon(json.load(open(os.path.join(HERE, 'granice.json')))) # granice administracyjne miasta
+JEST = lambda i, j: i <= 16 and j >= -6 or MIASTO.intersects(box(i * CS - 90, j * CS - 90, (i + 1) * CS + 90, (j + 1) * CS + 90)) # kafle, które powstają
 proj = lambda g: transform(g, lambda a: np.column_stack([(a[:, 0] - LON0) * KX, -(a[:, 1] - LAT0) * KY]))
 nm = lambda r: (r.get('names') or {}).get('primary')
 tag = lambda r: dict(r.get('source_tags') or [])
@@ -50,10 +52,10 @@ def lines(g):
     return [p for q in getattr(g, 'geoms', []) for p in lines(q)]
 R2 = lambda v: round(float(v), 2)
 # ręczny przegląd centrum: typ budynku, liczba pięter, kolor i kształt dachu (opis kodów w pierwszej linii pliku)
-CENTRUM = spis('centrum.txt')
+CENTRUM = spis('centrum.txt'); CENTRUM.update({k: v + CENTRUM.get(k, []) for k, v in spis('miasto.txt').items()} if os.path.exists(os.path.join(HERE, 'miasto.txt')) else {})
 code = lambda c: obok(CENTRUM, c) # kod budynku o danym środku albo None
 KD = 'rgboswnuya' # kolejność barw dachów jak uRf w world.js
-SRODEK = lambda c: -300 < c.x < 2700 and -300 < c.y < 1300
+SRODEK = lambda c: True # reguły z przeglądu obowiązują w całym mieście
 def dachy(c, seed): return (1, 2, 1, 0, 1, 2, 3, 1, 4, 0, 1, 2, 6)[seed % 13] # domy bez opisu: rozkład barw jak na zdjęciu
 seg = load('segment'); infra = load('infrastructure'); land = load('land'); use = load('land_use'); water = load('water'); bld = [r for r in load('building') if r['g'].area > 8 and code(r['g'].centroid) != 'x']
 print('wczytano', len(bld), 'budynków', round(time.time() - T0))
@@ -73,8 +75,8 @@ def width(r, oneway):
     if c == 'service': return {'parking_aisle': 5.4, 'driveway': 3.2, 'alley': 3}.get(s, 4)
     return 3
 # szerokości jezdni odczytane z porównania ze zdjęciem lotniczym (nazwa, jednokierunkowa): metry
-SZER = {(n, o): w for o, l in ((True, {'Aleje Generała Władysława Sikorskiego': 8, 'Aleje Armii Krajowej': 8.4, 'Żelazna': 7.2, 'Sulejowska': 9, 'Aleje Mikołaja Kopernika': 11, 'Aleje Marszałka Józefa Piłsudskiego': 11, 'Aleja Concordii': 8, 'Wojska Polskiego': 9, 'Aleje 800-lecia Miasta Piotrkowa Trybunalskiego': 7.4, 'Śląska': 8, 'Kostromska': 6, 'Polskiej Organizacji Wojskowej': 5, 'Henryka Sienkiewicza': 6, 'Ludwika Zamenhofa': 6, 'Hugona Kołłątaja': 5, 'Leona Pereca': 5, 'Jarosława Dąbrowskiego': 5, 'Mikołaja Reja': 6.4, 'Mieczysława Kobyłeckiego': 6, 'Plac Stefana Czarnieckiego': 5, 'Plac Tadeusza Kościuszki': 8}),
-    (False, {'Juliusza Słowackiego': 9.4, 'Michałowska': 6, 'Sulejowska': 9.4, 'Aleja 3 Maja': 10.5, 'Śląska': 10.4, 'Wyzwolenia': 8.6, 'Generała Stefana Grota-Roweckiego': 8, 'Polskiej Organizacji Wojskowej': 8.6, 'Wojska Polskiego': 9, 'Gabriela Narutowicza': 8, 'Adama Mickiewicza': 7.4, 'Partyzantów': 6, 'Budki': 3.8, 'Sadowa': 6.6, 'Joachima Lelewela': 6, 'Cmentarna': 7.4, 'Jerozolimska': 6.4, 'Jarosława Daniłowskiego': 6, 'Stanisława Wyspiańskiego': 8, 'Wysoka': 6.4, 'Biała': 7, 'Garncarska': 8.4, 'Zamkowa': 7.2, 'Starowarszawska': 7, 'Czysta': 7, 'Jana Matejki': 6.4, 'Marii Konopnickiej': 6.4, 'Jaworowa': 7.6})) for n, w in l.items()}
+SZER = {(n, o): w for o, l in ((True, {'Miast Partnerskich': 8.6, 'Rakowska': 8.2, 'Łódzka': 10.4, 'Aleje Generała Władysława Sikorskiego': 8, 'Aleje Armii Krajowej': 8.4, 'Żelazna': 7.2, 'Sulejowska': 9, 'Aleje Mikołaja Kopernika': 11, 'Aleje Marszałka Józefa Piłsudskiego': 11, 'Aleja Concordii': 8, 'Wojska Polskiego': 9, 'Aleje 800-lecia Miasta Piotrkowa Trybunalskiego': 7.4, 'Śląska': 8, 'Kostromska': 6, 'Polskiej Organizacji Wojskowej': 5, 'Henryka Sienkiewicza': 6, 'Ludwika Zamenhofa': 6, 'Hugona Kołłątaja': 5, 'Leona Pereca': 5, 'Jarosława Dąbrowskiego': 5, 'Mikołaja Reja': 6.4, 'Mieczysława Kobyłeckiego': 6, 'Plac Stefana Czarnieckiego': 5, 'Plac Tadeusza Kościuszki': 8}),
+    (False, {'Łódzka': 9.4, 'Życzliwa': 6.4, 'Gliniana': 7, 'Wronia': 10, 'Podole': 7, 'Morsów': 7, '18 Stycznia': 6.4, 'Skrajna': 3.4, 'Szkolna': 7, 'Twardosławicka': 7, 'Stodolniana': 7, 'Świerczów': 5.2, 'Logistyczna': 6, 'Juliusza Słowackiego': 9.4, 'Michałowska': 6, 'Sulejowska': 9.4, 'Aleja 3 Maja': 10.5, 'Śląska': 10.4, 'Wyzwolenia': 8.6, 'Generała Stefana Grota-Roweckiego': 8, 'Polskiej Organizacji Wojskowej': 8.6, 'Wojska Polskiego': 9, 'Gabriela Narutowicza': 8, 'Adama Mickiewicza': 7.4, 'Partyzantów': 6, 'Budki': 3.8, 'Sadowa': 6.6, 'Joachima Lelewela': 6, 'Cmentarna': 7.4, 'Jerozolimska': 6.4, 'Jarosława Daniłowskiego': 6, 'Stanisława Wyspiańskiego': 8, 'Wysoka': 6.4, 'Biała': 7, 'Garncarska': 8.4, 'Zamkowa': 7.2, 'Starowarszawska': 7, 'Czysta': 7, 'Jana Matejki': 6.4, 'Marii Konopnickiej': 6.4, 'Jaworowa': 7.6})) for n, w in l.items()}
 nodes, nid, edges, foots = [], {}, [], []
 def node(cid, p):
     if cid not in nid: nid[cid] = len(nodes); nodes.append([p.x, p.y])
@@ -442,7 +444,7 @@ sp = {'motorway': 130, 'trunk': 100, 'primary': 60, 'secondary': 50, 'tertiary':
 CLS = ['living_street', 'unknown', 'residential', 'unclassified', 'tertiary', 'secondary', 'motorway']; ci_ = lambda c: CLS.index({'primary': 'secondary', 'trunk': 'motorway'}.get(c, c))
 place_ = [[nm(r), R2(r['g'].centroid.x), R2(r['g'].centroid.y)] for r in bld if nm(r) and r['g'].area > 120]
 XY = lambda g, t=.08: [[R2(v) for v in c] for c in g.simplify(t).coords]
-GW = dict(bounds=[B0, Z0, B1, Z1], cell=CS, i0=I0, j0=J0, ni=I1 - I0 + 1, nj=J1 - J0 + 1, names=nms, nodes=[[R2(v) for v in nodes[n]] for n in used],
+GW = dict(bounds=[B0, Z0, B1, Z1], cell=CS, i0=I0, j0=J0, ni=I1 - I0 + 1, nj=J1 - J0 + 1, brak=[[i, j] for i in range(I0, I1 + 1) for j in range(J0, J1 + 1) if not JEST(i, j)], names=nms, nodes=[[R2(v) for v in nodes[n]] for n in used],
     edges=[[mp[e['a']], mp[e['b']], XY(e['g']), R2(e['w']), int(e['ow']), ci_(e['cl']), int(e['rb']), nms.index(e['n'] or ''), 70 if e['cl'] == 'motorway' and e['sub'] == 'link' else 25 if e['rb'] or e['sub'] == 'link' else min(130, e['lim'] or sp.get(e['cl'], 50))] for e in drive],
     peds=[len(pn), pe], zebra=zebra, signals=signals, prio=prio, zakaz=zakaz, places=place_, tracks=[XY(t, .05) for t in trk], cross=cross, buses=buses,
     cor=[dict(p=[[R2(x), R2(z)] for x, z in c['g'].simplify(.05).coords], f0=R2(c['f0']), f1=R2(c['f1']), H=R2(c['H']), h=R2(c['h']), w=R2(c['w']), mw=int(c['mw'])) for c in cor])
@@ -452,11 +454,24 @@ if len(sys.argv) < 3 or sys.argv[2] == 'g':
 
 # ---------------------------------------------------------------- kafle
 Tlamp = None
+SZYLDY = [(float(x), float(z), n.strip()) for x, z, n in (q.split(' ', 2) for q in open(HERE + '/szyldy.txt', encoding='utf8') if q[0] != '#')]
+DRZ = np.load(SRC + '/drzewa.npy') # drzewa z mapy wysokości koron (tools/drzewa.py)
 class T_: # indeks przestrzenny listy rekordów
     def __init__(s, l, g=lambda r: r['g']): s.l = l; s.t = STRtree([g(r) for r in l])
     def __call__(s, b): return [s.l[i] for i in sorted(s.t.query(b, 'intersects'))]
 Tinf, Tland, Tuse, Twat, Tbld, Tdr, Tsv, Tft, Ttk, Trl = T_(infra), T_(land), T_(use), T_(water), T_(bld), T_(drive), T_(serv), T_(foots), T_(track), T_(rails, lambda r: r[0])
 Tlamp = T_(lampc, lambda l: Point(l[0], l[1])); os.makedirs(OUT + 'c', exist_ok=True); CODE = compile(open(HERE + '/kafel.py', encoding='utf8').read(), 'kafel.py', 'exec')
+def odporne(): # rzadkie błędy GEOS na stykających się krawędziach: druga próba na siatce 1 cm
+    import shapely.geometry.base as gb
+    for n in ('difference', 'intersection', 'union'):
+        f = getattr(gb.BaseGeometry, n)
+        def w(a, b, grid_size=None, f=f, n=n):
+            try: return f(a, b, grid_size=grid_size)
+            except shapely.errors.GEOSException:
+                k = lambda g: shapely.union_all([q for q in shapely.get_parts(shapely.set_precision(g, .01)) if q.geom_type == 'Polygon'], grid_size=.01) if g.geom_type in ('Polygon', 'MultiPolygon', 'GeometryCollection') else g
+                return getattr(shapely, n)(k(a), k(b), grid_size=.01)
+        setattr(gb.BaseGeometry, n, w)
+odporne()
 def cell(ij):
     t = time.time(); random.seed(ij[0] * 1009 + ij[1] * 9176 + 7); np.random.seed(abs(ij[0] * 1009 + ij[1] * 9176) + 7); ns = dict(globals()); ns['CI'], ns['CJ'] = ij
     try: exec(CODE, ns)
@@ -464,7 +479,7 @@ def cell(ij):
     return ij, ns['SIZE'], time.time() - t, ns['INFO']
 if __name__ == '__main__':
     import multiprocessing as mpr
-    todo = [tuple(map(int, a.split(','))) for a in sys.argv[2:]] or [(i, j) for i in range(I0, I1 + 1) for j in range(J0, J1 + 1)]
+    todo = [tuple(map(int, a.split(','))) for a in sys.argv[2:]] or [(i, j) for i in range(I0, I1 + 1) for j in range(J0, J1 + 1) if JEST(i, j)]
     with mpr.get_context('fork').Pool(4, maxtasksperchild=12) as pool:
         res = []
         for r in pool.imap_unordered(cell, todo):

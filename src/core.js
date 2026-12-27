@@ -7,7 +7,7 @@ export const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap
 export const rng = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 export const progress = { total: 0, done: 0, cb: null };
 const tick = p => { progress.total++; p.finally(() => { progress.done++; progress.cb?.(progress.done / progress.total); }); return p; };
-async function gz(url) { const r = await fetch(url); if (!r.ok) throw new Error('Nie udało się pobrać ' + url); const b = await r.arrayBuffer(), u = new Uint8Array(b, 0, 2); return u[0] === 0x1f && u[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }
+export async function gz(url) { const r = await fetch(url); if (!r.ok) throw new Error('Nie udało się pobrać ' + url); const b = await r.arrayBuffer(), u = new Uint8Array(b, 0, 2); return u[0] === 0x1f && u[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }
 export const loadJSON = url => tick(gz(url).then(b => JSON.parse(new TextDecoder().decode(b))));
 export const loadBin = url => tick(gz(url).then(buf => { const hl = new DataView(buf).getUint32(0, true); return { buf, at: 4 + hl, head: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))) }; }));
 /* kafel miasta: nagłówek + mapa światła (WebP) i nawierzchni rozpakowane do tablic */
