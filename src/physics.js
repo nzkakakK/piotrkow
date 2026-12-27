@@ -13,8 +13,27 @@ export const SPECS = {
   dostawczy: { n: 'Dostawczy', d: '2.3 dCi, 135 KM', type: 'dostawczy', m: 2350, wb: 3.6, cg: .52, tr: 1.72, h: .82, iz: 5600, r: .36, T: DCI, gears: [4.2, 2.24, 1.41, 1, .78, .65], fd: 4.5, idle: 800, red: 4500, drive: 'f', cda: 1.5, brake: 7200, lock: .62, hl: 2.88, hw: 1.0, mu: .94, eye: [1.0, 1.75, -.45], roll: 1.5 },
   autobus: { n: 'Autobus miejski', d: '12 m, 280 KM', type: 'autobus', m: 11800, wb: 6.1, cg: .42, tr: 2.1, h: 1.15, iz: 125000, r: .48, T: BUS, gears: [3.43, 2.01, 1.42, 1, .83, .7], fd: 5.74, idle: 600, red: 2300, drive: 'r', cda: 5, brake: 42000, lock: .82, hl: 6.05, hw: 1.27, mu: .86, eye: [5.1, 1.95, -.75], roll: 1.6 },
 };
+/* pozostałe modele: na bazie powyższych, z własną masą, silnikiem i wymiarami; hid: tylko do przejęcia na ulicy */
+const MAL = curve([[800, 28], [2000, 40], [3000, 42], [4500, 37], [5400, 24], [6000, 0]]), FSO = curve([[800, 80], [2000, 112], [3200, 116], [4500, 104], [5400, 78], [6000, 0]]), CIAG = curve([[600, 200], [1200, 260], [1600, 270], [2200, 230], [2500, 0]]), TIR = curve([[500, 600], [1000, 900], [1300, 1000], [1800, 930], [2300, 700], [2600, 0]]);
+const kin = (k, base, o) => { SPECS[k] = { ...SPECS[base], type: k, ...o }; };
+kin('maluch', 'kompakt', { n: 'Maluch', d: '650 cm³, 24 KM', m: 610, wb: 1.84, cg: .45, tr: 1.18, h: .5, iz: 620, r: .262, T: MAL, gears: [3.25, 2.07, 1.3, .87], fd: 4.9, idle: 850, red: 5600, drive: 'r', cda: .72, brake: 2200, lock: .62, hl: 1.65, hw: .7, mu: .93, eye: [-.12, 1.05, -.28], roll: 1.3, boost: 2.1, petrol: 1 });
+kin('klasyk', 'kompakt', { n: 'Klasyk', d: '1.5, 75 KM, tylny napęd', m: 1020, wb: 2.51, cg: .54, tr: 1.4, h: .55, iz: 1700, r: .298, T: FSO, gears: [3.75, 2.3, 1.49, 1], fd: 4.1, red: 5700, drive: 'r', cda: .8, brake: 3900, hl: 2.22, hw: .82, mu: .93, eye: [-.22, 1.2, -.36], roll: 1.4, boost: 1.75, petrol: 1 });
+kin('sedan', 'liftback', { n: 'Sedan', d: '2.0 dCi, 150 KM', m: 1460, T: DCI, hl: 2.49, hw: .9, r: .326, drive: 'r', eye: [-.3, 1.18, -.37] });
+kin('miejski', 'kompakt', { n: 'Miejski', d: '1.3 TCe, 130 KM', m: 1130, wb: 2.54, hl: 2.08, hw: .89, r: .318, eye: [-.25, 1.24, -.37] });
+kin('van', 'suv', { n: 'Rodzinny van', d: '2.0 dCi, 150 KM', m: 1720, wb: 2.88, r: .335, drive: 'f', hl: 2.47, hw: .94, h: .66, eye: [.1, 1.42, -.4], roll: 1.3 });
+kin('pikap', 'suv', { n: 'Pikap 4×4', d: '2.3 dCi, 160 KM', m: 1950, wb: 3.05, r: .38, hl: 2.65, hw: .94, iz: 3900, eye: [.02, 1.46, -.4], roll: 1.5 });
+kin('taxi', 'sedan', { n: 'Taksówka', d: 'Sedan z kogutem' });
+kin('karetka', 'dostawczy', { n: 'Karetka', d: '2.3 dCi, 165 KM', boost: 2 });
+kin('kurier', 'dostawczy', { n: 'Kurierka', d: 'Kontener, 135 KM', m: 2700, wb: 3.85, hl: 3.22, hw: 1.08, iz: 6900, eye: [1.3, 1.75, -.45] });
+kin('burtowy', 'dostawczy', { n: 'Skrzyniowy', d: 'Paka z drewnem', m: 2500, wb: 3.75, hl: 3.17, hw: 1.06, eye: [1.25, 1.75, -.45] });
+kin('minibus', 'dostawczy', { n: 'Bus podmiejski', d: '19 miejsc', m: 3100, wb: 3.9, hl: 3.31, hw: 1.02, iz: 7600, eye: [1.4, 1.75, -.45] });
+const HV = { T: TIR, gears: [6.5, 3.9, 2.4, 1.5, 1, .78], fd: 4.1, idle: 600, red: 2350, drive: 'r', cda: 3.6, brake: 30000, lock: .72, mu: .86, roll: 1.7, big: 1 };
+kin('ciezarowka', 'autobus', { ...HV, n: 'Ciężarówka', d: 'Solówka 12 t, 250 KM', m: 8200, wb: 5.1, cg: .48, tr: 2.04, iz: 46000, r: .5, hl: 4.05, hw: 1.25, eye: [3.1, 2.3, -.6] });
+kin('smieciarka', 'autobus', { ...HV, n: 'Śmieciarka', d: '14 t, 280 KM', m: 9600, wb: 5.1, cg: .46, tr: 2.04, iz: 54000, r: .5, hl: 4.31, hw: 1.25, eye: [3.4, 2.3, -.6] });
+kin('traktor', 'dostawczy', { n: 'Traktor', d: '60 KM, najwyżej 40 km/h', m: 2700, wb: 2.4, cg: .4, tr: 1.5, h: .8, iz: 2900, r: .68, T: CIAG, gears: [9, 5.6, 3.6, 2.6], fd: 5.6, idle: 650, red: 2300, drive: 'r', cda: 1.6, brake: 6500, lock: .8, hl: 2, hw: .98, mu: .85, eye: [-.35, 1.95, 0], roll: .7, big: 1, light: 1, boost: 1.2 });
+kin('kombi', 'liftback', { n: 'Kombi', d: '1.5 dCi, 110 KM', hl: 2.48, hid: 1 }); kin('radiowoz', 'liftback', { n: 'Radiowóz', d: '2.0 dCi, 150 KM', T: DCI, m: 1480, hl: 2.48, hid: 1 });
 const MU = [1, .98, .97, .97, .96, .96, .97, .76, .45, .7, .9, .7, .68, .72, 1, .93]; // przyczepność według nawierzchni
-for (const k in SPECS) { const S = SPECS[k], b = k === 'autobus'; S.pw = b ? 1.45 : k === 'dostawczy' ? 1.75 : 1.72; S.cda *= b ? 1 : 1.45; S.brake *= b ? 1.35 : 1.75; S.mu *= b ? 1.2 : 1.42; S.h *= .8; S.help = b ? .5 : 1; } // zręcznościowe wzmocnienie danych katalogowych
+for (const k in SPECS) { const S = SPECS[k] = { ...SPECS[k] }, b = k === 'autobus' || S.big && !S.light; S.big = b ? 1 : 0; S.pw = S.boost || (b ? 1.45 : S.m > 2300 ? 1.75 : 1.72); S.cda *= b ? 1 : 1.45; S.brake *= b ? 1.35 : 1.75; S.mu *= b ? 1.2 : 1.42; S.h *= .8; S.help = b ? .5 : 1; } // zręcznościowe wzmocnienie danych katalogowych
 const tyre = s => s < 1 ? s * (2 - s) : 1 - .2 * sstep(1, 4.5, s);
 
 export class Car {

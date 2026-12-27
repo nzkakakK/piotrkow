@@ -84,3 +84,6 @@ details{margin-top:16px;color:var(--dim);font-size:14px}summary{cursor:pointer;c
 @media (max-width:640px) and (orientation:portrait){.touch #place{bottom:auto;top:calc(84px + var(--st))}.touch #radar{bottom:calc(150px + var(--sb))}.touch #dash{right:calc(100px + var(--sr));bottom:calc(172px + var(--sb));width:112px;height:112px}.touch.foot #radar{bottom:calc(176px + var(--sb))}.touch #big{top:24%}.touch #job{top:calc(150px + var(--st))}.touch #hint{bottom:calc(330px + var(--sb))}}
 
 #dmg{position:absolute;right:100%;bottom:10px;width:56px;height:101px;margin-right:2px;display:none;filter:drop-shadow(0 1px 2px #0008)}#dmg.on{display:block}#row button[hidden]{display:none}#bfix{border-color:#f4c542!important}.touch #dmg{right:auto;left:50%;transform:translateX(-50%);bottom:100%;width:38px;height:68px;margin:0 0 2px}
+/* lista pojazdów: na dotyku pasek przewijany w bok, z myszą przewijane okienko */
+#mveh{max-height:15.5rem;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffad49 transparent}
+@media (pointer:coarse){#mveh{max-height:none;grid-template-columns:none;grid-template-rows:repeat(3,auto);grid-auto-flow:column;grid-auto-columns:47%;overflow:auto hidden;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior:auto contain}#mveh>*{scroll-snap-align:start}}
