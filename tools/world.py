@@ -50,6 +50,9 @@ def width(r, oneway):
     if c == 'living_street': return 5
     if c == 'service': return {'parking_aisle': 5.4, 'driveway': 3.2, 'alley': 3}.get(s, 4)
     return 3
+# szerokości jezdni odczytane z porównania ze zdjęciem lotniczym (nazwa, jednokierunkowa): metry
+SZER = {(n, o): w for o, l in ((True, {'Aleje Generała Władysława Sikorskiego': 8, 'Aleje Armii Krajowej': 8.4, 'Żelazna': 7.2, 'Sulejowska': 9, 'Aleje Mikołaja Kopernika': 11, 'Aleje Marszałka Józefa Piłsudskiego': 11, 'Aleja Concordii': 8, 'Wojska Polskiego': 9, 'Aleje 800-lecia Miasta Piotrkowa Trybunalskiego': 7.4, 'Śląska': 8, 'Kostromska': 6, 'Polskiej Organizacji Wojskowej': 5}),
+    (False, {'Juliusza Słowackiego': 9.4, 'Michałowska': 6, 'Sulejowska': 9.4, 'Aleja 3 Maja': 10.5, 'Śląska': 10.4, 'Wyzwolenia': 8.6, 'Generała Stefana Grota-Roweckiego': 8, 'Polskiej Organizacji Wojskowej': 8.6})) for n, w in l.items()}
 nodes, nid, edges, foots = [], {}, [], []
 def node(cid, p):
     if cid not in nid: nid[cid] = len(nodes); nodes.append([p.x, p.y])
@@ -77,9 +80,25 @@ for p in polygonize([e['g'] for e in drive if e['ow']]):
             if e['ow'] and e['g'].distance(p.exterior) < .01 and e['g'].hausdorff_distance(p.exterior) < 60 and p.exterior.buffer(.2).contains(e['g']): e['rb'] = True
 for e in drive:
     if e['rb']: e['w'] = 6.4
+    elif (e['n'], e['ow']) in SZER and e['sub'] != 'link': e['w'] = SZER[e['n'], e['ow']]
 deg = {}
 for e in drive: deg.setdefault(e['a'], []).append(e); deg.setdefault(e['b'], []).append(e)
 print('krawędzie', len(drive), len(serv), len(foots), 'węzły', len(nodes), 'ronda', len({e['n'] for e in drive if e['rb']}))
+# chodnik dorysowywany przy ulicy tylko po tej stronie, po której dane nie mają osobnego chodnika; dwie jezdnie jednej ulicy bez chodnika od środka
+_ft = STRtree([e['g'] for e in foots]); _dt = STRtree([e['g'] for e in drive])
+def sides(e):
+    o = []; L = e['g'].length
+    for sd in (1, -1): # 1: na prawo od kierunku krawędzi
+        hit = n = 0
+        for s in np.arange(min(4, L / 2), L, 6):
+            p, q = e['g'].interpolate(s), e['g'].interpolate(min(L, s + .3)); q = q if s + .3 < L else e['g'].interpolate(L); l = math.hypot(q.x - p.x, q.y - p.y)
+            if l < 1e-6: continue
+            nx, nz = -(q.y - p.y) / l * sd, (q.x - p.x) / l * sd; h = e['w'] / 2; ray = LineString([(p.x + nx * (h - .3), p.y + nz * (h - .3)), (p.x + nx * (h + 8), p.y + nz * (h + 8))]); n += 1
+            hit += any(True for _ in _ft.query(ray, 'intersects')) or (e['ow'] and any(drive[j] is not e and drive[j]['ow'] and drive[j]['n'] == e['n'] for j in _dt.query(ray, 'intersects')))
+        o.append(not n or hit / n < .5)
+    return o
+for e in drive: e['sd'] = sides(e) if e['cl'] in ('residential', 'unclassified') else [False, False]
+print('ulice z chodnikiem z danych', sum(e['cl'] == 'residential' and not any(e['sd']) for e in drive), 'dorysowane', sum(any(e['sd']) for e in drive))
 btG = STRtree([r['g'] for r in bld]); mt = STRtree([e['g'] for e in drive]); st_all = STRtree([e['g'] for e in edges + foots])
 def dirat(g, s):
     a, b = g.interpolate(max(0, s - .5)), g.interpolate(min(g.length, s + .5)); return math.atan2(b.y - a.y, b.x - a.x)
@@ -240,7 +259,7 @@ for k, e in enumerate(main):
     while s < L - t1 - 1 and not (e['cl'] == 'motorway' and not mw):
         if not any(abs(s + 1 - q) < 5 for q in zs) and not (e['ow'] and e['cl'] == 'tertiary'):
             p = g.interpolate(s + 1); a = dirat(g, s + 1)
-            for o in ((-1.85, 1.85) if mw else (0,)): marks.append([R2(p.x - math.sin(a) * o), R2(p.y + math.cos(a) * o), round(a, 3), 4 if mw else 2.6, .13])
+            for o in ((-1.85, 1.85) if mw or e['ow'] and e['w'] > 10 else (0,)): marks.append([R2(p.x - math.sin(a) * o), R2(p.y + math.cos(a) * o), round(a, 3), 4 if mw else 2.6, .13])
         s += 12 if mw else 6
     for sd in (1, -1):
         for ln in lines(g.offset_curve(sd * (e['w'] / 2 - .25))):
@@ -380,7 +399,7 @@ for l in json.load(open(HERE + '/mzk.json', encoding='utf8'))['linie']:
 print('nieznane przystanki', sorted(missing), round(time.time() - T0))
 
 # ---------------------------------------------------------------- graf pieszy i plik globalny
-def synth(e): return e['cl'] in ('residential', 'unclassified')
+def synth(e): return any(e['sd'])
 resid = [e for e in drive if e['cl'] in ('residential', 'living_street', 'unclassified') and not e['rb']]
 pn, pe = {}, []
 def pnode(n): return pn.setdefault(n, len(pn))

@@ -8,9 +8,13 @@ buf = lambda e, d=0: e['g'].buffer(e['w'] / 2 + d, cap_style='round', join_style
 road = unary_union([buf(e) for e in drive])
 near = unary_union([Point(nodes[n]).buffer(17) for n, es in deg.items() if len(es) >= 3 and DOM.contains(Point(nodes[n]))])
 closed = road.buffer(5, quad_segs=6).buffer(-5, quad_segs=6)
-road = road.union(closed.intersection(near)).buffer(.02)
+ow_ = {}
+for e in drive:
+    if e['ow'] and not e['rb'] and e['n'] and e['cl'] != 'motorway': ow_.setdefault(e['n'], []).append(buf(e))
+med = unary_union([p for l in ow_.values() if len(l) > 1 for p in polys(unary_union(l).buffer(7).buffer(-7).difference(road)) if p.area > 25]) # pas między jezdniami tej samej ulicy
+road = road.union(closed.intersection(near).difference(med)).buffer(.02)
 road = unary_union([Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > 6]) for p in polys(road)])
-svc = unary_union([buf(e) for e in serv]); svc = svc.union(road).buffer(2, quad_segs=4).buffer(-2, quad_segs=4).difference(road)
+svc = unary_union([buf(e) for e in serv]); svc = svc.union(road).buffer(2, quad_segs=4).buffer(-2, quad_segs=4).difference(road).difference(med)
 trk = unary_union([buf(e) for e in track]) if track else Polygon()
 # ---------------------------------------------------------------- budynki
 B = [r for r in load('building') if r['g'].area > 8]
@@ -36,12 +40,23 @@ resid = [e for e in drive if e['cl'] in ('residential', 'living_street', 'unclas
 fw = [e for e in foots if not e['tun']]
 fpoly = unary_union([e['g'].buffer({'pedestrian': 2, 'path': .9, 'steps': 1}.get(e['cl'], 1.15), cap_style='round') for e in fw if e['cl'] != 'cycleway' and not (e['cl'] == 'path' and not e['surf'])])
 dirt = unary_union([e['g'].buffer(.6) for e in fw if e['cl'] == 'path' and not e['surf']])
-side = unary_union([buf(e, 1.9) for e in resid if synth(e)]).difference(unary_union([buf(e, 3) for e in drive if e['cl'] in ('secondary', 'tertiary')]))
+half = lambda e, sd: e['g'].buffer(sd * (e['w'] / 2 + 1.9), single_sided=True, join_style='round') # w układzie z osią z w dół lewa strona shapely to prawa strona jezdni
+side = unary_union([half(e, sd) for e in resid for sd, k in ((1, 0), (-1, 1)) if e['sd'][k]] + [buf(e, 1.9) for e in resid if all(e['sd'])]).difference(unary_union([buf(e, 3) for e in drive if e['cl'] in ('secondary', 'tertiary')]))
 plat = unary_union([p for r in infra if r['class'] == 'platform' for p in polys(r['g'])] + [r['g'].buffer(1.5) for r in infra if r['class'] == 'platform' and r['g'].geom_type == 'Point'])
 plaza = U(lambda r: r['class'] in ('plaza', 'pedestrian')).union(mall.buffer(7).difference(mall))
-hard = road.union(svc).union(park)
+# trawnik wrysowany w plac albo chodnik zostaje trawnikiem; teren nieopisany w danych jest utwardzony tam, gdzie zieleń opisano szczegółowo, i na podwórkach śródmieścia
+GREEN = ('grass', 'village_green', 'garden', 'flowerbed', 'meadow', 'park', 'recreation_ground', 'cemetery', 'allotments', 'farmland', 'orchard', 'farmyard')
+pg = lambda g: unary_union([p for p in polys(g) if p.area > .01]) if polys(g) else Polygon()
+lawn = pg(U(lambda r: r['class'] in ('grass', 'village_green', 'garden', 'flowerbed') and r['g'].area < 9000)); green = pg(U(lambda r: r['class'] in GREEN).union(unary_union([p for r in land if r['class'] in ('wood', 'forest', 'scrub', 'grass', 'grassland', 'heath', 'wetland') for p in polys(make_valid(r['g']))] or [Polygon()])))
+OLD = box(1540, 560, 2900, 1720); small = unary_union([p.buffer(13) for p, r in bl if 45 < p.area < 230 and (r['num_floors'] or 1) < 3 and r['class'] not in ('retail', 'commercial', 'garages', 'roof') and not OLD.contains(p.centroid)])
+STN = Polygon([(1536, 900), (1547, 780), (1556, 640), (1604, 640), (1604, 700), (1668, 712), (1665, 806), (1655, 820), (1619, 820), (1617, 846), (1636, 880), (1636, 905)])
+BUSY = Polygon([(1629, 772), (1643, 758), (1648, 711), (1667, 713), (1663.5, 760), (1660, 806), (1653, 819), (1620, 818.5), (1624, 806), (1626, 790)]) # plac manewrowy Powiatowego Centrum Przesiadkowego
+yard = unary_union([lawn.buffer(15).buffer(-9).difference(small), unary_union([p for p, _ in bl if OLD.contains(p.centroid)]).buffer(9).buffer(-6.5), STN]); yard = pg(pg(yard).difference(green))
+svc = pg(svc).union(pg(BUSY.intersection(DOM)).difference(lawn).difference(BU.buffer(.6)).difference(plat)).difference(road)
+plaza = plaza.difference(lawn); slab = unary_union([p for r in use if r['class'] in ('plaza', 'pedestrian') and 'Rynek' in (nm(r) or '') for p in polys(make_valid(r['g']))] or [Polygon()]).difference(BU) # rynek z jasnych płyt
+hard = pg(road.union(svc).union(park))
 cyc = unary_union([e['g'].buffer(1.2, cap_style='round') for e in fw if e['cl'] == 'cycleway']).difference(hard)
-pav = unary_union([fpoly, side, plat, plaza]).buffer(.35, quad_segs=2).buffer(-.35, quad_segs=2).difference(hard).difference(cyc)
+pav = unary_union([fpoly, side, plat, plaza.difference(slab), unary_union([STN.difference(green), med.intersection(yard)]).intersection(DOM)]).buffer(.35, quad_segs=2).buffer(-.35, quad_segs=2).difference(hard).difference(cyc)
 kerbA = road.union(svc).union(park).buffer(.14, quad_segs=3, join_style='mitre').difference(hard)
 pav = pav.difference(kerbA); cyc = cyc.difference(kerbA)
 # fronty segmentów w zabudowie szeregowej i bliźniaczej: podjazd do garażu, ścieżka do drzwi, płotek między ogródkami
@@ -80,7 +95,8 @@ lay('asphalt', road); lay('svc', unary_union([svc, RWY]).difference(road)); lay(
 def rest(name, g):
     global occ
     g = mpg(mpg(g).difference(occ)); lay(name, g); occ = mpg(occ.union(g))
-rest('concrete', apron.union(APR)); rest('gravel', trk.union(union([g.buffer(1.75, cap_style='flat') for g, _ in railc])).union(U(lambda r: r['class'] in ('brownfield', 'construction')).buffer(0))); rest('water', unary_union([p for r in load('water') for p in polys(r['g'])] + [r['g'].buffer(1.3) for r in load('water') if r['g'].geom_type.endswith('LineString') and not r.get('is_intermittent')]))
+rest('concrete', apron.union(APR).union(slab)); rest('gravel', trk.union(union([g.buffer(1.75, cap_style='flat') for g, _ in railc])).union(U(lambda r: r['class'] in ('brownfield', 'construction')).buffer(0))); rest('water', unary_union([p for r in load('water') for p in polys(r['g'])] + [r['g'].buffer(1.3) for r in load('water') if r['g'].geom_type.endswith('LineString') and not r.get('is_intermittent')]))
+rest('concrete2', yard.union(med.intersection(yard)).difference(unary_union([p for r in use if r['class'] in ('playground', 'pitch') for p in polys(make_valid(r['g']))] or [Polygon()])).buffer(-.4).buffer(.4)); layers['concrete'] = mpg(layers['concrete'].union(layers.pop('concrete2')))
 rest('sand', U(lambda r: r['class'] == 'playground')); rest('tartan', U(lambda r: r['class'] == 'pitch')); rest('soil', dirt.union(U(lambda r: r['class'] == 'allotments').intersection(Polygon())))
 wood = unary_union([p for r in land if r['class'] in ('wood', 'forest') for p in polys(r['g'])]).intersection(DOM); scrub = unary_union([p for r in land if r['class'] == 'scrub' for p in polys(r['g'])]).intersection(DOM)
 rest('forest', wood); layers['grass'] = DOM.difference(occ)
@@ -160,8 +176,11 @@ def classify(p, r):
     m = np.array(p.minimum_rotated_rectangle.exterior.coords); s = sorted([math.dist(m[0], m[1]), math.dist(m[1], m[2])]); lat = LAT0 - ce.y / KY; lon = LON0 + ce.x / KX
     if n == 'Focus Mall': return 'mall', 13.5, 2
     if c == 'hangar' or c == 'transportation' and a > 150: return 'retail', 7, 1
+    if abs(ce.x - 1613) < 3 and abs(ce.y - 732) < 3: return 'retail', 5.2, 1 # biały pawilon na rogu Grota-Roweckiego
+    if abs(ce.x - 1611) < 3 and abs(ce.y - 834) < 3: return 'retail', 3.2, 1 # toaleta miejska
     old = 1560 < ce.x < 2900 and 700 < ce.y < 1720 # śródmieście i starówka: kamienice
-    if old and 60 < a < 1100 and c in (None, 'yes', 'residential', 'apartments', 'house', 'terrace', 'commercial', 'retail', 'office', 'dormitory') and not (f and f > 5) and not inuse(ce, 'industrial'):
+    if old and s[0] > 18.5 and a / max(1, s[0] * s[1]) > .8 and c in (None, 'yes') and not f: return 'office', 7.2, 2 # szeroki pawilon, nie kamienica
+    if old and 60 < a < 1100 and (c in (None, 'yes', 'residential', 'apartments', 'house', 'terrace', 'office', 'dormitory') or c in ('retail', 'commercial') and (f or 0) > 1) and not (f and f > 5) and not inuse(ce, 'industrial'):
         k = f or (3 if a > 150 else 2) - (int(ce.x * 3 + ce.y) % 5 == 0); return ('kam', k * 3.3 + .5, k) if k > 1 else ('house', 3.6, 1)
     if 'Kościół' in n or c in ('church', 'chapel'): return 'church', 14 if a > 700 else 11 if a > 300 else 7, 1
     if c in ('garage', 'garages') or inuse(ce, 'garages'): return 'garage', 2.7, 1
@@ -272,6 +291,12 @@ for bi, (p, r) in enumerate(bl):
         if 'Dworzec' in (nm(r) or ''): colliders.append([[R2(v) for v in c] for c in list(p.simplify(.1).exterior.coords)[:-1]] + [[12]])
         continue
     if p.distance(Point(1622.6, 858.4)) < 2: continue
+    if r['class'] == 'roof': # wiata: płyta na słupach, bez ścian i kolizji
+        o = out(p.centroid.x, p.centroid.y); q = p.simplify(.2); y = 4.6 if p.area > 250 else 3.5; walls(o, q.exterior, y, y + .3, 'plain', 23, 0, 0, plain=True); flat(o, q, y + .3, 'roofFlat', 0, 0); flat(o, q, y, 'plain', 23, 0); inn = q.buffer(-.5)
+        for ring in [t.exterior for t in polys(inn)]:
+            n_ = max(4, int(ring.length // 6))
+            for k in range(n_): c_ = ring.interpolate((k + .5) / n_, normalized=True); boxm(o, c_.x, c_.y, 0, y, .16, .16, 0, 'plain', 23)
+        continue
     p = p.simplify(.12); st, h, fl = classify(p, r); cnt[st] = cnt.get(st, 0) + 1; ce = p.centroid; o = out(ce.x, ce.y); seed = random.randrange(256)
     colliders.append([[R2(v) for v in c] for c in list(p.exterior.coords)[:-1]] + [[R2(h)]])
     nb = int((ce.x + 4000) // 60 + (ce.y + 4000) // 60 * 7)
@@ -286,7 +311,7 @@ for bi, (p, r) in enumerate(bl):
         continue
     pend = 1
     for ho in p.interiors: walls(o, ho, 0, h, st, wc, seed, fl, inside=True)
-    rc = (0 if seed % 5 < 2 else 1 if seed % 5 < 4 else 2) if st != 'kam' else (0, 0, 1)[seed % 3]
+    rc = (0 if seed % 5 < 2 else 1 if seed % 5 < 4 else 2) if st != 'kam' else (1, 1, 2, 1, 0, 1, 1)[seed % 7]
     pitched = st in ('house', 'church', 'kam') or (st == 'shed' and p.area > 14)
     if pitched:
         rs = rects(p); along = None
@@ -296,7 +321,7 @@ for bi, (p, r) in enumerate(bl):
                 q_ = max(nb_, key=lambda t: t.buffer(.3).intersection(p).area); v_ = np.array([q_.centroid.x - ce.x, q_.centroid.y - ce.y]); along = v_ / (np.linalg.norm(v_) or 1); rs = [p.minimum_rotated_rectangle]
                 rwi = int((ce.x * along[1] - ce.y * along[0]) // 25) % 3; rc = rwi; wc = 6 + (rwi * 2 + bi % 2) % 7; h, fl = 5.7, 2
         if rs:
-            slope = 1.3 if st == 'church' else .32 if st == 'shed' else (.62, .75, .5)[seed % 3] if st != 'kam' else .5; hp = st == 'house' and seed % 4 == 0 and len(rs) == 1
+            slope = 1.3 if st == 'church' else .32 if st == 'shed' else (.62, .75, .5)[seed % 3] if st != 'kam' else (.3, .36, .24)[seed % 3]; hp = st == 'house' and seed % 4 == 0 and len(rs) == 1
             for k, q in enumerate(sorted(rs, key=lambda q: -q.area)):
                 sh = min(math.dist(*[q.exterior.coords[i] for i in (0, 1)]), math.dist(*[q.exterior.coords[i] for i in (1, 2)]))
                 if sh < .8: continue

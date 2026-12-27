@@ -19,18 +19,30 @@ export async function loadTile(url, n) {
 export const loadImg = (url, w, h) => tick((async () => { const r = await fetch(url); if (!r.ok) throw new Error('Nie udało się pobrać ' + url); const im = new Image(); im.src = URL.createObjectURL(await r.blob()); await im.decode(); if (!w) return im; const c = canvas(w, h || w); c.getContext('2d').drawImage(im, 0, 0, w, h || w); return c; })());
 export const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export function tex(img, o = {}) { const t = new T.Texture(img); t.colorSpace = o.linear ? T.NoColorSpace : T.SRGBColorSpace; t.wrapS = t.wrapT = o.clamp ? T.ClampToEdgeWrapping : T.RepeatWrapping; t.anisotropy = o.an || 4; if (o.noFlip) t.flipY = false; if (o.nearest) { t.minFilter = t.magFilter = T.NearestFilter; t.generateMipmaps = false; } t.needsUpdate = true; return t; }
-export function arrayTex(cs, linear, an = 8) { const s = cs[0].width, d = new Uint8Array(s * s * 4 * cs.length); cs.forEach((c, i) => d.set(c.getContext('2d').getImageData(0, 0, s, s).data, s * s * 4 * i)); const t = new T.DataArrayTexture(d, s, s, cs.length); t.format = T.RGBAFormat; t.colorSpace = linear ? T.NoColorSpace : T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = an; t.needsUpdate = true; return t; }
+export function arrayTex(cs, linear, an = 8) { const s = cs[0].width, d = new Uint8Array(s * s * 4 * cs.length); cs.forEach((c, i) => d.set(c.getContext('2d').getImageData(0, 0, s, s).data, s * s * 4 * i)); const t = new T.DataArrayTexture(d, s, s, cs.length); t.format = T.RGBAFormat; t.colorSpace = linear ? T.NoColorSpace : T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.NearestFilter; t.generateMipmaps = true; t.anisotropy = an; t.needsUpdate = true; return t; }
 
 export const U = { // wspólne dla wszystkich materiałów
   uTime: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uLamp: { value: 0 }, uNight: { value: 0 }, uLight: { value: null }, uB: { value: new T.Vector4() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Color() }, uWind: { value: 1 }, uSurf: { value: null }, uCam: { value: new T.Vector3() },
+  uHor: { value: new T.Color() }, uTop: { value: new T.Color() }, uHaze: { value: new T.Color() }, uGlow: { value: new T.Color() }, uFog: { value: new T.Vector2(.001, 1) },
 };
+/* szum z małej tekstury zamiast liczenia w shaderze: jeden odczyt na próbkę (kratka 32 jednostki; R = kilka oktaw, G = jedna oktawa) */
+U.uNz = { value: (() => {
+  const n = 128, d = new Uint8Array(n * n * 4), h = (i, j, m, s) => { const v = Math.sin((((i % m) + m) % m) * 127.1 + (((j % m) + m) % m) * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const v = (x, y, m, s) => { const i = Math.floor(x), j = Math.floor(y); let a = x - i, b = y - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return lerp(lerp(h(i, j, m, s), h(i + 1, j, m, s), a), lerp(h(i, j + 1, m, s), h(i + 1, j + 1, m, s), a), b); };
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i / 4, y = j / 4, k = (j * n + i) * 4, a = v(x, y, 32, 1); d[k] = 255 * (a * .55 + v(x * 2, y * 2, 64, 2) * .3 + v(x * 4 + .5, y * 4 + .5, 128, 3) * .15); d[k + 1] = 255 * a; d[k + 3] = 255; }
+  const t = new T.DataTexture(d, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+})() };
 export const NOISE = `
+uniform sampler2D uNz;
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
-float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
-float fbm(vec2 p){ return vn(p)*.5+vn(p*2.03+7.1)*.25+vn(p*4.1+3.7)*.15+vn(p*8.3)*.1; }`;
-/* Dokłada do materiału standardowego: światło latarni z mapy, zaciemnienie przy budynkach, mokrą nawierzchnię i śnieg.
-   o.vert / o.frag / o.color / o.rough / o.emis: dodatkowe fragmenty GLSL; o.snow: ile śniegu (0..1); o.wet: podatność na wodę */
+float vn(vec2 p){ return texture2D(uNz,p/32.).g; }
+float fbm(vec2 p){ return texture2D(uNz,p/32.).r; }`;
+/* mgła warstwowa: bliżej kolor zamglenia, dalej kolor horyzontu, pod słońce poświata; wspólna dla wszystkich materiałów */
+export const HAZE = 'vec3 haze(vec3 c, vec3 w){ vec3 V=w-cameraPosition; float d=length(V); V/=d; float f=1.-exp(-max(d-25.,0.)*uFog.x*(1.-.55*smoothstep(10.,160.,cameraPosition.y))); vec3 h=mix(uHaze,uHor,smoothstep(.35,.95,f)); h+=uGlow*pow(max(dot(V,uSun),0.),5.)*f; return mix(c,h,f*uFog.y); }';
+/* Lekki materiał gry: zwykły Lambert, a do niego światło latarni z mapy, cień przy ścianach, mokro, śnieg, mgła i (opcjonalnie) płaski odblask nieba.
+   o.vert / o.map / o.color / o.emis / o.normal: dodatkowe fragmenty GLSL; o.snow, o.wet: podatność 0..1; o.gloss: siła odblasku (liczba albo wyrażenie GLSL) */
 export function patch(m, o = {}) {
+  const gl = o.gloss === undefined || o.gloss === 0 ? (o.puddle ? 'pd' : '') : typeof o.gloss === 'number' ? o.gloss.toFixed(2) : o.gloss;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, o.uniforms || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uWind; ${o.vhead || ''}`)
@@ -42,27 +54,27 @@ export function patch(m, o = {}) {
           q=instanceMatrix*q; qn=mat3(instanceMatrix)*qn;
         #endif
         vW=(modelMatrix*q).xyz; vWN=normalize(mat3(modelMatrix)*qn); ${o.vworld || ''} }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uWet,uSnow,uLamp,uNight; uniform sampler2D uLight; uniform vec4 uB; uniform vec3 uSun,uSunC; ${NOISE} ${o.fhead || ''}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uWet,uSnow,uLamp,uNight; uniform sampler2D uLight; uniform vec4 uB; uniform vec3 uSun,uSunC,uHor,uTop,uHaze,uGlow; uniform vec2 uFog; ${NOISE} ${HAZE} ${o.fhead || ''}`)
       .replace('#include <map_fragment>', `${o.map ?? '#include <map_fragment>'}
-        vec2 lu=(vW.xz-uB.xy)/uB.zw; vec3 lm=texture2D(uLight,lu).rgb; float sn=0.;
+        vec2 lu=(vW.xz-uB.xy)/uB.zw; vec3 lm=texture2D(uLight,lu).rgb; float sn=0., pd=0.;
         ${o.color || ''}
-        ${o.snow === 0 ? '' : `{ float up=smoothstep(.35,.8,vWN.y); sn=uSnow*up*${(o.snow ?? 1).toFixed(2)}*smoothstep(.0,.35,uSnow*1.1-.35*vn(vW.xz*1.7)*(1.-uSnow)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.86,.92)*(.92+.08*vn(vW.xz*9.)),sn*.94); }`}`)
-      .replace('#include <roughnessmap_fragment>', `${o.roughMap ?? '#include <roughnessmap_fragment>'}
-        ${o.wet === 0 ? '' : `{ float up=max(vWN.y,.25), w=uWet*${(o.wet ?? .6).toFixed(2)}*up*(1.-sn); diffuseColor.rgb*=1.-.42*w; roughnessFactor=mix(roughnessFactor,.22,w*.75); ${o.puddle ? 'float pd=smoothstep(.56,.66,fbm(vW.xz*.16+4.)+uWet*.1)*smoothstep(.3,.9,uWet)*(1.-sn); roughnessFactor=mix(roughnessFactor,.03,pd); diffuseColor.rgb*=1.-.45*pd; vPd=pd;' : ''} }`}
-        roughnessFactor=mix(roughnessFactor,.9,sn);`)
+        ${o.snow === 0 ? '' : `if(uSnow>.01){ float up=smoothstep(.35,.8,vWN.y); sn=uSnow*up*${(o.snow ?? 1).toFixed(2)}*smoothstep(.0,.35,uSnow*1.1-.35*vn(vW.xz*1.7)*(1.-uSnow)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.98),sn*.94); }`}
+        ${o.wet === 0 ? '' : `if(uWet>.01){ diffuseColor.rgb*=1.-.34*uWet*${(o.wet ?? .6).toFixed(2)}*max(vWN.y,.3)*(1.-sn); ${o.puddle ? 'pd=step(.72,fbm(vW.xz*.16+4.)+uWet*.1)*smoothstep(.3,.9,uWet)*(1.-sn); diffuseColor.rgb*=1.-.35*pd;' : ''} }`}`)
       .replace('#include <normal_fragment_maps>', `${o.normal ?? '#include <normal_fragment_maps>'}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        { float hh=max(vW.y,0.); float side=.45+.55*clamp(vWN.y,0.,1.); totalEmissiveRadiance+=diffuseColor.rgb*lm.r*uLamp*vec3(1.,.74,.44)*side*exp(-hh*.16)*(vWN.y<-.5?.1:1.); }
-        ${o.emis || ''}`)
+        if(uLamp>.01){ float hh=max(vW.y,0.); float side=.45+.55*clamp(vWN.y,0.,1.); totalEmissiveRadiance+=diffuseColor.rgb*lm.r*uLamp*vec3(1.25,.82,.42)*side*exp(-hh*.16)*(vWN.y<-.5?.1:1.); }
+        ${o.emis || ''}
+        ${gl ? `{ vec3 I=normalize(vW-cameraPosition), wn=normalize((vec4(normal,0.)*viewMatrix).xyz), rr=reflect(I,wn); float fr=.1+.9*pow(1.-clamp(dot(-I,wn),0.,1.),3.); vec3 rc=mix(uHaze*.35,mix(uHor,uTop,smoothstep(.05,.7,rr.y)),smoothstep(-.12,.06,rr.y)); totalEmissiveRadiance+=(rc*fr+uSunC*.22*step(.982,dot(rr,uSun)))*(${gl}); }` : ''}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-        { float ao=${o.ao ?? '1.-lm.g*.55'}; reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=ao; ${o.light || ''} }`);
-    if (o.puddle) s.fragmentShader = s.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nfloat vPd=0.;');
+        { float ao=${o.ao ?? '1.-lm.g*.5'}; reflectedLight.indirectDiffuse*=ao; ${o.light || ''} }`)
+      .replace('#include <fog_fragment>', 'gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);').replace('#include <opaque_fragment>', '#include <opaque_fragment>').replace('#include <colorspace_fragment>', '').replace('gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);', 'gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);\n#include <colorspace_fragment>');
     o.after?.(s);
   };
-  m.customProgramCacheKey = () => 'p' + (o.key || JSON.stringify([o.vert, o.color, o.snow, o.wet, o.emis, o.map]));
+  m.customProgramCacheKey = () => 'p' + (o.key || JSON.stringify([o.vert, o.color, o.snow, o.wet, o.emis, o.map])) + gl;
   return m;
 }
-export const std = (o, p) => patch(new T.MeshStandardMaterial(o), p);
+/* o: jak w MeshLambertMaterial; roughness i metalness zamieniają się w siłę płaskiego odblasku */
+export const std = (o, p = {}) => { const { roughness: r = .8, metalness: k = 0, ...q } = o; return patch(new T.MeshLambertMaterial(q), { gloss: r < .5 ? +((.5 - r) * 1.4 + k * .25).toFixed(2) : 0, ...p }); };
 /* scalanie prostych brył z kolorem w wierzchołkach */
 export function build(list) { // [geometria, macierz|null, kolor]
   const P = [], N = [], C = [], I = []; let b = 0; const c = new T.Color();

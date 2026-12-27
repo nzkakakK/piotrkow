@@ -10,6 +10,8 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - `src/`: kod gry, `tools/publikuj.sh` buduje `app.js` i wersję w `sw.js` (wymaga `npm install` w `tools/`)
 - `data/c/`: kafle miasta 400 × 400 m, doczytywane w czasie jazdy
 - `tools/world.py`: buduje miasto z danych mapy, `tools/daleki.py`: dalekie tło i mapa, `tools/fizyka.sh`: pomiary modelu jazdy
-- Dane mapy: © OpenStreetMap contributors (ODbL), Overture Maps Foundation, GUGiK. Postacie: Microsoft Rocketbox (MIT). Drzewa: ez-tree (MIT). Asfalt: Poly Haven (CC0). three.js (MIT). Czcionka Saira (OFL).
+- Dane mapy: © OpenStreetMap contributors (ODbL), Overture Maps Foundation, GUGiK. Postacie: Microsoft Rocketbox (MIT). three.js (MIT). Czcionki Saira i Rowdies (OFL).
+
+Grafika jest celowo prosta: kanciaste bryły, małe pikselowe tekstury, malowane niebo i warstwowa mgła, żeby gra działała płynnie na telefonie. `tools/vehicles.mjs` buduje auta, `tools/ludzie.py` odchudza postacie po `tools/people.cjs`.
 
 Obrysy budynków i układ ulic pochodzą z mapy. Elewacje, ogrodzenia i zieleń są odtworzone w przybliżeniu. Rozkład pociągów jest umowny, a układ klatki schodowej wieży odtworzony z opisów, bez planów. Trasy MZK opracowano na podstawie rozkładu z rozklad.mzk.piotrkow.pl.

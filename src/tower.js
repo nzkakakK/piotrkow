@@ -67,7 +67,7 @@ export function createTower(world, game) {
   /* ---------- chodzenie: stopnie, taras, mur ---------- */
   world.floors.push((x, z, y) => { const dx = x - TW.x, dz = z - TW.z, r = Math.hypot(dx, dz); if (r > 11) return; if (dx < 0 && Math.abs(dz) < 1.05 && r > RI - .1) return dx < -10.32 ? .16 : dx < -9.72 ? H0 - .02 : H0; if (r > 6) return; const p = phi(dx, dz); let b = y > 29 && r < 5.7 ? (r < RT - .02 || !inHole(p) ? HT : undefined) : r >= RT - .1 ? H0 : undefined; if (r > RT - .1) for (let k = 0; k < 3; k++) { const u = p + k * PI2; if (u < F0 || u > F0 + AT) continue; const h = stairH(u); if (h < y + .75 && (b === undefined || h > b)) b = h; } return b; });
   const inHole = p => { const d = wrap(p - eA); return d < 0 && d > -hA; };
-  const zone = { env: .2, // wnętrze: przyciemnione światło otoczenia
+  const zone = { env: .5, // wnętrze: przyciemnione światło otoczenia
     has: f => { const dx = f.x - TW.x, dz = f.z - TW.z, r = Math.hypot(dx, dz); return r < 6.1 || (dx < 0 && dx > -9.9 && Math.abs(dz) < 1.05); }, dark: f => f.y < HT - 1,
     limit(f, ox, oz) { let dx = f.x - TW.x, dz = f.z - TW.z, r = Math.hypot(dx, dz) || 1e-3; if (f.y > HT - .4) { if (r > 5.4) { dx *= 5.4 / r; dz *= 5.4 / r; r = 5.4; } const p = phi(dx, dz); if (r > RT - .45 && inHole(p) && wrap(p - eA) < -.22) { const k = (RT - .45) / r; if (f.y > stairH(eA + wrap(p - eA)) + .55) { dx *= k; dz *= k; } else if (r < RT + .3) { dx *= (RT + .3) / r; dz *= (RT + .3) / r; } } }
       else if (dx < 0 && Math.abs(dz) < .95 && f.y < 2 && r > RI - .45) { dz = clamp(dz, -.42, .42); if (st.door < .6) { if (ox - TW.x < -9.6) dx = Math.min(dx, -9.98); else dx = Math.max(dx, -9.25); } }
