@@ -1,7 +1,7 @@
 """Buduje pliki świata (../data) z danych Overture Maps. Użycie: python3 world.py <katalog z plikami parquet> [i,j i,j ...]
 Układ: x = wschód, z = południe, metry; początek układu na ul. Liściastej. Część globalna (graf ulic, tory, tunele, linie MZK,
 daleki plan) powstaje raz, a szczegółowe kafle 400 m (kafel.py) równolegle, każdy do osobnego pliku data/c/i_j.bin."""
-import time, sys, json, gzip, math, random, struct, os, re, io, unicodedata, heapq, pickle
+import time, sys, json, gzip, math, collections, random, struct, os, re, io, unicodedata, heapq, pickle
 import numpy as np, pyarrow.parquet as pq, mapbox_earcut as earcut, shapely
 from shapely import wkb, STRtree, make_valid, prepare, transform
 from shapely.geometry import Polygon, MultiPolygon, LineString, Point, box, MultiPoint
@@ -23,7 +23,23 @@ def load(t):
         b = r['bbox']
         if b['xmin'] < e and b['xmax'] > w and b['ymin'] < n and b['ymax'] > s:
             r['g'] = proj(wkb.loads(r['geometry'])); r.pop('geometry'); r.pop('sources', None); out.append(r)
+            if t == 'building': c = r['g'].centroid; r['num_floors'] = obok(PIETRA, c) or r['num_floors']
+    if t == 'building': # budynki z ewidencji, których nie ma w danych mapy
+        for q in json.load(open(os.path.join(HERE, 'dodane.json'))):
+            g = Polygon(q); b = g.bounds
+            if b[0] < B1 and b[2] > B0 and b[1] < Z1 and b[3] > Z0: r = collections.defaultdict(lambda: None); r.update(g=g, num_floors=obok(PIETRA, g.centroid)); out.append(r)
     return out
+def spis(f): # plik „x z wartość” -> słownik po zaokrąglonym środku budynku
+    d = {}
+    for q in open(os.path.join(HERE, f), encoding='utf8'):
+        if q[0] != '#': q = q.split(); d.setdefault((round(float(q[0])), round(float(q[1]))), []).append((float(q[0]), float(q[1]), int(q[2]) if q[2].isdigit() else q[2]))
+    return d
+def obok(d, c):
+    for i in (0, -1, 1):
+        for j in (0, -1, 1):
+            for x, z, k in d.get((round(c.x) + i, round(c.y) + j), ()):
+                if abs(x - c.x) < .25 and abs(z - c.y) < .25: return k
+PIETRA = spis('pietra.txt') # kondygnacje nadziemne z EGiB i BDOT10k (GUGiK)
 def polys(g):
     if g is None or g.is_empty: return []
     if g.geom_type == 'Polygon': return [g]
@@ -34,14 +50,8 @@ def lines(g):
     return [p for q in getattr(g, 'geoms', []) for p in lines(q)]
 R2 = lambda v: round(float(v), 2)
 # ręczny przegląd centrum: typ budynku, liczba pięter, kolor i kształt dachu (opis kodów w pierwszej linii pliku)
-CENTRUM = {}
-for q_ in open(os.path.join(HERE, 'centrum.txt'), encoding='utf8'):
-    if q_[0] != '#': q_ = q_.split(); CENTRUM.setdefault((round(float(q_[0])), round(float(q_[1]))), []).append((float(q_[0]), float(q_[1]), q_[2]))
-def code(c): # kod budynku o danym środku albo None
-    for i in (0, -1, 1):
-        for j in (0, -1, 1):
-            for x, z, k in CENTRUM.get((round(c.x) + i, round(c.y) + j), ()):
-                if abs(x - c.x) < .25 and abs(z - c.y) < .25: return k
+CENTRUM = spis('centrum.txt')
+code = lambda c: obok(CENTRUM, c) # kod budynku o danym środku albo None
 KD = 'rgboswnuya' # kolejność barw dachów jak uRf w world.js
 SRODEK = lambda c: -300 < c.x < 2700 and -300 < c.y < 1300
 def dachy(c, seed): return (1, 2, 1, 0, 1, 2, 3, 1, 4, 0, 1, 2, 6)[seed % 13] # domy bez opisu: rozkład barw jak na zdjęciu

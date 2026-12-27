@@ -11,7 +11,8 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - `data/c/`: kafle miasta 400 × 400 m, doczytywane w czasie jazdy
 - `tools/world.py`: buduje miasto z danych mapy, `tools/daleki.py`: dalekie tło i mapa, `tools/fizyka.sh`: pomiary modelu jazdy
 - `tools/centrum.txt`: ręczny przegląd centrum (typ, liczba pięter i dach 1870 budynków oraz lista nieistniejących), czytany przez `world.py`
-- Dane mapy: © OpenStreetMap contributors (ODbL), Overture Maps Foundation, GUGiK. Postacie: Microsoft Rocketbox (MIT). three.js (MIT). Czcionki Saira i Rowdies (OFL).
+- `tools/pietra.txt`, `tools/dodane.json`: liczba kondygnacji z ewidencji budynków i obrysy budynków, których brakowało na mapie
+- Dane mapy: © OpenStreetMap contributors (ODbL), Overture Maps Foundation, GUGiK (EGiB, BDOT10k: liczba kondygnacji, przez budynki.openstreetmap.org.pl). Postacie: Microsoft Rocketbox (MIT). three.js (MIT). Czcionki Saira i Rowdies (OFL).
 
 Grafika jest celowo prosta: kanciaste bryły, małe pikselowe tekstury, malowane niebo i warstwowa mgła, żeby gra działała płynnie na telefonie. `tools/vehicles.mjs` buduje auta, `tools/ludzie.py` odchudza postacie po `tools/people.cjs`.
 
