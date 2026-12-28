@@ -54,6 +54,7 @@ yard = unary_union([lawn.buffer(15).buffer(-9).difference(small), unary_union([p
 CEN = SRODEK(Point(CX, CZ)); cem = pg(U(lambda r: r['class'] == 'cemetery')) if CEN else Polygon(); hale = pg(unary_union([p for p, r in bl if (code(r['g'].centroid) or 'h')[0] in 'ir' and p.area > 240])) if CEN else Polygon()
 if CEN and not hale.is_empty: yard = pg(unary_union([yard, hale.buffer(8), hale.buffer(24).intersection(U(lambda r: r['class'] in ('industrial', 'commercial', 'retail')))]).difference(green)) # place wokół hal i sklepów
 if not cem.is_empty: yard = pg(yard.union(cem))
+yard = pg(yard.union(Polygon([(608.865 + u * .9824 - v * .1866, 293.505 + u * .1866 + v * .9824) for u, v in [(-22, -8.6), (1, -8.6), (1, 9.4), (-14, 9.4), (-22, 4)]]).difference(BU).difference(road))) # dojazd do warsztatu przy Kostromskiej
 svc = pg(svc).union(pg(BUSY.intersection(DOM)).difference(lawn).difference(BU.buffer(.6)).difference(plat)).difference(road)
 plaza = plaza.difference(lawn); slab = unary_union([p for r in use if r['class'] in ('plaza', 'pedestrian') and 'Rynek' in (nm(r) or '') for p in polys(make_valid(r['g']))] or [Polygon()]).difference(BU) # rynek z jasnych płyt
 # miejsca przy ulicy leżą w danych obok jezdni ze szparą, w której wyrastał krawężnik z trawnikiem: wąskie zatoki i parkingi bez dojazdu dochodzą do jezdni, chyba że w szparze biegnie chodnik

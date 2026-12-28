@@ -42,13 +42,17 @@ kin('ciezarowka', 'autobus', { ...HV, n: 'Ciężarówka', d: 'Solówka 12 t, 250
 kin('smieciarka', 'autobus', { ...HV, n: 'Śmieciarka', d: '14 t, 280 KM', m: 9600, wb: 5.1, cg: .46, tr: 2.04, iz: 54000, r: .5, hl: 4.31, hw: 1.25, eye: [3.4, 2.3, -.6] });
 kin('traktor', 'dostawczy', { n: 'Traktor', d: '60 KM, najwyżej 40 km/h', m: 2700, wb: 2.4, cg: .4, tr: 1.5, h: .8, iz: 2900, r: .68, T: CIAG, gears: [9, 5.6, 3.6, 2.6], fd: 5.6, idle: 650, red: 2300, drive: 'r', cda: 1.6, brake: 6500, lock: .8, hl: 2, hw: .98, mu: .85, eye: [-.35, 1.95, 0], roll: .7, big: 1, light: 1, boost: 1.2 });
 kin('radiowoz', 'kompakt', { n: 'Radiowóz', d: '1.6, 135 KM', m: 1420, wb: 2.64, hl: 2.14, hw: .89, r: .31, boost: 2.1, eye: [-.25, 1.2, -.37], petrol: 1, hid: 1 });
+/* skrzynie: automat albo manual (sterowanie to samo, biegi zmieniają się same); tryby: auta z przełącznikiem trybu jazdy; bez ESP: stare konstrukcje i maszyny */
+for (const k of ['suv', 'autobus', 'limuzyna', 'elektryk', 'coupe', 'taxi', 'ciezarowka', 'smieciarka', 'radiowoz']) if (SPECS[k]) SPECS[k].aut = 1;
+for (const k of ['limuzyna', 'elektryk', 'coupe', 'suv', 'kombi2', 'liftback']) if (SPECS[k]) SPECS[k].tryby = 1;
+for (const k of ['maluch', 'klasyk', 'kombi3', 'hatch3', 'mini', 'traktor', 'ciezarowka', 'smieciarka', 'autobus']) if (SPECS[k]) SPECS[k].bezEsp = 1;
 const MU = [1, .98, .97, .97, .96, .96, .97, .76, .45, .7, .9, .7, .68, .72, .5, .93]; // przyczepność według nawierzchni
 for (const k in SPECS) { const S = SPECS[k] = { ...SPECS[k] }, b = k === 'autobus' || S.big && !S.light; S.big = b ? 1 : 0; S.pw = S.boost || (b ? 1.45 : S.m > 2300 ? 1.75 : 1.72); S.cda *= b ? 1 : 1.45; S.brake *= b ? 1.35 : 1.75; S.mu *= b ? 1.2 : 1.42; S.h *= .8; S.help = b ? .5 : 1; } // zręcznościowe wzmocnienie danych katalogowych
 const tyre = s => s < 1 ? s * (2 - s) : 1 - .2 * sstep(1, 4.5, s);
 
 export class Car {
   constructor(spec, world) {
-    this.world = world; this.sp = spec; this.dmg = new Damage(spec.hl, spec.hw); this.t = 0; this.x = this.z = this.yaw = 0; this.u = this.v = this.w = 0; this.gear = 1; this.rpm = spec.idle; this.steer = 0; this.shift = 0; this.ax = this.ay = 0; this.on = true;
+    this.world = world; this.sp = spec; this.dmg = new Damage(spec.hl, spec.hw); this.t = 0; this.x = this.z = this.yaw = 0; this.u = this.v = this.w = 0; this.gear = 1; this.rpm = spec.idle; this.steer = 0; this.shift = 0; this.ax = this.ay = 0; this.on = true; this.tryb = 1; this.bezEsp = false; this.moc = 0;
     const a = spec.wb * (1 - spec.cg), b = spec.wb * spec.cg; this.off = 0; // przesunięcie środka masy względem środka modelu
     this.wh = [[a, -1], [a, 1], [-b, -1], [-b, 1]].map(([x, s], i) => ({ x, y: s * spec.tr / 2, front: i < 2, om: 0, rot: 0, slip: 0, fz: spec.m * G / 4, h: 0, mu: 1, k: 0 }));
     this.cgx = 0; this.pitch = this.roll = this.heave = 0; this.vp = this.vr = this.vh = 0; this.revT = 0; this.skid = 0; this.hit = 0; this.esp = false; this.odo = 0; this.acc = 0;
@@ -83,9 +87,9 @@ export class Car {
     let om = 0; for (const i of drv) om += W[i].om; om /= nD; const ratio = (this.gear < 0 ? -3.55 : S.gears[this.gear - 1]) * S.fd, wr = Math.abs(om * ratio) * 9.549; let Te = 0;
     if (this.shift > 0) { this.shift -= h; this.rpm = lerp(this.rpm, Math.max(S.idle, wr), .02); }
     else {
-      const slipR = S.idle + (S.red * .42 - S.idle) * thr, er = Math.max(wr, Math.min(slipR, Math.max(S.idle, wr + 900 * thr))); this.rpm += (er - this.rpm) * .06; Te = thr > .02 ? S.T(Math.max(er, S.idle)) * thr * S.pw * (this.pw ?? 1) : 0; if (wr > S.red) Te = 0; if (thr < .05 && wr > S.idle * 1.15) Te = -S.T(1500) * .16 * (wr / S.red + .3);
+      const slipR = S.idle + (S.red * .42 - S.idle) * thr, er = Math.max(wr, Math.min(slipR, Math.max(S.idle, wr + 900 * thr))); this.rpm += (er - this.rpm) * .06; Te = thr > .02 ? S.T(Math.max(er, S.idle)) * (S.tryby ? thr ** [1.5, 1, .7][this.tryb] * [.8, 1, 1.12][this.tryb] : thr) * S.pw * (this.pw ?? 1) : 0; this.moc = Te > 0 ? Te / (S.T(Math.max(er, S.idle)) * S.pw || 1) : 0; if (wr > S.red) Te = 0; if (thr < .05 && wr > S.idle * 1.15) Te = -S.T(1500) * .16 * (wr / S.red + .3);
       if (thr < .03 && brk < .03 && !hb && wr < S.idle && this.gear !== 0 && this.pw !== 0) Te = S.T(S.idle) * .16; // pełzanie jak w automacie
-      if (this.gear > 0) { const up = lerp(S.red * .46, S.red * .93, thr ** 1.3), dn = lerp(S.idle * 1.45, S.red * .5, thr ** 2); if (wr > up && this.gear < S.gears.length && !(W[drv[0]].k > .2)) { this.gear++; this.shift = .1; } else if (wr < dn && this.gear > 1 && wr * S.gears[this.gear - 2] / S.gears[this.gear - 1] < up * .92) { this.gear--; this.shift = .07; } }
+      if (this.gear > 0) { const tj = S.tryby ? this.tryb : 1, up = lerp(S.red * [.38, .46, .62][tj], S.red * [.84, .93, .97][tj], thr ** 1.3), dn = lerp(S.idle * (tj === 2 ? 2.1 : 1.45), S.red * (tj === 2 ? .58 : .5), thr ** 2); if (wr > up && this.gear < S.gears.length && !(W[drv[0]].k > .2)) { this.gear++; this.shift = S.aut ? .05 : .2; } else if (wr < dn && this.gear > 1 && wr * S.gears[this.gear - 2] / S.gears[this.gear - 1] < up * .92) { this.gear--; this.shift = S.aut ? .04 : .14; } }
     }
     const Tw = Te * ratio * .92 / nD;
     /* obciążenie kół */
@@ -104,7 +108,7 @@ export class Car {
     /* wspomaganie: auto obraca się tak, jak chce kierownica; ręczny wprowadza w poślizg, który łatwo wyprowadzić */
     { const v = Math.abs(this.u), mu = (W[0].mu + W[1].mu) / 2, on = sstep(1.5, 6, v) * S.help; this.dr = damp(this.dr || 0, hb && v > 5 && S.help === 1 ? 1 : 0, hb ? 9 : 2.6, h); const top = mu * G / Math.max(v, 3), ref = lerp(clamp(this.u * Math.tan(this.steer) / S.wb, -top, top), this.inSt * 1.9 * Math.sign(this.u), this.dr * .85); this.w += (ref - this.w) * (1 - Math.exp(-(5.5 + this.dr * 1.5) * on * mu * h)); this.v -= this.v * (1 - Math.exp(-(2.4 - this.dr * 2) * on * mu * h)); if (this.dr > .2 && thr > .2) this.u += Math.sign(this.u) * Math.abs(this.v) * .9 * this.dr * h; }
     /* ESP: delikatny moment korygujący do odchylenia zadanego kierownicą */
-    const v = Math.abs(this.u); this.esp = false; if (v > 7 && !hb && this.dr < .25) { const mu = (W[0].mu + W[1].mu) / 2, ref = clamp(this.u * Math.tan(this.steer) / (S.wb * (1 + v * v / 900)), -mu * G / v, mu * G / v), e = this.w - ref; if (Math.abs(e) > .09) { Mz -= clamp(e, -.6, .6) * S.iz * 3.2 * mu; this.esp = true; } }
+    const v = Math.abs(this.u); this.esp = false; if (v > 7 && !hb && this.dr < .25 && !this.bezEsp) { const mu = (W[0].mu + W[1].mu) / 2, ref = clamp(this.u * Math.tan(this.steer) / (S.wb * (1 + v * v / 900)), -mu * G / v, mu * G / v), e = this.w - ref; if (Math.abs(e) > .09) { Mz -= clamp(e, -.6, .6) * S.iz * 3.2 * mu; this.esp = true; } }
     Fx -= .5 * 1.22 * S.cda * this.u * Math.abs(this.u); const ax = Fx / S.m, ay = Fy / S.m; this.u += (ax + this.v * this.w - (Math.abs(this.slope) > .012 && !(Math.abs(this.u) < .15 && (brk > .02 || hb)) ? this.slope * G : 0)) * h; this.v += (ay - this.u * this.w) * h; this.w += Mz / S.iz * h; this.ax = damp(this.ax, ax, 12, h); this.ay = damp(this.ay, ay, 12, h);
     if (Math.abs(this.u) < .12 && Math.abs(this.v) < .15 && thr < .02 && (brk > .02 || hb)) { this.u *= .8; this.v *= .8; this.w *= .8; }
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw); this.x += (c * this.u + s * this.v) * h; this.z += (-s * this.u + c * this.v) * h; this.yaw -= this.w * h;

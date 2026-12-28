@@ -4,7 +4,7 @@ export const pad = { on: false, t: -1e9, znaki: null };
 /* mocny i słaby silnik 0..1, czas w ms; gdy pad tego nie umie, nic się nie dzieje */
 export function drgaj(mocno, lekko, ms) { if (!pad.on) return; const a = first()?.vibrationActuator; a?.playEffect?.('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: Math.min(1, mocno), weakMagnitude: Math.min(1, lekko) })?.catch?.(() => {}); }
 const seen = e => e.offsetParent !== null && !e.disabled && e.getClientRects().length;
-const okno = () => !$('#shop').hidden ? $('#shop') : !$('#mapa').hidden ? $('#mapa') : !document.body.classList.contains('play') && !$('#menu').hidden ? $('#menu') : null;
+const okno = () => !$('#auto').hidden ? $('#auto') : !$('#shop').hidden ? $('#shop') : !$('#mapa').hidden ? $('#mapa') : !document.body.classList.contains('play') && !$('#menu').hidden ? $('#menu') : null;
 let prev = {}, rep = 0, dir = '';
 const lista = o => [...o.querySelectorAll('button,input,summary')].filter(seen);
 /* najbliższy element w kierunku ruchu: liczy się odległość, a bardziej odchylenie w bok */
@@ -18,7 +18,7 @@ function idz(o, d) {
 export function padMenu(dt, back) {
   const g = first(); if (!g) { pad.on = false; return false; } const b = i => (g.buttons[i]?.value || 0) > .5; if (g.buttons.some(q => q.pressed) || g.axes.some(v => Math.abs(v) > .4)) { pad.on = true; pad.t = performance.now(); } document.body.classList.toggle('zpadem', pad.on);
   const o = okno(), n = { a: b(0), b: b(1), s: b(9) }, e = k => n[k] && !prev[k]; if (!o) { prev = n; dir = ''; return false; }
-  const X = g.axes[0] || 0, Y = g.axes[1] || 0, d = b(12) || Y < -.55 ? 'u' : b(13) || Y > .55 ? 'd' : b(14) || X < -.55 ? 'l' : b(15) || X > .55 ? 'r' : ''; if (d !== dir) { dir = d; rep = .38; if (d) idz(o, d); } else if (d && (rep -= dt) < 0) { rep = .11; idz(o, d); }
-  if (e('a')) { const a = document.activeElement; if (o.contains(a)) a.click(); else idz(o, 'd'); } if (e('b')) back(o.id); if (e('s') && o.id === 'menu') $('#go').click(); prev = n; return true;
+  const jaz = o.id === 'auto', X = g.axes[0] || 0, Y = g.axes[1] || 0, d = b(12) || !jaz && Y < -.55 ? 'u' : b(13) || !jaz && Y > .55 ? 'd' : b(14) || !jaz && X < -.55 ? 'l' : b(15) || !jaz && X > .55 ? 'r' : ''; if (d !== dir) { dir = d; rep = .38; if (d) idz(o, d); } else if (d && (rep -= dt) < 0) { rep = .11; idz(o, d); }
+  if (e('a')) { const a = document.activeElement; if (o.contains(a)) a.click(); else idz(o, 'd'); } if (e('b')) back(o.id); if (e('s') && o.id === 'menu') $('#go').click(); prev = n; return jaz ? 'jazda' : true;
 }
 addEventListener('keydown', () => { pad.on = false; document.body.classList.remove('zpadem'); }); addEventListener('pointerdown', () => { pad.on = false; document.body.classList.remove('zpadem'); });

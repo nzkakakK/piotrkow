@@ -35,7 +35,16 @@ export class Damage {
   lamp(front, right) { return this.a[(front ? 0 : 2) + (right ? 1 : 0)] < .15 ? 1 : 0; }
   get any() { return this.n > 0 || this.zal > 0 || this.b.some(v => v > .004); }
   get body() { return (this.a.reduce((s, v) => s + v / CORNER, 0) + this.b.reduce((s, v) => s + v / SIDE, 0)) / 8; }
-  get cost() { return Math.round((this.body * 900 + (1 - this.eng) * 500 + (this.zal ? 420 : 0) + this.flat.reduce((s, v) => s + v, 0) * 80 + this.bend.reduce((s, v) => s + v, 0) * 90) / 10) * 10; }
+  /* zakres napraw: [klucz, opis, cena, co zeruje]; z tego korzysta panel auta i warsztat */
+  lista() {
+    const { a, b, flat, bend } = this, L = [], add = (k, n, p, f) => { if (p > 0) L.push({ k, n, p: Math.max(10, Math.round(p / 10) * 10), f }); }, z = (t, ...i) => () => { for (const q of i) t[q] = 0; }, max = (t, ...i) => Math.max(...i.map(q => t[q]));
+    if (this.zal) add('zal', 'Osuszenie silnika i elektryki', 420, () => { this.zal = 0; }); if (this.eng < .985) add('silnik', this.eng < .4 ? 'Remont silnika' : 'Naprawa silnika i chłodnicy', (1 - this.eng) * 500, () => { this.eng = 1; });
+    const op = flat.filter(Boolean).length; if (op) add('opony', op > 1 ? `Nowe opony, sztuk ${op}` : 'Nowa opona', op * 80, z(flat, 0, 1, 2, 3)); const zw = bend.reduce((s, v) => s + v, 0); if (zw > .02) add('zaw', 'Zawieszenie i zbieżność', zw * 90, z(bend, 0, 1, 2, 3));
+    const cz = (k, n, t, i, j, m) => { const v = max(t, i, j); if (v > .004) add(k, n(v / m), (t[i] + t[j]) / m * 112, z(t, i, j)); }; cz('przod', v => v > .25 ? 'Przód: zderzak, maska, reflektory' : 'Przód: prostowanie i lakier', a, 0, 1, CORNER); cz('tyl', v => v > .25 ? 'Tył: zderzak, klapa, lampy' : 'Tył: prostowanie i lakier', a, 2, 3, CORNER); cz('lewy', v => v > .25 ? 'Lewy bok: drzwi i błotniki' : 'Lewy bok: polerowanie rys', b, 0, 1, SIDE); cz('prawy', v => v > .25 ? 'Prawy bok: drzwi i błotniki' : 'Prawy bok: polerowanie rys', b, 2, 3, SIDE); return L;
+  }
+  napraw(k) { for (const q of this.lista()) if (!k || q.k === k) q.f(); if (!this.lista().length) this.reset(); }
+  get cost() { return this.lista().reduce((s, q) => s + q.p, 0); }
+  get stan() { return { silnik: this.zal ? 0 : this.eng, zawieszenie: 1 - Math.max(...this.bend), opony: 1 - this.flat.reduce((s, v) => s + (v ? 1 : 0), 0) / 4, nadwozie: 1 - Math.min(1, this.body * 1.6) }; }
   /* wpływ na jazdę */
   get on() { return DMG.mode === 2; }
   get power() { return this.zal ? 0 : !this.on ? 1 : this.eng <= 0 ? 0 : .4 + .6 * Math.min(1, this.eng * 1.25); }
