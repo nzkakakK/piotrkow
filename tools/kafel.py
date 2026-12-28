@@ -310,6 +310,8 @@ for l in Tlamp(CELL.buffer(45)):
     if not DOM.contains(q_) or hard25.contains(q_) or free.contains(q_) or any(abs(a[0] - l[0]) < 14 and math.hypot(a[0] - l[0], a[1] - l[1]) < 14 for a in lall): continue
     if DOWN.buffer(1).contains(q_) or UPC.contains(q_): continue
     if LISC_ and LISC_.distance(q_) < 9: l = [*l[:3], 4] # niskie latarnie parkowe
+    if 1512 < l[0] < 1935 and 880 < l[1] < 1010: l = [*l[:3], 7] # czarne pastorały z koszami kwiatów: Słowackiego od przejazdu i okolice
+    elif 2050 < l[0] < 2730 and 870 < l[1] < 1165: l = [*l[:3], 4.5] # wieloramienne latarnie Starego Miasta i okolic zamku
     lall.append(l)
     if inC(l[0], l[1]): lamps.append(list(l))
 S2 = S // 2; sx = PX * 2; lm = np.zeros((S2, S2), np.float32); yy, xx = np.mgrid[0:S2, 0:S2].astype(np.float32)
@@ -465,6 +467,7 @@ def rects(p, depth=0): # podział obrysu na prostokąty
         if k is None: return None
         o += k
     return o
+ELEW = [(float(q[0]), float(q[1]), int(q[2]), q[3]) for q in (l.split() for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'elewacje.txt'), encoding='utf8') if l[0] != '#')]; elew = lambda c: next((q for q in ELEW if abs(q[0] - c.x) < 1.5 and abs(q[1] - c.y) < 1.5), None)
 colliders = []; labels = []; balc = []; doors = []; fronts = []; cnt = {}
 roadlines = STRtree([e['g'] for e in edges] or [LineString([(CX, CZ), (CX + 1, CZ)])]); 
 btree2 = STRtree([p for p, _ in bl])
@@ -484,7 +487,9 @@ for bi, (p, r) in enumerate(bl):
             n_ = max(4, int(ring.length // 6))
             for k in range(n_): c_ = ring.interpolate((k + .5) / n_, normalized=True); boxm(o, c_.x, c_.y, 0, y, .16, .16, 0, 'plain', 23)
         continue
-    ko = code(r['g'].centroid) if abs(r['g'].area - p.area) < 5 else None; srod = SRODEK(p.centroid); p = p.simplify(.12); st, h, fl, dk, sp = opis(p, ko) if ko else (*classify(p, r), None, None);  cnt[st] = cnt.get(st, 0) + 1; ce = p.centroid; o = out(ce.x, ce.y); seed = random.randrange(256)
+    ko = code(r['g'].centroid) if abs(r['g'].area - p.area) < 5 else None; srod = SRODEK(p.centroid); p = p.simplify(.12); st, h, fl, dk, sp = opis(p, ko) if ko else (*classify(p, r), None, None); ce = p.centroid; el_ = elew(ce)
+    if el_ and el_[3] != '-': h, fl = (float(el_[3][1:]), fl) if el_[3][0] == 'h' else (h / max(fl, 1) * int(el_[3]) if fl else h, int(el_[3]))
+    cnt[st] = cnt.get(st, 0) + 1; o = out(ce.x, ce.y); seed = random.randrange(256)
     if bi in fr and LIS(ce) and p.area > 80:
         m, n, L, s_ = fr[bi]; dd_, par_, nr_ = frd[bi]
         if ce.x <= (-ce.y * .27 + 3): _, k_, t_ = OSI.dom_zach(OS, m, n, L, p.area / L, dd_, par_ < 0, abs(nr_)); OS.kol += k_; MOD.append(p); continue
@@ -500,6 +505,9 @@ for bi, (p, r) in enumerate(bl):
     nb = int((ce.x + 4000) // 60 + (ce.y + 4000) // 60 * 7)
     wc = {'block': nb % 6, 'house': 6 + seed % 7, 'modern': 13 + nb % 3, 'office': 16 + seed % 3, 'retail': 19 + seed % 2, 'garage': 21, 'shed': 21 + seed % 2, 'church': 17, 'mall': 16, 'glass': 19, 'kam': (0, 3, 6, 5, 7, 9, 10, 12, 1, 16, 18)[int(ce.x // 9 + ce.y // 9 * 3) % 11]}[st]
     if ko and ko[0] in 'it' and dk in (3, 4, 5, 7, 8): wc = {3: 18, 4: 19, 5: 13, 7: 20, 8: 17}[dk] # hale z blachy
+    if el_: wc = el_[2]
+    if el_ and st in ('kam', 'house'): # wariant elewacji (vr w shaderze) zgodny ze zdjęciem: cegła tylko tam, gdzie jest naprawdę
+        while ((seed * 5 + 3) % 16 < 3) != (el_[2] == 25 and st == 'kam') or st == 'house' and (seed * 5 + 3) % 16 > 12: seed = (seed + 1) % 256
     if ko == 'cw': # kościół NSJ: dach z białych załamanych płyt
         g = p.minimum_rotated_rectangle; q = np.array(g.exterior.coords); a_, b_ = (q[0], q[1]) if math.dist(q[0], q[1]) > math.dist(q[1], q[2]) else (q[1], q[2]); v_ = (b_ - a_); L_ = np.linalg.norm(v_); an = math.atan2(v_[1], v_[0]); n_ = 9
         walls(o, p.exterior, 0, 7.5, 'church', 13, seed, 1); flat(o, p, 7.5, 'roofFlat', 5, seed)
@@ -657,6 +665,12 @@ for e in resid:
         p = e['g'].interpolate(s); a = dirat(e['g'], s); sd = random.choice((1, -1)); x, z = p.x - math.sin(a) * sd * (e['w'] / 2 + .35), p.y + math.cos(a) * sd * (e['w'] / 2 + .35)
         if not inC(x, z) or DOWN.contains(Point(x, z)) or UPC.contains(Point(x, z)) or jn.contains(Point(x, z)) or zp.contains(Point(x, z)) or svc3.contains(Point(x, z)) or abs(x) < 25 and abs(z) < 40 and random.random() < .5: continue
         street.append([R2(x), R2(z), round(a + (math.pi if sd < 0 else 0), 3)])
+
+for e in drive: # zatoka postojowa po południowej stronie Słowackiego
+    if e['n'] != 'Juliusza Słowackiego' or e['ow'] or not 1590 < e['g'].centroid.x < 1810: continue
+    for s in np.arange(3.2, e['g'].length - 2.5, 6.1):
+        p = e['g'].interpolate(s); a = dirat(e['g'], s); k_ = 1 if math.cos(a) > 0 else -1; x, z = p.x - math.sin(a) * k_ * (e['w'] / 2 + 1.15), p.y + math.cos(a) * k_ * (e['w'] / 2 + 1.15)
+        if random.random() < .8 and 1606 < x < 1785 and inC(x, z) and not zp.contains(Point(x, z)) and not jn.contains(Point(x, z)): street.append([R2(x), R2(z), round(a if k_ > 0 else a + math.pi, 3)])
 
 
 # ---------------------------------------------------------------- ogrodzenia

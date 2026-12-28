@@ -195,6 +195,10 @@ def mlyn(s): # po młynie przy Słowackiego: plac z gruzem, od torów zostawiony
     rn = random.Random(36); s.plyta(MLYN, .1, '#a8967c'); a, b = (1498.8, 912), (1495.6, 955); L = math.dist(a, b); an = math.atan2(b[1] - a[1], b[0] - a[0]); s.pud((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0, 2, L, .5, an, '#9a5a44', wierzch='#b98f7a', kol=True)
     for i in range(9): t = (i + .5) / 9; s.pud(a[0] + (b[0] - a[0]) * t - .26, a[1] + (b[1] - a[1]) * t, 1, 2.02, 1.2, .1, an, '#6e3f30')
     gruz(s, MLYN.buffer(-2), 110, rn); s.kopula(1487, 951, 4, 0, 2.3, '#9c7d68', 8, 3); s.kopula(1490, 943, 3, 0, 1.6, '#a89b8c', 8, 3); koparka(s, 1489, 932, 1.2); ogr(s, [(1476.5, 961.5), (1480.3, 905.3), (1501.6, 907.1), (1500.6, 920)], 2, '#9aa3a7'); tablica(s, 1490, 905.2, .1)
+def budka(s): # posterunek dróżnika przy przejeździe na Słowackiego: żółte ściany, niebieski płaski dach z okapem
+    an = .08; s.pud(1533, 911, 0, .25, 5.4, 3.7, an, '#9a968e'); s.pud(1533, 911, .25, 2.75, 5, 3.3, an, '#d9b45f', kol=True); s.pud(1533, 911, 2.75, 3.2, 6, 4.3, an, '#3f7f9f')
+    for x, w in ((-1.5, 1.2), (.1, 1.2)): s.pud(1533 + x, 909.33 + x * .08, 1.15, 2.3, w, .08, an, '#2c3a42')
+    s.pud(1534.7, 909.46, .25, 2.3, .95, .08, an, '#7a4a2c'); s.pud(1530.5, 910.8, 1.15, 2.3, .08, 1.6, an, '#2c3a42')
 def kam54(s): # Słowackiego 54: ogrodzony plac budowy, wykop pod nowy budynek
     rn = random.Random(54); s.plyta(KAM54, .1, '#b39a74'); gruz(s, KAM54.buffer(-2), 30, rn); q = KAM54.exterior.coords; ogr(s, list(q)[:-1] + [q[0]], 2, '#4f86a8', True); s.kopula(1208, 898, 3.4, 0, 1.9, '#a5824f', 8, 3); koparka(s, 1216, 895, 2.6); tablica(s, 1214, 884, .13)
     for i in range(4): s.pud(1220, 899 + i * .02, .1 + i * .35, .4 + i * .35, 2.2, 1.2, .1, '#b0664a')
@@ -218,4 +222,4 @@ def ladowarka(x, z, dx, dz): # ładowarka pantografowa na pętli: biała szafa, 
         for i in range(3): s.pud(*W(1.6 + i * .001, -1.2 + i * .9), 0, .9, .12, .12, an, '#e8b62c')
     return x, z, f
 WOLNE = [ladowarka(-267.5, 717, -.51, .86), ladowarka(117.5, 1736.5, -.42, -.91), ladowarka(141, 1717, .07, 1), (4440, 925, bugaj), (5168, 835, przystan), (-935, 1525, wodny), (-1004, 1469, linowy), (1945, 1012, amfiteatr), (1982, 972, placjp), (2330, 1006, ratusz), (2150, 943, nieznany), (2128, 977, kolumna_m), (2122, 1002, katyn), postac(2386, 1163, 2.4, 2.2, '#5b5a52'),
-    glaz(2089, 1042), (2086.7, 2003, fontanna), (2131, 2123, slizgawka), (1969, 2570, trybuny), (1490, 925, mlyn), (1214, 894, kam54), maszt_k(-534, -1352), maszt_k(1509, 1520, 34), maszt_k(3969, -2602)]
+    glaz(2089, 1042), (2086.7, 2003, fontanna), (2131, 2123, slizgawka), (1969, 2570, trybuny), (1490, 925, mlyn), (1533, 911, budka), (1214, 894, kam54), maszt_k(-534, -1352), maszt_k(1509, 1520, 34), maszt_k(3969, -2602)]

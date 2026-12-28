@@ -98,6 +98,22 @@ for r in seg:
         m = (a + b) / 2; cl = r['class']; n = nm(r)
         e = dict(a=node(ca, Point(s.coords[0])), b=node(cb, Point(s.coords[-1])), cl=cl, sub=r['subclass'], w=width(r, ow), ow=ow, n=n, g=s, rb=bool(n and n.startswith('Rondo')), deny=deny, sid=r['id'], lim=next((int(q['max_speed']['value']) for q in r['speed_limits'] or [] if q['max_speed'] and not q['when'] and (q['between'] or [0, 1])[0] <= m <= (q['between'] or [0, 1])[1]), 0), surf=surf, tun=any(t[0] <= m <= t[1] for t in tun))
         (foots if cl in FOOT else edges).append(e)
+# łącznice do prawoskrętu bez oznaczonego kierunku: jednokierunkowe tam, gdzie oba końce leżą na jezdniach jednokierunkowych; kierunek zgodny z ruchem na nich
+for sid in {e['sid'] for e in edges if e['sub'] == 'link' and not e['ow']}:
+    C_ = [e for e in edges if e['sid'] == sid]; g_ = next(r['g'] for r in seg if r['id'] == sid); K_ = g_.coords
+    def kat(n_, d_, wjazd): # najlepsza zgodność kierunku z jezdnią, z której (na którą) się zjeżdża
+        w_ = [-2]
+        for e in edges:
+            if not e['ow'] or e['sid'] == sid or (e['b'] if wjazd else e['a']) != n_: continue
+            q_ = e['g'].coords; u_ = np.subtract(q_[-1], q_[-2]) if wjazd else np.subtract(q_[1], q_[0]); w_.append(float(u_ @ d_ / np.linalg.norm(u_) / np.linalg.norm(d_)))
+        return max(w_)
+    na, nb_ = min(((e[k], math.dist(nodes[e[k]], K_[0])) for e in C_ for k in 'ab'), key=lambda q: q[1])[0], min(((e[k], math.dist(nodes[e[k]], K_[-1])) for e in C_ for k in 'ab'), key=lambda q: q[1])[0]
+    d0, d1 = np.subtract(K_[1], K_[0]), np.subtract(K_[-1], K_[-2]); wp, ws = kat(na, d0, True) + kat(nb_, d1, False), kat(nb_, -d1, True) + kat(na, -d0, False)
+    print('łącznica', C_[0]['cl'], [round(v) for v in K_[0]], 'zgodnie %.2f wstecz %.2f' % (wp, ws))
+    if max(wp, ws) < .8 or abs(wp - ws) < .3: continue
+    for e in C_:
+        e['ow'] = True; e['w'] = min(e['w'], 5)
+        if ws > wp: e['a'], e['b'], e['g'] = e['b'], e['a'], LineString(list(e['g'].coords)[::-1])
 drive = [e for e in edges if e['cl'] in MAIN]; serv = [e for e in edges if e['cl'] == 'service']; track = [e for e in edges if e['cl'] == 'track']
 # małe zamknięte pętle jednokierunkowe bez nazwy też są rondami
 for p in polygonize([e['g'] for e in drive if e['ow']]):
@@ -295,6 +311,16 @@ for k, e in enumerate(main):
     if e['cl'] not in ('secondary', 'tertiary', 'primary', 'motorway', 'trunk') or (e['sub'] == 'link' and e['cl'] != 'motorway') or e['rb']: continue
     t0 = 9 if len(deg[e['a']]) > 2 and e['cl'] != 'motorway' else 0; t1 = 9 if len(deg[e['b']]) > 2 and e['cl'] != 'motorway' else 0; s = t0; mw = e['cl'] == 'motorway' and e['sub'] != 'link'
     zz = zby.get(k, []); zs = [z[5] for z in zz]
+    if not e['ow'] and e['w'] > 6.2: # podwójna ciągła: cała Słowackiego w śródmieściu, gdzie indziej dojazdy do skrzyżowań i okolice przejść
+        cal = e['n'] == 'Juliusza Słowackiego' and 1300 < g.centroid.x < 1930; sk = [d for d, n_ in ((0, e['a']), (L, e['b'])) if len(deg[n_]) > 2]; n_ = max(1, round((L - t0 - t1) / 3)); kr_ = (L - t0 - t1) / n_; prz = []
+        for i in range(n_ if L > t0 + t1 + 2 else 0):
+            m_ = t0 + (i + .5) * kr_; blisko = min([abs(m_ - q) for q in zs] or [99])
+            if blisko < 3.9 or not (cal or blisko < 22 or any(abs(m_ - q) < 38 for q in sk)): continue
+            p = g.interpolate(m_); a = dirat(g, m_); prz.append(m_)
+            for o in (-.13, .13): marks.append([R2(p.x - math.sin(a) * o), R2(p.y + math.cos(a) * o), round(a, 3), R2(kr_ + .06), .12])
+        while s < L - t1 - 1:
+            if not any(abs(s + 1 - q) < 5 for q in zs) and not any(abs(s + 1 - q) < 3.2 for q in prz): p = g.interpolate(s + 1); marks.append([R2(p.x), R2(p.y), round(dirat(g, s + 1), 3), 2.6, .13])
+            s += 6
     while s < L - t1 - 1 and not (e['cl'] == 'motorway' and not mw):
         if not any(abs(s + 1 - q) < 5 for q in zs) and not (e['ow'] and e['cl'] == 'tertiary'):
             p = g.interpolate(s + 1); a = dirat(g, s + 1)
@@ -476,7 +502,7 @@ place_ = [[nm(r), R2(r['g'].centroid.x), R2(r['g'].centroid.y)] for r in bld if 
 XY = lambda g, t=.08: [[R2(v) for v in c] for c in g.simplify(t).coords]
 GW = dict(bounds=[B0, Z0, B1, Z1], cell=CS, i0=I0, j0=J0, ni=I1 - I0 + 1, nj=J1 - J0 + 1, brak=[[i, j] for i in range(I0, I1 + 1) for j in range(J0, J1 + 1) if not JEST(i, j)], names=nms, nodes=[[R2(v) for v in nodes[n]] for n in used],
     edges=[[mp[e['a']], mp[e['b']], XY(e['g']), R2(e['w']), int(e['ow']), ci_(e['cl']), int(e['rb']), nms.index(e['n'] or ''), 70 if e['cl'] == 'motorway' and e['sub'] == 'link' else 25 if e['rb'] or e['sub'] == 'link' else min(130, e['lim'] or sp.get(e['cl'], 50))] for e in drive],
-    proba=XY(PRB, .02) if PRB.length > 10 else [], peds=[len(pn), pe], zebra=zebra, signals=signals, prio=prio, zakaz=zakaz, places=place_, tracks=[XY(t, .05) for t in trk], cross=cross, buses=buses, przyst=przyst,
+    proba=XY(PRB, .02) if PRB.length > 10 else [], peds=[len(pn), pe], zebra=zebra, znaki=[[float(q) for q in l.split()[:2]] + [int(q) for q in l.split()[2:]] for l in open(os.path.join(HERE, 'znaki.txt'), encoding='utf8') if l[0] != '#'], signals=signals, prio=prio, zakaz=zakaz, places=place_, tracks=[XY(t, .05) for t in trk], cross=cross, buses=buses, przyst=przyst,
     cor=[dict(p=[[R2(x), R2(z)] for x, z in c['g'].simplify(.05).coords], f0=R2(c['f0']), f1=R2(c['f1']), H=R2(c['H']), h=R2(c['h']), w=R2(c['w']), mw=int(c['mw'])) for c in cor])
 if len(sys.argv) < 3 or sys.argv[2] == 'g':
     raw = json.dumps(GW, ensure_ascii=False, separators=(',', ':')).encode(); z = gzip.compress(raw, 9); open(OUT + 'miasto.json.gz', 'wb').write(z); print('miasto.json', len(raw) // 1024, 'KB', len(z) // 1024, 'KB gz', {k: len(json.dumps(v)) // 1024 for k, v in GW.items()})

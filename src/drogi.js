@@ -1,6 +1,6 @@
 // Organizacja ruchu: skrzyżowania, fazy świateł, pierwszeństwo, linie zatrzymania, znaki pionowe i poziome. Liczone raz przy starcie.
 // Ulice są pocięte na krótkie odcinki (przy każdym dojściu chodnika), dlatego wlot to łańcuch odcinków cofający się przez węzły stopnia 2
-import { wrap } from './core.js';
+import { wrap } from './core.js'; import { ulozZnaki } from './znaki.js';
 const YEL = 3, CLR = 2, RY = 1.4; // żółte, wszystkie czerwone, czerwone z żółtym [s]
 export function createRules(GW, edges, adj, at) {
   const N = GW.nodes, D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), jn = new Int32Array(N.length).fill(-1), J = [], isRb = N.map((_, n) => adj[n].some(e => e.rb)), zebs = new Map(), big = n => adj[n].length > 2;
@@ -60,5 +60,6 @@ export function createRules(GW, edges, adj, at) {
   /* możliwe kierunki z wlotu: [w lewo, prosto, w prawo] */
   const ways = a => { const r = [0, 0, 0]; for (const n of a.j.nodes) if (big(n)) for (const e of adj[n]) { if (inner(e) || e === a.e || e.cl < 2 || e.ow && e.a !== n || ban.has(a.e.i * 1e5 + e.i)) continue; const q = at(e, Math.min(4, e.L / 2), e.a === n ? 0 : 1), t = wrap(Math.atan2(q.dz, q.dx) - Math.atan2(a.dz, a.dx)); if (Math.abs(t) < 2.6) r[t < -.6 ? 0 : t > .6 ? 2 : 1] = 1; } return r; };
   const ban = new Set(GW.zakaz.map(([a, b]) => a * 1e5 + b));
-  return { J, jn, isRb, inner, half, aps, heads, zeb, walk, ways, update, lit, big, chain, ban, get night() { return night; } };
+  const zn = ulozZnaki(GW, edges, at, { inner, half, chain });
+  return { zn, J, jn, isRb, inner, half, aps, heads, zeb, walk, ways, update, lit, big, chain, ban, get night() { return night; } };
 }
