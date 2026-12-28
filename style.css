@@ -90,3 +90,4 @@ details{border-bottom:1px solid var(--line);color:var(--dim);font-size:15px;padd
 #fps{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:40;white-space:pre;font:600 13px/1.45 ui-monospace,Consolas,monospace;color:#fff;background:rgba(10,12,18,.72);padding:7px 10px;border-radius:6px;pointer-events:none}
 
 @media (max-width:520px){.cards{grid-template-columns:1fr 1fr}#menu>.tablica{font-size:25px;margin:0 16px 10px}#zakl,#panel,#foot{padding-left:16px;padding-right:16px}#zakl button{padding:10px 10px 9px}#zakl button:first-child{margin-left:-10px}}
+@media (max-width:700px),(max-height:520px){#radar{width:150px;height:104px;left:calc(12px + var(--sl));bottom:calc(12px + var(--sb))}.car #dash{width:min(230px,44vw)}.car #tell{display:none}.car #place{bottom:calc(30px + min(150px,29vw) + var(--sb))}#zone{font-size:14px}#street{font-size:15px;padding:2px 9px 3px}}

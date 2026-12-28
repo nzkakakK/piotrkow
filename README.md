@@ -53,3 +53,9 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 Gra jest robiona pod komputer z kartą 4 GB, klawiaturę z myszą i pada. Na jakości wysokiej i ultra: realistyczne materiały, mocne światło świtu i zachodu, warstwowa mgła i kolorowa noc. Niska i średnia zostają dla słabszych komputerów. `tools/vehicles.mjs` buduje 21 typów pojazdów, `tools/people.cjs` składa 32 postacie ze wspólnym zapisem ruchu, a `tools/ludzie.py` ich atlas ubrań. Szyldy, markizy, włazy i małą architekturę układa w trakcie gry `src/detale.js`, psy i gołębie `src/zwierzeta.js`, kabiny aut `src/kabina.js`.
 
 Obrysy budynków i układ ulic pochodzą z mapy. Elewacje, ogrodzenia i zieleń są odtworzone w przybliżeniu. Rozkład pociągów jest umowny, a układ klatki schodowej wieży odtworzony z opisów, bez planów. Trasy MZK opracowano na podstawie rozkładu z rozklad.mzk.piotrkow.pl.
+
+## Płynność
+
+- `src/plynnosc.js` mierzy osobno czas karty graficznej i procesora. Gdy nie nadąża karta, spada rozdzielczość obrazu (do 60%) i sama wraca, gdy jest zapas. Gdy nie nadąża procesor, rzednie ruch na ulicach. Parametr `?fix` wyłącza regulację. F3 pokazuje oba czasy.
+- Kafle miasta (`pump` w `src/world.js`), drzewa i modele przechodniów powstają porcjami po kilka milisekund na klatkę. Nowy obiekt wchodzi do sceny dopiero z gotową teksturą i shaderem.
+- `rozgrzej()` w `src/main.js` przygotowuje shadery i tekstury najbliższej okolicy za ekranem wczytywania.

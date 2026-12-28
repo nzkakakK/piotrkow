@@ -101,9 +101,17 @@ export function patch(m, o = {}) {
 export const std = (o, p = {}) => { const { roughness: r = .8, metalness: k = 0, ...q } = o; return patch(new T.MeshLambertMaterial(q), { gloss: r < .5 ? +((.5 - r) * 1.4 + k * .25).toFixed(2) : 0, ...p }); };
 /* scalanie prostych brył z kolorem w wierzchołkach */
 export function build(list) { // [geometria, macierz|null, kolor]
-  const P = [], N = [], C = [], I = []; let b = 0; const c = new T.Color();
-  for (let [g, m, col, e = 0] of list) { g = g.clone(); if (m) g.applyMatrix4(m); const p = g.attributes.position, n = g.attributes.normal; c.set(col); for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(c.r, c.g, c.b, e); } if (g.index) for (const i of g.index.array) I.push(i + b); else for (let i = 0; i < p.count; i++) I.push(i + b); b += p.count; }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('aCol', new T.Float32BufferAttribute(C, 4)); g.setIndex(I); return g;
+  /* od razu do tablic o znanej długości: miasto składa tak tysiące drobnych brył w trakcie jazdy */
+  let np = 0, ni = 0, b = 0, w = 0; for (const [g] of list) { np += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+  const P = new Float32Array(np * 3), N = new Float32Array(np * 3), C = new Float32Array(np * 4), I = np > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), c = new T.Color(), nm = new T.Matrix3(); let kol = null;
+  for (const [g, m, col, e = 0] of list) {
+    const p = g.attributes.position.array, n = g.attributes.normal.array, k = g.attributes.position.count, M = m?.elements, Z = m ? nm.getNormalMatrix(m).elements : null; if (col !== kol) { c.set(col); kol = typeof col === 'object' ? null : col; }
+    for (let i = 0; i < k; i++) { const a = i * 3, o = (b + i) * 3, q = (b + i) * 4, x = p[a], y = p[a + 1], z = p[a + 2], u = n[a], v = n[a + 1], t = n[a + 2];
+      if (M) { P[o] = M[0] * x + M[4] * y + M[8] * z + M[12]; P[o + 1] = M[1] * x + M[5] * y + M[9] * z + M[13]; P[o + 2] = M[2] * x + M[6] * y + M[10] * z + M[14]; const X = Z[0] * u + Z[3] * v + Z[6] * t, Y = Z[1] * u + Z[4] * v + Z[7] * t, W = Z[2] * u + Z[5] * v + Z[8] * t, l = Math.sqrt(X * X + Y * Y + W * W) || 1; N[o] = X / l; N[o + 1] = Y / l; N[o + 2] = W / l; }
+      else { P[o] = x; P[o + 1] = y; P[o + 2] = z; N[o] = u; N[o + 1] = v; N[o + 2] = t; }
+      C[q] = c.r; C[q + 1] = c.g; C[q + 2] = c.b; C[q + 3] = e; }
+    if (g.index) { const x = g.index.array; for (let i = 0; i < x.length; i++) I[w++] = x[i] + b; } else for (let i = 0; i < k; i++) I[w++] = i + b; b += k; }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('aCol', new T.BufferAttribute(C, 4)); g.setIndex(new T.BufferAttribute(I, 1)); return g;
 }
 export const mat4 = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
 /* wnętrze za nieprzezroczystą szybą: pomieszczenia 3,2 × 3,1 m liczone z kierunku patrzenia; zwraca barwę dzienną, noc: barwa pokoju przy zapalonym świetle, on: czy się świeci */
