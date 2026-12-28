@@ -26,7 +26,8 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - `src/woda.js`: tafla, dno, rośliny, ryby i znaleziska, `tools/dno.py`: głębokość zbiorników (oszacowana z odległości od brzegu, nie z pomiarów), `src/gracz.js`: skok, pływanie, nurkowanie, łódki, `src/ruchy.js`: ruchy postaci liczone w kodzie
 - `src/teren.js`, `tools/relief.py`: ukształtowanie terenu
 - `src/niszcz.js`: łamanie otoczenia; tabela `BR` w `src/szkody.js` określa wytrzymałość, masę i odpryski każdego rodzaju obiektu
-- `src/obraz.js`: potok obrazu na PC (jakość wysoka i ultra): cieniowanie zakamarków, blask, smugi słońca, odbicia na mokrej jezdni, kontur i barwy; na telefonie tylko w profilu „iPhone XS maks” (po awarii Safari gra sama wraca do średniej)
+- `src/obraz.js`: potok obrazu na PC (jakość wysoka i ultra): cieniowanie zakamarków, blask, smugi słońca, odbicia na mokrej jezdni i barwy jak z aparatu; na telefonie tylko w profilu „iPhone XS maks” (po awarii Safari gra sama wraca do średniej)
+- `src/faktura.js`: drobna faktura asfaltu, tynku i betonu (wysokość i pochylenie) na PC
 - `src/drobiazgi.js`: opadłe liście, pyłki, świetliki; `src/pad.js`: wibracje i menu na padzie
 - `src/komenda.js`: komenda z wnętrzem; `src/szlabany.js`, `tools/szlabany.py`: szlabany z mapy i wspólne łamane ramię rogatek
 - `tools/osiedle.py`: szeregówki na ul. Liściastej

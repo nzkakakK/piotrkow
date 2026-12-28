@@ -1,4 +1,4 @@
-// Obraz na mocniejszy sprzęt: cieniowanie zakamarków, blask, smugi słońca, miękki kontur jak w ilustracji i barwy filmowe.
+// Obraz na mocniejszy sprzęt: cieniowanie zakamarków, blask, smugi słońca i barwy jak z aparatu.
 // Świat rysuje się do bufora HDR (kolory już w sRGB, bez obcinania), a tu powstaje z niego gotowa klatka.
 import { T, U, NOISE } from './core.js';
 /* ta sama krzywa sRGB niezależnie od celu rysowania: przezroczystości wyglądają identycznie z potokiem i bez niego */
@@ -30,20 +30,18 @@ export function createObraz(R, Q) {
   const mOd = M(`${DEP} ${LIN} ${NOISE} uniform sampler2D t; uniform vec2 tan,px; uniform mat4 mw,pr; uniform vec3 vup; uniform float uWet; vec3 P(vec2 u){ float z=dep(u); return vec3((u*2.-1.)*tan*z,-z); }
     void main(){ gl_FragColor=vec4(0.); vec3 p=P(v); float z=-p.z; if(z>120.) return; vec3 a=P(v+vec2(px.x,0.))-p, b=p-P(v-vec2(px.x,0.)), c=P(v+vec2(0.,px.y))-p, d=p-P(v-vec2(0.,px.y)); vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d)); float up=dot(n,vup); if(up<.93) return;
       vec3 w=(mw*vec4(p,1.)).xyz; float pud=smoothstep(.5,.74,fbm(w.xz*.16+4.)+uWet*.1); float rn=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
-      vec2 rip=(vec2(vn(w.xz*3.1),vn(w.zx*3.3+7.))-.5)*mix(.10,.018,pud); vec3 N=normalize(vup+(viewMatrixN(rip))), V=normalize(p), r=reflect(V,N); float s=.25+rn*.35; vec2 q=v; float hit=0.; for(int i=0;i<${Q.post > 1 ? 34 : 22};i++){ vec3 h=p+r*s; vec4 k=pr*vec4(h,1.); if(k.w<.1) break; q=k.xy/k.w*.5+.5; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.) break; float dz=-h.z-dep(q); if(dz>.02&&dz<.6+s*.35){ hit=1.; break; } s*=${Q.post > 1 ? '1.2' : '1.32'}; }
-      if(hit<.5&&s>20.&&r.y>0.){ hit=.7; } vec2 e=smoothstep(vec2(0.),vec2(.12),q)*smoothstep(vec2(0.),vec2(.08),1.-q); float fr=.12+.88*pow(1.-max(dot(-V,vup),0.),3.5); gl_FragColor=vec4(min(lin(texture2D(t,clamp(q,.001,.999)).rgb),vec3(9.)),hit*e.x*e.y*fr*uWet*mix(.5,.95,pud)*(1.-smoothstep(70.,120.,z))); }`.replace('viewMatrixN(rip)', '(vec4(rip.x,0.,rip.y,0.)*mw).xyz'), { t: { value: A.texture }, px, mw, pr, vup, uWet: U.uWet, uNz: U.uNz });
-  const mOut = M(`${LIN} ${DEP} uniform sampler2D t,tA,tB,tR,tO; uniform float uWet; uniform vec2 px; uniform vec3 uHaze,uHor; uniform float uNight,uUnd,uTime,tusz;
+      vec2 rip=(vec2(vn(w.xz*3.1),vn(w.zx*3.3+7.))-.5)*mix(.16,.014,pud); vec3 N=normalize(vup+(viewMatrixN(rip))), V=normalize(p), r=reflect(V,N); float s=.25+rn*.35; vec2 q=v; float hit=0.; for(int i=0;i<${Q.post > 1 ? 34 : 22};i++){ vec3 h=p+r*s; vec4 k=pr*vec4(h,1.); if(k.w<.1) break; q=k.xy/k.w*.5+.5; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.) break; float dz=-h.z-dep(q); if(dz>.02&&dz<.6+s*.35){ hit=1.; break; } s*=${Q.post > 1 ? '1.2' : '1.32'}; }
+      if(hit<.5&&s>20.&&r.y>0.){ hit=.7; } vec2 e=smoothstep(vec2(0.),vec2(.12),q)*smoothstep(vec2(0.),vec2(.08),1.-q); float fr=.12+.88*pow(1.-max(dot(-V,vup),0.),3.5); gl_FragColor=vec4(min(lin(texture2D(t,clamp(q,.001,.999)).rgb),vec3(9.)),hit*e.x*e.y*fr*uWet*mix(.28,.92,pud)*(1.-smoothstep(70.,120.,z))); }`.replace('viewMatrixN(rip)', '(vec4(rip.x,0.,rip.y,0.)*mw).xyz'), { t: { value: A.texture }, px, mw, pr, vup, uWet: U.uWet, uNz: U.uNz });
+  const mOut = M(`${LIN} ${DEP} uniform sampler2D t,tA,tB,tR,tO; uniform float uWet; uniform vec2 px; uniform vec3 uHaze,uHor; uniform float uNight,uUnd,uTime;
     void main(){ vec3 c=lin(texture2D(t,v).rgb); float z=dep(v), a=texture2D(tA,v).r;
-      c*=mix(mix(vec3(.30,.27,.42),vec3(1.),a),vec3(1.),smoothstep(60.,150.,z)*.7);
+      c*=mix(mix(vec3(.24,.25,.28),vec3(1.),a),vec3(1.),smoothstep(60.,150.,z)*.7);
       if(uWet>.05){ vec2 h=px*2.; vec4 o=(texture2D(tO,v)*2.+texture2D(tO,v+vec2(0.,h.y))+texture2D(tO,v-vec2(0.,h.y))+texture2D(tO,v+vec2(0.,h.y*2.6))+texture2D(tO,v-vec2(0.,h.y*2.6)))/6.; c=mix(c,o.rgb,o.a); }
-      /* kontur: skok odwrotności głębi, na płaszczyznach zawsze zero */
-      float iz=1./z, e=abs(1./dep(v+vec2(px.x,0.))+1./dep(v-vec2(px.x,0.))+1./dep(v+vec2(0.,px.y))+1./dep(v-vec2(0.,px.y))-4.*iz)*z; c*=1.-tusz*smoothstep(.10+z*.006,.5+z*.012,e)*(1.-smoothstep(16.,48.,z))*vec3(.62,.56,.42);
-      c+=texture2D(tB,v).rgb*(.16+.12*uNight)+texture2D(tR,v).rgb;
-      if(uUnd<=0.){ float l=dot(c,vec3(.25,.65,.1)); c=mix(vec3(l),c,1.13); vec3 sh=mix(vec3(.90,.97,1.12),vec3(.93,.96,1.10),uNight), hl=vec3(1.05,1.005,.93); c*=mix(sh,hl,smoothstep(.02,.55,l)); c=mix(c,c*c*(3.-2.*min(c,1.)),.16*step(c,vec3(1.))); }
-      /* miękkie światła zamiast obcięcia do bieli */
-      float m=max(c.r,max(c.g,c.b)); if(m>.72){ float k=.72+.28*(1.-exp(-(m-.72)/.34)); c=mix(c*(k/m),vec3(k),smoothstep(1.2,5.,m)*.7); }
-      vec2 q=v-.5; c*=1.-dot(q,q)*.42; c=enc(c); c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+fract(uTime)*61.,vec2(.06711056,.00583715))))-.5)*.016; gl_FragColor=vec4(c,1.); }`,
-    { t: { value: A.texture }, tA: { value: ao2.texture }, tB: { value: up[0].texture }, tR: { value: ray.texture }, tO: { value: od.texture }, uWet: U.uWet, px: { value: new T.Vector2() }, uHaze: U.uHaze, uHor: U.uHor, uNight: U.uNight, uUnd: U.uUnd, uTime: U.uTime, tusz: { value: 1 } });
+      c+=texture2D(tB,v).rgb*(.07+.10*uNight)+texture2D(tR,v).rgb;
+      if(uUnd<=0.){ float l=dot(c,vec3(.22,.70,.08)); c=max(mix(vec3(l),c,.90),0.); c*=mix(vec3(.98,1.,1.03),vec3(1.02,1.,.97),smoothstep(.03,.5,l)); }
+      /* krzywa filmowa: głębsze cienie i miękkie światła zamiast obcięcia do bieli */
+      c*=1.12; c=clamp(c*(2.51*c*.62+.06)/(c*(2.43*c*.62+.46)+.14),0.,1.);
+      vec2 q=v-.5; c*=1.-dot(q,q)*.30; c=enc(c); c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+fract(uTime)*61.,vec2(.06711056,.00583715))))-.5)*.016; gl_FragColor=vec4(c,1.); }`,
+    { t: { value: A.texture }, tA: { value: ao2.texture }, tB: { value: up[0].texture }, tR: { value: ray.texture }, tO: { value: od.texture }, uWet: U.uWet, px: { value: new T.Vector2() }, uHaze: U.uHaze, uHor: U.uHor, uNight: U.uNight, uUnd: U.uUnd, uTime: U.uTime });
   const S = new T.Vector2(); let W = 0, H = 0; const w = new T.Vector3(), f = new T.Vector3();
   const size = () => { R.getDrawingBufferSize(S); if (S.x === W && S.y === H) return; W = S.x; H = S.y; A.setSize(W, H); const h = k => [Math.max(2, W >> k), Math.max(2, H >> k)]; ao.setSize(...h(1)); ao2.setSize(...h(1)); od.setSize(...h(1)); ray.setSize(...h(2)); dn.forEach((d, i) => d.setSize(...h(i + 1))); up.forEach((d, i) => d.setSize(...h(i + 1))); };
   const pass = (draw, m, to) => { quad.material = m; R.setRenderTarget(to); draw(sc, oc); };
@@ -54,7 +52,7 @@ export function createObraz(R, Q) {
     for (let i = 0; i < N; i++) { const s = i ? dn[i - 1] : A; src.value = s.texture; first.value = i ? 0 : 1; sp.value.set(1 / s.width, 1 / s.height); pass(draw, mDn, dn[i]); }
     for (let i = N - 2; i >= 0; i--) { const s = i === N - 2 ? dn[N - 1] : up[i + 1]; src.value = s.texture; hi.value = dn[i].texture; sp.value.set(1 / s.width, 1 / s.height); pass(draw, mUp, up[i]); }
     /* słońce na ekranie: smugi tylko wtedy, gdy patrzymy mniej więcej w jego stronę */
-    w.copy(U.uSun.value).multiplyScalar(1000).add(cam.position); cam.getWorldDirection(f); const c = f.dot(U.uSun.value); w.project(cam); const k = Math.max(0, Math.min(1, (c - .35) / .4)) * (U.uUnd.value > 0 ? 0 : 1) * (1 - U.uNight.value * .8); sun.value.set(w.x * .5 + .5, w.y * .5 + .5, k); L.value.copy(U.uGlow.value).multiplyScalar(2.1);
+    w.copy(U.uSun.value).multiplyScalar(1000).add(cam.position); cam.getWorldDirection(f); const c = f.dot(U.uSun.value); w.project(cam); const k = Math.max(0, Math.min(1, (c - .35) / .4)) * (U.uUnd.value > 0 ? 0 : 1) * (1 - U.uNight.value * .8); sun.value.set(w.x * .5 + .5, w.y * .5 + .5, k); L.value.copy(U.uGlow.value).multiplyScalar(1.1);
     if (k > .001) pass(draw, mRay, ray); else if (ray.k !== 0) { R.setRenderTarget(ray); R.clear(); } ray.k = k > .001 ? 1 : 0;
     mOut.uniforms.px.value.set(1.15 / W * Math.max(1, H / 1100), 1.15 / H * Math.max(1, H / 1100)); pass(draw, mOut, null); R.shadowMap.autoUpdate = auto;
   } };

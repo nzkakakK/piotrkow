@@ -29,7 +29,7 @@ export function arrayTex(cs, linear, an = 8) { const s = cs[0].width, d = new Ui
     ` + a); }
 export const U = { // wspólne dla wszystkich materiałów
   uTime: { value: 0 }, uUnd: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uLamp: { value: 0 }, uNight: { value: 0 }, uLight: { value: null }, uB: { value: new T.Vector4() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Color() }, uWind: { value: 1 }, uSurf: { value: null }, uCam: { value: new T.Vector3() }, uCamR: { value: new T.Vector3() }, uRel: { value: null }, uRelB: { value: new T.Vector4(0, 0, 1, 0) },
-  uAuto: { value: new T.Vector4() }, uHor: { value: new T.Color() }, uTop: { value: new T.Color() }, uHaze: { value: new T.Color() }, uGlow: { value: new T.Color() }, uFog: { value: new T.Vector2(.001, 1) },
+  uAuto: { value: new T.Vector4() }, uFh: { value: null }, uFn: { value: null }, uEnv: { value: null }, uEnvK: { value: 0 }, uEnvP: { value: new T.Vector3() }, uHor: { value: new T.Color() }, uTop: { value: new T.Color() }, uHaze: { value: new T.Color() }, uGlow: { value: new T.Color() }, uFog: { value: new T.Vector2(.001, 1) },
 };
 /* szum z małej tekstury zamiast liczenia w shaderze: jeden odczyt na próbkę (kratka 32 jednostki; R = kilka oktaw, G = jedna oktawa) */
 U.uNz = { value: (() => {
@@ -38,6 +38,7 @@ U.uNz = { value: (() => {
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i / 4, y = j / 4, k = (j * n + i) * 4, a = v(x, y, 32, 1); d[k] = 255 * (a * .55 + v(x * 2, y * 2, 64, 2) * .3 + v(x * 4 + .5, y * 4 + .5, 128, 3) * .15); d[k + 1] = 255 * a; d[k + 3] = 255; }
   const t = new T.DataTexture(d, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 })() };
+export const pustyKub = new T.WebGLCubeRenderTarget(2).texture; U.uEnv.value = pustyKub;
 export const NOISE = `
 uniform sampler2D uNz;
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
@@ -45,11 +46,15 @@ float vn(vec2 p){ return texture2D(uNz,p/32.).g; }
 float fbm(vec2 p){ return texture2D(uNz,p/32.).r; }`;
 /* mgła warstwowa: bliżej kolor zamglenia, dalej kolor horyzontu, pod słońce poświata; wspólna dla wszystkich materiałów */
 /* uUnd > 0: kamera pod wodą, wartość to jasność dnia */
-export const HAZE = 'uniform float uUnd; vec3 haze(vec3 c, vec3 w){ vec3 V=w-uCam; float d=length(V); V/=d; if(uUnd>0.){ float k=clamp(V.y*.55+.42,0.,1.); vec3 m=mix(vec3(.012,.04,.034),vec3(.085,.24,.185),k*k)*uUnd; m*=1.+.5*smoothstep(.45,.9,vn(V.xz/(abs(V.y)+.35)*5.+uTime*.15))*max(V.y,0.); return mix(c*exp(-d*vec3(.16,.05,.08)),m,1.-exp(-d*.135)); } float f=1.-exp(-max(d-25.,0.)*uFog.x*(1.-.55*smoothstep(10.,160.,uCam.y))); vec3 h=mix(uHaze,uHor,smoothstep(.35,.95,f)); h+=uGlow*pow(max(dot(V,uSun),0.),5.)*f; return mix(c,h,f*uFog.y); }';
+export const HAZE = 'uniform float uUnd; vec3 haze(vec3 c, vec3 w){ vec3 V=w-uCam; float d=length(V); V/=d; if(uUnd>0.){ float k=clamp(V.y*.55+.42,0.,1.); vec3 m=mix(vec3(.012,.04,.034),vec3(.085,.24,.185),k*k)*uUnd; m*=1.+.5*smoothstep(.45,.9,vn(V.xz/(abs(V.y)+.35)*5.+uTime*.15))*max(V.y,0.); return mix(c*exp(-d*vec3(.16,.05,.08)),m,1.-exp(-d*.135)); } float f=1.-exp(-max(d-25.,0.)*uFog.x*(1.-.76*smoothstep(10.,130.,uCam.y))); vec3 h=mix(uHaze,uHor,smoothstep(.35,.95,f)); h+=uGlow*pow(max(dot(V,uSun),0.),5.)*f; return mix(c,h,f*uFog.y); }';
 /* Lekki materiał gry: zwykły Lambert, a do niego światło latarni z mapy, cień przy ścianach, mokro, śnieg, mgła i (opcjonalnie) płaski odblask nieba.
    o.vert / o.map / o.color / o.emis / o.normal: dodatkowe fragmenty GLSL; o.snow, o.wet: podatność 0..1; o.gloss: siła odblasku (liczba albo wyrażenie GLSL) */
+/* materiały nieruchome, które na PC dostają drobną fakturę: [siła barwy, siła nierówności] */
+const FAKT = { ground: [1, 1], bld: [.8, .8], obj: [.7, .7], conc: [.8, .8], front: [.8, .8], gex: [.4, .3], stp: [.8, .8], plac: [.8, .8], twp: [.8, .8], kme: [.7, .6], mce: [.6, .5], tree: [.7, .8] };
 export function patch(m, o = {}) {
   const gl = o.gloss === undefined || o.gloss === 0 ? (o.puddle ? 'pd' : '') : typeof o.gloss === 'number' ? o.gloss.toFixed(2) : o.gloss;
+  const fk = U.uFh.value && FAKT[(o.key || '').replace(/^col(?=.)/, '')];
+  const env = /^lag/.test(o.key || '');
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, o.uniforms || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uWind; ${o.vhead || ''}`)
@@ -61,23 +66,27 @@ export function patch(m, o = {}) {
           q=instanceMatrix*q; qn=mat3(instanceMatrix)*qn;
         #endif
         vW=(modelMatrix*q).xyz; vWN=normalize(mat3(modelMatrix)*qn); ${o.vworld || ''} }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uWet,uSnow,uLamp,uNight; uniform sampler2D uLight; uniform vec4 uB; uniform vec3 uSun,uSunC,uHor,uTop,uHaze,uGlow; uniform vec2 uFog; uniform vec3 uCam; ${NOISE} ${HAZE} ${o.fhead || ''}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uWet,uSnow,uLamp,uNight; uniform sampler2D uLight; uniform vec4 uB; uniform vec3 uSun,uSunC,uHor,uTop,uHaze,uGlow; uniform vec2 uFog; uniform vec3 uCam; ${env ? 'uniform samplerCube uEnv; uniform float uEnvK; uniform vec3 uEnvP;' : ''} ${fk ? 'uniform sampler2D uFh,uFn; vec2 fN=vec2(0.); vec3 fT=vec3(1.,0.,0.), fB=vec3(0.,0.,1.);' : ''} ${NOISE} ${HAZE} ${o.fhead || ''}`)
       .replace('#include <map_fragment>', `${o.map ?? '#include <map_fragment>'}
         vec2 lu=(vW.xz-uB.xy)/uB.zw; vec3 lm=texture2D(uLight,lu).rgb; float sn=0., pd=0.;
         ${o.color || ''}
+        ${fk ? `{ vec3 fa=abs(vWN); bool gor=fa.y>.6; vec2 fu; if(gor) fu=vW.xz; else if(fa.x>fa.z){ fu=vec2(vW.z,-vW.y); fT=vec3(0.,0.,1.); fB=vec3(0.,-1.,0.); } else { fu=vec2(vW.x,-vW.y); fB=vec3(0.,-1.,0.); }
+          float asf=${o.key === 'ground' ? '(vL<2.5||vL>6.5&&vL<7.5)?1.:0.' : '0.'}, zie=${o.key === 'ground' ? '(vL>10.5||vL>7.5&&vL<8.5)?1.:0.' : '0.'}; vec4 h1=texture2D(uFh,fu*.62), h2=texture2D(uFh,fu*.085+.37); vec4 n1=texture2D(uFn,fu*.62), n2=texture2D(uFn,fu*.21);
+          float k=mix(.80+.4*h1.g,.62+.92*h1.r,asf); k*=.80+.4*h2.b; if(!gor){ float zac=texture2D(uFh,vec2(fu.x*.21,fu.y*.012)).g; k*=1.-.30*smoothstep(.52,.72,zac)*smoothstep(.35,.6,h2.b); k*=mix(.72,1.,smoothstep(0.,.9,vW.y+h2.b*.7-.35)); }
+          diffuseColor.rgb*=mix(1.,k,${fk[0].toFixed(2)}*(1.-.4*zie)); fN=(mix(n1.zw*.6+n2.zw*.5-.55,(n1.xy-.5)*1.25,asf))*${fk[1].toFixed(2)}*(1.-.6*zie); ${o.key === 'bld' ? 'fN*=1.-min(gG*4.,1.);' : ''} }` : ''}
         ${o.snow === 0 ? '' : `if(uSnow>.01){ float up=smoothstep(.35,.8,vWN.y); sn=uSnow*up*${(o.snow ?? 1).toFixed(2)}*smoothstep(.0,.35,uSnow*1.1-.35*vn(vW.xz*1.7)*(1.-uSnow)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.98),sn*.94); }`}
-        ${o.wet === 0 ? '' : `if(uWet>.01){ diffuseColor.rgb*=1.-.34*uWet*${(o.wet ?? .6).toFixed(2)}*max(vWN.y,.3)*(1.-sn); ${o.puddle ? 'pd=step(.72,fbm(vW.xz*.16+4.)+uWet*.1)*smoothstep(.3,.9,uWet)*(1.-sn); diffuseColor.rgb*=1.-.35*pd;' : ''} }`}`)
-      .replace('#include <normal_fragment_maps>', `${o.normal ?? '#include <normal_fragment_maps>'}`)
+        ${o.wet === 0 ? '' : `if(uWet>.01){ diffuseColor.rgb*=1.-.45*uWet*${(o.wet ?? .6).toFixed(2)}*max(vWN.y,.3)*(1.-sn); ${o.puddle ? 'pd=smoothstep(.66,.80,fbm(vW.xz*.16+4.)+uWet*.1+(vn(vW.xz*2.3)-.5)*.05)*smoothstep(.3,.9,uWet)*(1.-sn); diffuseColor.rgb*=1.-.35*pd;' : ''} }`}`)
+      .replace('#include <normal_fragment_maps>', `${o.normal ?? '#include <normal_fragment_maps>'}${fk ? `\n normal=normalize(normal+(viewMatrix*vec4(fT*fN.x+fB*fN.y,0.)).xyz*(1.-pd)*(1.-uWet*.4)*(1.-sn));` : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if(uLamp>.01){ float hh=max(vW.y,0.); float side=.45+.55*clamp(vWN.y,0.,1.); totalEmissiveRadiance+=diffuseColor.rgb*lm.r*uLamp*vec3(1.25,.82,.42)*side*exp(-hh*.16)*(vWN.y<-.5?.1:1.); }
         ${o.emis || ''}
-        ${gl ? `{ vec3 I=normalize(vW-uCam), wn=normalize((vec4(normal,0.)*viewMatrix).xyz), rr=reflect(I,wn); float fr=.1+.9*pow(1.-clamp(dot(-I,wn),0.,1.),3.); vec3 rc=mix(uHaze*.35,mix(uHor,uTop,smoothstep(.05,.7,rr.y)),smoothstep(-.12,.06,rr.y)); totalEmissiveRadiance+=(rc*fr+uSunC*.22*step(.982,dot(rr,uSun)))*(${gl}); }` : ''}`)
+        ${gl ? `{ vec3 I=normalize(vW-uCam), wn=normalize((vec4(normal,0.)*viewMatrix).xyz), rr=reflect(I,wn); float fr=.05+.95*pow(1.-clamp(dot(-I,wn),0.,1.),4.); vec3 rc=mix(uHaze*.35,mix(uHor,uTop,smoothstep(.05,.7,rr.y)),smoothstep(-.12,.06,rr.y)); ${env ? 'if(uEnvK>.5){ vec3 er=pow(max(textureCube(uEnv,vec3(-rr.x,rr.yz),1.5).rgb,0.),vec3(2.2)); rc=mix(rc,min(er,vec3(3.)),smoothstep(40.,10.,length(vW-uEnvP))); }' : ''} totalEmissiveRadiance+=(rc*fr+uSunC*.22*step(.982,dot(rr,uSun)))*(${gl}); }` : ''}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         { float ao=${o.ao ?? '1.-lm.g*.5'}; reflectedLight.indirectDiffuse*=ao; ${o.light || ''} }`)
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);').replace('#include <opaque_fragment>', '#include <opaque_fragment>').replace('#include <colorspace_fragment>', '').replace('gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);', 'gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);\n#include <colorspace_fragment>');
     s.vertexShader = '#define USE_RELIEF\n' + s.vertexShader; o.after?.(s);
   };
-  m.customProgramCacheKey = () => 'p' + (o.key || JSON.stringify([o.vert, o.color, o.snow, o.wet, o.emis, o.map])) + gl;
+  m.customProgramCacheKey = () => 'p' + (fk ? 'akt_' : '') + (o.key || JSON.stringify([o.vert, o.color, o.snow, o.wet, o.emis, o.map])) + gl;
   return m;
 }
 /* o: jak w MeshLambertMaterial; roughness i metalness zamieniają się w siłę płaskiego odblasku */

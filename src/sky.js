@@ -2,13 +2,13 @@
 import { T, U, NOISE, lerp, sstep, clamp, damp } from './core.js';
 const C = (...h) => h.map(x => new T.Color(x));
 const KEY = [ // wysokość słońca w stopniach: zenit, horyzont, zamglenie bliższych planów, kolor słońca, siła słońca, kolor cienia, siła cienia
-  [-14, ...C('#0b1638', '#22406a', '#142548', '#000000'), 0, new T.Color('#3d5fa8'), .62],
-  [-7, ...C('#16265c', '#5b4f8c', '#2b3566', '#000000'), 0, new T.Color('#5a68b4'), .8],
-  [-1, ...C('#2f4488', '#f0805c', '#7a5488', '#ff6a3a'), .25, new T.Color('#8f80c0'), 1.15],
-  [4, ...C('#5a78b0', '#ffb066', '#c4786e', '#ff9448'), 2.1, new T.Color('#9a86cc'), 1.4],
-  [14, ...C('#5a9fc0', '#ffd08a', '#e09a70', '#ffb868'), 3.2, new T.Color('#979cd8'), 1.6],
-  [32, ...C('#46a0c8', '#fbe6b8', '#cfc09c', '#ffdca0'), 3.4, new T.Color('#9db0e0'), 1.75],
-  [60, ...C('#3c93d0', '#cde9ee', '#a9cbd2', '#fff2d2'), 3.5, new T.Color('#a8bfe6'), 1.8]];
+  [-14, ...C('#070c18', '#1a2432', '#10161f', '#000000'), 0, new T.Color('#4a5a78'), .55],
+  [-7, ...C('#111b33', '#3d4660', '#232b3c', '#000000'), 0, new T.Color('#5f6d90'), .75],
+  [-1, ...C('#2c4068', '#c98d6c', '#6d6872', '#ff7a48'), .25, new T.Color('#8088a4'), 1.05],
+  [4, ...C('#46689a', '#e6b88c', '#a89a94', '#ff9f5c'), 2.2, new T.Color('#8794b4'), 1.2],
+  [14, ...C('#4478ae', '#dccdb4', '#b9b3a8', '#ffc88e'), 3.5, new T.Color('#94a6c4'), 1.3],
+  [32, ...C('#3a70b0', '#cbd8e0', '#b6c0c6', '#ffe6c4'), 3.9, new T.Color('#9fb2cc'), 1.4],
+  [60, ...C('#336cb0', '#c2d5e4', '#b2bfc8', '#fff3e0'), 4.1, new T.Color('#a6b8d0'), 1.45]];
 export const WEATHER = { // chmury, zasłonięcie słońca, mgła, deszcz, śnieg, wiatr
   slonecznie: { n: 'Słonecznie', cl: .3, ov: 0, fog: .0019, rain: 0, snow: 0, wind: .8, wet: 0 }, pochmurno: { n: 'Pochmurno', cl: .82, ov: .8, fog: .0026, rain: 0, snow: 0, wind: 1.3, wet: 0 }, deszcz: { n: 'Deszcz', cl: 1, ov: 1, fog: .004, rain: .65, snow: 0, wind: 1.6, wet: .85 }, burza: { n: 'Burza', cl: 1, ov: 1.15, fog: .005, rain: 1, snow: 0, wind: 3, wet: 1 }, mgla: { n: 'Mgła', cl: .9, ov: .75, fog: .013, rain: 0, snow: 0, wind: .3, wet: .3 }, snieg: { n: 'Śnieg', cl: .95, ov: .85, fog: .0046, rain: 0, snow: 1, wind: 1, wet: .15 },
 };
@@ -17,10 +17,14 @@ export function createSky(scene, renderer, Q) {
   /* niebo malowane płasko: gradient, dwutonowe chmury i pasma lasu na horyzoncie */
   const dome = new T.Mesh(new T.SphereGeometry(4000, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: u, vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
     fragmentShader: `varying vec3 d; uniform vec3 top,hor,haze,sunC,sun; uniform float cl,ov,t,night,flash,alt; ${NOISE}
+    float den(vec2 p){ return fbm(p)*.50+fbm(p*2.7+5.)*.27+fbm(p*7.1+9.)*.15+fbm(p*17.+2.)*.08; }
     void main(){ vec3 v=normalize(d); float y=max(v.y,0.), dv=1.-min(ov,1.); vec3 c=mix(hor,top,smoothstep(0.,.62,y)*.85+.15*smoothstep(0.,.12,y)); float s=max(dot(v,sun),0.);
       c+=sunC*(pow(s,5.)*.16+pow(s,40.)*.2)*dv; c=mix(c,sunC*1.15+vec3(.12),smoothstep(.9988,.9991,s)*dv);
       if(night>.01){ vec2 q=v.xz/(v.y+.3)*46.; float r=h21(floor(q)); c+=vec3(.9,.92,1.)*step(.985,r)*smoothstep(.22,.1,length(fract(q)-.5))*(.35+.65*fract(r*97.))*night*(1.-cl)*smoothstep(.03,.25,y); float mo=dot(v,normalize(vec3(-.45,.5,.55))); c=mix(c,vec3(.98,.95,.84),smoothstep(.99915,.99935,mo)*night*dv); c+=vec3(.3,.36,.5)*pow(max(mo,0.),60.)*.35*night*dv; }
-      if(v.y>.01){ vec2 p=v.xz/(v.y+.16)*vec2(2.6,4.4)+vec2(t*.012,t*.004); float a=fbm(p)*.62+fbm(p*.41+3.)*.5; float th=mix(.76,.4,cl), m=smoothstep(th,th+.03,a)*smoothstep(.015,.1,v.y); float b=fbm(p+vec2(.0,.55)*sign(v.z)+.35)*.62+fbm(p*.41+3.2)*.5; float l=smoothstep(th+.02,th+.05,a)*smoothstep(-.02,.02,a-b+.06); vec3 lit=mix(hor,vec3(1.),.5*(1.-night))+sunC*.22*dv, dk=mix(hor,top,.3+.2*night); lit=mix(lit,mix(hor,vec3(1.),.12),min(ov,1.)); c=mix(c,mix(dk,lit,l),m*.92); }
+      if(v.y>.01){ /* chmury kłębiaste: gęstość z kilku skal szumu, światło z różnicy gęstości w stronę słońca */
+        vec2 p=v.xz/(v.y+.13)*1.15+vec2(t*.006,t*.002), sd=normalize(sun.xz+vec2(.001))*.22; vec2 w=vec2(fbm(p*1.7),fbm(p*1.7+11.))-.5; float a=den(p+w*.5), a2=den(p+w*.5+sd);
+        float th=mix(.60,.30,cl), m=smoothstep(th,th+mix(.20,.34,cl),a)*smoothstep(.0,.16,v.y), gr=smoothstep(th,th+.42,a); float l=clamp(.62+(a-a2)*3.4-gr*.34,0.,1.);
+        vec3 lit=mix(hor,vec3(1.),.62*(1.-night))*(1.-.25*night)+sunC*.20*dv+sunC*pow(s,7.)*.35*(1.-gr)*dv, dk=mix(hor,top,.42)*mix(.86,.6,min(ov,1.)*.6); lit=mix(lit,mix(hor,vec3(1.),.10),min(ov,1.)); c=mix(c,mix(dk,lit,l),m*mix(.94,.75,night)); }
       if(alt<1.){ float az=atan(v.z,v.x)*5.0929; float h1=.016+.02*fbm(vec2(az*1.,2.))+.006*vn(vec2(az*22.,5.)), h2=.006+.014*fbm(vec2(az*1.6,9.))+.005*vn(vec2(az*34.,1.)); float k=1.-alt; c=mix(c,mix(hor,haze,.38),step(v.y,h1*k)); c=mix(c,mix(hor,haze,.72),step(v.y,h2*k)); }
       c+=vec3(.75,.82,1.)*flash; if(v.y<0.) c=mix(hor,haze,.3); gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
@@ -49,7 +53,7 @@ export function createSky(scene, renderer, Q) {
       const moon = night * .75 * (1 - ov * .8); sun.intensity = si * (1 - ov * .9) + moon; sun.color.copy(si > .01 ? sc : gray.set(0x9db4e0)); const dir = si > .01 ? u.sun.value : new T.Vector3(-.45, .5, .55).normalize(); U.uSun.value.copy(dir); U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity);
       const tx = Q.shadowR * 2 / (Q.shadow || 1); const rgt = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), dir).normalize(), up = new T.Vector3().crossVectors(dir, rgt), f = focus; const p = rgt.clone().multiplyScalar(Math.round(f.dot(rgt) / tx) * tx).addScaledVector(up, Math.round(f.dot(up) / tx) * tx).addScaledVector(dir, f.dot(dir)); sun.target.position.copy(p); sun.position.copy(p).addScaledVector(dir, 260); sun.target.updateMatrixWorld();
       U.uGlow.value.copy(sc).multiplyScalar(.34 * (1 - ov) * Math.min(1, si)); U.uFog.value.set(S.w.fog * (Q.fogK || 1), .97); scene.fog.color.copy(hor); scene.fog.density = S.w.fog * (Q.fogK || 1) * .9;
-      hemi.intensity = amb * (Q.post ? 1.2 + night * .5 : 1 + night * .15) * (1 + ov * .35 * (1 - night)) + S.flash * 2; hemi.color.copy(sh).lerp(gray.setRGB(.82, .86, .92), ov * .7 * (1 - night)); hemi.groundColor.copy(hz).multiplyScalar(Q.post ? .85 : .62); S.expo = 1;
+      hemi.intensity = amb * (Q.post ? 1.36 + night * 1.5 : 1 + night * .15) * (1 + ov * .35 * (1 - night)) + S.flash * 2; hemi.color.copy(sh).lerp(gray.setRGB(.82, .86, .92), ov * .7 * (1 - night)); hemi.groundColor.copy(hz).multiplyScalar(Q.post ? .60 : .55); S.expo = 1;
       U.uLamp.value = sstep(1.5, -3, el - ov * 2.2) * (Q.post ? 2 : 1.3); U.uNight.value = sstep(3, -4, el - ov * 2); U.uWet.value = S.wet; U.uSnow.value = S.snow; U.uWind.value = S.w.wind;
       ru.col.value.copy(hor).multiplyScalar(1.1).addScalar(.02 + U.uLamp.value * .03); ru.a.value = S.w.rain * .42; rain.visible = S.w.rain > .03; snow.visible = S.w.snow > .03; snow.material.uniforms.a.value = 0; ru.a.value = Math.max(S.w.rain * .42, S.w.snow * .85); snow.material.uniforms.px.value = renderer.getPixelRatio();
       S.night = night; S.amb = amb;
