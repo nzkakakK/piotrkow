@@ -34,7 +34,6 @@ BU = unary_union([p for p, _ in bl]); BUb = BU.buffer(.4)
 # ---------------------------------------------------------------- powierzchnie
 U = lambda f: unary_union([p for r in use if f(r) for p in polys(make_valid(r['g']))] or [Polygon()]).intersection(DOM)
 parkp = [p for r in infra if r['class'] == 'parking' for p in polys(make_valid(r['g'])) if p.intersection(BU).area < .3 * p.area]
-park = unary_union(parkp).difference(road)
 mall = next((p for p, r in bl if nm(r) == 'Focus Mall'), Polygon())
 resid = [e for e in drive if e['cl'] in ('residential', 'living_street', 'unclassified') and not e['rb']]
 fw = [e for e in foots if not e['tun']]
@@ -57,6 +56,15 @@ if CEN and not hale.is_empty: yard = pg(unary_union([yard, hale.buffer(8), hale.
 if not cem.is_empty: yard = pg(yard.union(cem))
 svc = pg(svc).union(pg(BUSY.intersection(DOM)).difference(lawn).difference(BU.buffer(.6)).difference(plat)).difference(road)
 plaza = plaza.difference(lawn); slab = unary_union([p for r in use if r['class'] in ('plaza', 'pedestrian') and 'Rynek' in (nm(r) or '') for p in polys(make_valid(r['g']))] or [Polygon()]).difference(BU) # rynek z jasnych płyt
+# miejsca przy ulicy leżą w danych obok jezdni ze szparą, w której wyrastał krawężnik z trawnikiem: wąskie zatoki i parkingi bez dojazdu dochodzą do jezdni, chyba że w szparze biegnie chodnik
+wjazd = []; RS_ = road.union(svc); chod = unary_union([fpoly, unary_union([e['g'].buffer(1.2) for e in fw if e['cl'] == 'cycleway'])])
+for p in parkp:
+    if p.area < 12 or not p.buffer(-3.7).is_empty and p.distance(RS_) < .25: continue
+    R_ = RS_.intersection(p.buffer(7))
+    if R_.is_empty: continue
+    for q in polys(p.union(R_).buffer(2.4, join_style='mitre').buffer(-2.4, join_style='mitre').difference(p).difference(RS_).difference(BU.buffer(.5))):
+        if q.area > .15 and q.distance(p) < .05 and q.distance(R_) < .05 and q.intersection(chod).area < .35 * q.area: wjazd.append(q)
+park = unary_union(parkp + [q.buffer(.03) for q in wjazd]).difference(road)
 hard = pg(road.union(svc).union(park))
 cyc = unary_union([e['g'].buffer(1.2, cap_style='round') for e in fw if e['cl'] == 'cycleway']).difference(hard)
 pav = unary_union([fpoly, side, plat, plaza.difference(slab), unary_union([STN.difference(green), med.intersection(yard)]).intersection(DOM)]).buffer(.35, quad_segs=2).buffer(-.35, quad_segs=2).difference(hard).difference(cyc)

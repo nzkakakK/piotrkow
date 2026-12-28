@@ -3,7 +3,7 @@ import { Car, SPECS } from '../src/physics.js';
 const W = { surface: () => 0, height: () => 0, query: () => [] }, dt = 1 / 60;
 const st = { sprawny: () => {}, 'silnik 0.4': d => { d.eng = .4; }, 'silnik 0.2': d => { d.eng = .2; }, 'silnik 0': d => { d.eng = 0; }, 'opona PP': d => { d.flat[1] = 1; }, 'zawieszenie LP': d => { d.bend[0] = .8; }, wrak: d => { d.eng = .2; d.flat = [1, 0, 1, 0]; d.bend = [1, .3, .5, 0]; } };
 for (const k of ['laguna', 'autobus']) for (const [n, f] of Object.entries(st)) {
-  const mk = u => { const c = new Car(SPECS[k], W); c.dmg.n = 1; f(c.dmg); c.u = u; for (const w of c.wh) w.om = u / c.sp.r; if (u) c.gear = 4; return c; };
+  const mk = u => { const c = new Car(SPECS[k], W); c.dmg.n = 1; f(c.dmg); c.u = u; for (const w of c.wh) w.om = u / c.sp.r; if (u) c.gear = Math.min(4, c.sp.gears.length); return c; };
   const a = mk(0); let t = 0, t100 = 0; while (t < 40) { a.dmg.eng = Math.max(a.dmg.eng, n === 'wrak' || n === 'silnik 0.2' ? .2 : 0); a.update(dt, { thr: 1, brk: 0, st: 0 }, 0, 0); t += dt; if (!t100 && a.kmh > 80) t100 = t; }
   const b = mk(22); let m = 0; while (b.u > .1 && m++ < 2000) b.update(dt, { thr: 0, brk: 1, st: 0 }, 0, 0); const p = mk(20); for (let i = 0; i < 120; i++) p.update(dt, { thr: .4, brk: 0, st: 0 }, 0, 0);
   const l = mk(20); let g = 0; for (let i = 0; i < 150; i++) { l.update(dt, { thr: .4, brk: 0, st: 1 }, 0, 0); g = Math.max(g, Math.abs(l.ay) / 9.81); }

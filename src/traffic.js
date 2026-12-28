@@ -3,13 +3,14 @@ import { Damage, DMG } from './szkody.js';
 import { T, clamp, lerp, damp, wrap, rng, U } from './core.js';
 import { COLORS } from './vehicles.js';
 import { obb } from './physics.js';
-const DIM = { kombi: [2.48, .9], sedan: [2.49, .9], taxi: [2.49, .9], radiowoz: [2.48, .9], kompakt: [2.08, .84], miejski: [2.08, .89], maluch: [1.65, .7], klasyk: [2.22, .82], liftback: [2.35, .86], suv: [2.37, .95], van: [2.47, .94], pikap: [2.65, .95], dostawczy: [2.93, 1], karetka: [2.93, 1], minibus: [3.31, 1.02], kurier: [3.22, 1.08], burtowy: [3.17, 1.07], ciezarowka: [4.05, 1.25], smieciarka: [4.31, 1.25], traktor: [2, .98], autobus: [6.16, 1.27] };
+import { LAKIERY } from './auta.js';
+const DIM = { miejski: [2, .87], kompakt: [2.08, .87], liftback: [2.35, .92], sedan: [2.24, .87], kombi: [2.28, .87], limuzyna: [2.39, .92], kombi2: [2.32, .93], suv: [2.17, .9], hatch3: [1.93, .82], coupe: [2.24, .92], sedan2: [2.31, .89], elektryk: [2.35, .93], maluch: [1.53, .69], dostawczy: [2.71, 1.03], radiowoz: [2.14, .89], klasyk: [2.24, .86], van: [2.38, .87], pikap: [2.6, .9], mini: [1.8, .74], hatch5: [2.1, .86], kombi3: [2.3, .89], taxi: [2.31, .89], karetka: [2.71, 1.03], minibus: [2.71, 1.03], kurier: [2.71, 1.03], burtowy: [3.17, 1.07], ciezarowka: [4.05, 1.25], smieciarka: [4.31, 1.25], traktor: [2, .98], autobus: [6.16, 1.27] };
 /* udział modeli w ruchu i na parkingach (co się nie mieści w miejscu, tam nie stoi) */
-const MIX = { miejski: 17, sedan: 14, kompakt: 11, liftback: 10, kombi: 11, suv: 12, van: 6, klasyk: 3.5, maluch: 3, pikap: 3, dostawczy: 4, taxi: 2.2, kurier: 2, minibus: 1.2, burtowy: 1.2, ciezarowka: 1.4, smieciarka: .6, karetka: .5, traktor: .7 }, PARK = { ...MIX, maluch: 4, dostawczy: 3, kurier: .6, minibus: 0, burtowy: 0, ciezarowka: 0, smieciarka: 0, karetka: 0, traktor: 0 };
+const MIX = { miejski: 9, kompakt: 8, liftback: 8, hatch5: 7, kombi: 7, kombi2: 5, kombi3: 4, sedan: 6, limuzyna: 6, sedan2: 6, suv: 9, hatch3: 4, coupe: 3, mini: 5, elektryk: 2.5, van: 5, klasyk: 2.5, maluch: 1.2, pikap: 2, dostawczy: 4.5, taxi: 2, kurier: 2.2, minibus: 1.2, burtowy: 1, ciezarowka: 1.4, smieciarka: .6, karetka: .5, traktor: .6 }, PARK = { ...MIX, maluch: 2, dostawczy: 3, kurier: .6, minibus: 0, burtowy: 0, ciezarowka: 0, smieciarka: 0, karetka: 0, traktor: 0 };
 const pick = (r, M = MIX) => { let s = 0; for (const k in M) s += M[k]; r *= s; for (const k in M) if ((r -= M[k]) < 0) return k; return 'miejski'; };
 /* barwy: większość aut spokojna, dawne modele w kolorach z epoki, służby we własnych */
-const OLD = ['#d9a73a', '#c4532f', '#5f8a6a', '#dfd5bd', '#7fa6b8', '#8a2f2c', '#c98a4a'].map(c => new T.Color(c)), OWN = { taxi: ['#ece8dc', '#26242b', '#c3c6c4'], radiowoz: ['#c3c6c4'], karetka: ['#ece6d2'], kurier: ['#ece8dc', '#c9482f'], minibus: ['#ece8dc', '#c3c6c4'], ciezarowka: ['#2d5c94', '#a62b2f', '#ece8dc', '#3f7a5c'], smieciarka: ['#ece8dc'], traktor: ['#b3302c', '#3f7a5c', '#2d5c94'], burtowy: ['#ece8dc', '#2d5c94', '#c9482f'] };
-for (const k in OWN) OWN[k] = OWN[k].map(c => new T.Color(c)); for (const k of ['maluch', 'klasyk']) OWN[k] = OLD;
+const OWN = { ciezarowka: ['#16365f', '#7d1216', '#dcddda', '#1f4a38'], smieciarka: ['#dcddda'], traktor: ['#8f1512', '#1f5130', '#1b3f78'], burtowy: ['#dcddda', '#dcddda', '#16365f', '#7d1216'] };
+for (const k in OWN) OWN[k] = OWN[k].map(c => new T.Color(c)); Object.assign(OWN, LAKIERY);
 export const paintOf = (t, r) => { const l = OWN[t] || COLORS; return l[r * l.length | 0]; };
 const HEAVY = { autobus: 11000, ciezarowka: 8200, smieciarka: 9600, traktor: 2700, maluch: 610 };
 export function createTraffic(world, fleet, Q) {

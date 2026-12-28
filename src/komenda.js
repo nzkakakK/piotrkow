@@ -1,6 +1,6 @@
 // Komenda Miejska Policji, Szkolna 30/38: niski budynek z wejściem, dyżurką i salą odpraw, z niego przejście do jedenastokondygnacyjnego biurowca z klatką schodową, windą i biurami.
 // Obrysy i liczba pięter według map i ewidencji; wygląd elewacji, rozkład pomieszczeń i wydziały na piętrach są przyjęte. Układ lokalny: u na wschód, v na południe, początek w narożniku styku obu budynków
-import { T, U, build, colMat, mat4, canvas, tex, std, rng, damp, clamp } from './core.js';
+import { T, U, build, colMat, mat4, canvas, tex, std, rng, damp, clamp, POKOJ } from './core.js';
 const PI = Math.PI, OX = 1046.75, OZ = 662.8, TA = .0525, CS = Math.cos(TA), SN = Math.sin(TA), F = .15, LH = 3.2, NL = 11, HT = F + NL * LH;
 const toW = (u, v) => [OX + u * CS - v * SN, OZ + u * SN + v * CS], toL = (x, z) => [(x - OX) * CS + (z - OZ) * SN, -(x - OX) * SN + (z - OZ) * CS], box = (w, h, d) => new T.BoxGeometry(w, h, d), cyl = (a, b, h, n = 10) => new T.CylinderGeometry(a, b, h, n);
 const U0 = -12, V0 = -4.4, V1 = 31.7, LU = 24.1, LV0 = -.1, LV1 = 11.1, HL = 7.2, SA = -3.9, SB = -1.2, SV0 = 14.2, SV1 = 17, SM = 15.6; // wieżowiec, niski budynek, schody
@@ -9,7 +9,7 @@ export function createKomenda(world, game) {
   const P1 = [[U0, V0], [0, V0], [0, V1], [U0, V1]].map(p => toW(...p)), P2 = [[0, LV0], [6.4, LV0], [6.4, -2.4], [12.6, -2.4], [12.6, LV0], [LU, LV0], [LU, LV1], [0, LV1]].map(p => toW(...p)); world.owned.push(P1, P2);
   const g = new T.Group(); g.position.set(OX, 0, OZ); g.rotation.y = -TA; g.updateMatrixWorld(true); game.scene.add(g);
   const r = rng(31), X = [], I = [], L = [], GL = [], spots = [], crowd = [], C = { mur: '#d5d6d1', pas: '#a3abb0', gr: '#1f3a78', cok: '#6f7276', ram: '#eceeec', in: '#dfe3dc', lam: '#7fa08e', dr: '#8a6a4a', met: '#8f979c', biurko: '#c9a97c' };
-  const exM = colMat({ roughness: .85 }, { key: 'kme' }), glM = colMat({ roughness: .12, metalness: .2 }, { key: 'kmg', emis: 'totalEmissiveRadiance+=vec3(1.,.86,.62)*vCol.a*uNight*.9;', rest: { snow: 0, wet: 0 } });
+  const exM = colMat({ roughness: .85 }, { key: 'kme' }), glM = colMat({ roughness: .12, metalness: .2 }, { key: 'kmg', fhead: POKOJ + 'vec3 oI=vec3(.5); float oN=1.;', color: U.uFh.value ? 'if(abs(vWN.y)<.5) diffuseColor.rgb=pokoj(diffuseColor.rgb,oI,oN);' : '', emis: 'totalEmissiveRadiance+=vec3(1.,.86,.62)*vCol.a*uNight*' + (U.uFh.value ? 'oI*2.' : '.9') + ';', rest: { snow: 0, wet: 0, odb: 1 } });
   const inM = colMat({ roughness: .6 }, { key: 'kmi', color: 'if(vCol.a>.01&&vCol.a<.03){ vec2 q=floor(vW.xz*1.6); diffuseColor.rgb*=.88+.12*mod(q.x+q.y,2.); }', emis: 'totalEmissiveRadiance+=vCol.a>.05?vCol.rgb*vCol.a*2.:diffuseColor.rgb*vec3(1.,.97,.9)*(.36+.3*uNight);', rest: { snow: 0, wet: 0, ao: '.4' } });
   const B = (l, w, h, d, x, y, z, c, a, ry = 0) => l.push([box(w, h, d), mat4(x, y, z, 0, ry), c, a]), seg = (a, b, h = 40, o) => world.segs(null, toW(...a), toW(...b), h, o), post = (u, v, q, o) => { const p = toW(u, v); return world.post(null, p[0], p[1], q, o); };
   const add = (l, m, cast) => { const o = new T.Mesh(build(l), m); o.castShadow = !!cast; o.receiveShadow = true; g.add(o); return o; };
