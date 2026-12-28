@@ -22,11 +22,18 @@ export function createSilniki(c, wyj) {
       const w = r / P.at(-1).r; set(lp.frequency, (kab ? 420 : 1100) + w * (kab ? 900 : 2600) + ob * (kab ? 1100 : 5200), .07); set(dol.gain, (kab ? 5 : 1) + ob * 3, .1); set(g.gain, glos * (POZ[n] || 1) * (.42 + .22 * w + ob * .5), .06); },
       stop() { if (koniec) return; koniec = true; set(g.gain, 0, .08); for (const p of P) p.s.stop(c.currentTime + .6); setTimeout(() => g.disconnect(), 900); } };
   }
-  /* elektryk: gwizd wirnika i przekładni rosnący z prędkością, mocniejszy pod obciążeniem i przy odzyskiwaniu, dźwięk ostrzegawczy poniżej 30 km/h */
+  /* elektryk: prawie cichy. Podstawą jest miękki szum przekładni i falownika przefiltrowany wokół obrotów wirnika, sam ton jest ledwo słyszalny
+     i lekko drży; pod obciążeniem i przy odzyskiwaniu rośnie. Poniżej 30 km/h słychać spokojny szum ostrzegawczy na zewnątrz auta */
   function Elektryk(out) {
-    const g = zysk(0), lp = filtr('lowpass', 5200); lp.connect(g).connect(out); const O = [[8, .5], [16, .12], [24, .3], [48, .1]].map(([k, v]) => { const o = c.createOscillator(), q = zysk(0); o.type = k === 8 ? 'triangle' : 'sine'; o.connect(q).connect(lp); o.start(); return { k, v, o, q }; }), A = [233, 349, 523].map(f => { const o = c.createOscillator(), q = zysk(0); o.type = 'triangle'; o.connect(q).connect(g); o.start(); return { f, o, q }; });
-    return { n: 'prad', set(rpm, ob, glos, kab, v = 0, odz = 0) { const h = rpm / 60, m = sstep(200, 1800, rpm) * (.16 + ob * .7 + odz * .5); for (const o of O) { const f = Math.max(20, h * o.k); set(o.o.frequency, f, .03); set(o.q.gain, o.v * m * (f > 6500 ? .1 : 1) * sstep(60, 260, f) * (1 - .55 * sstep(1800, 5000, f)), .06); } const a = sstep(9, 5.5, v) * (kab ? .25 : 1) * sstep(.15, 1.2, v); for (const o of A) { set(o.o.frequency, o.f * (1 + v * .045), .08); set(o.q.gain, .1 * a, .15); } set(g.gain, glos * .34, .06); },
-      stop() { set(g.gain, 0, .08); for (const o of [...O, ...A]) o.o.stop(c.currentTime + .6); setTimeout(() => g.disconnect(), 900); } };
+    const g = zysk(0), cisza = filtr('lowpass', 2600), t = c.currentTime + .02; cisza.connect(g).connect(out);
+    const pas = (q, za) => { const s = petla(szum, 0, 2), f = filtr('bandpass', 300, q), k = zysk(0); s.connect(f).connect(k).connect(cisza); s.start(t, za); return { s, f, k }; }, Z = [[2, 3, 0], [6, 9, .4], [9, 14, .9]].map(([k, q, za]) => ({ r: k, ...pas(q, za) })), A = [5, 7].map((q, i) => pas(q, .3 + i * .5));
+    const ton = [6, 9].map(k => { const o = c.createOscillator(), q = zysk(0); o.type = 'sine'; o.connect(q).connect(cisza); o.start(); return { r: k, o, q }; }), dr = c.createOscillator(), dg = zysk(7); dr.frequency.value = 5.3; dr.connect(dg); for (const x of ton) dg.connect(x.o.detune); dr.start(); let sila = 0;
+    return { n: 'prad', set(rpm, ob, glos, kab, v = 0, odz = 0) { const h = Math.max(rpm, 1) / 60, cel = .12 + ob * .75 + odz * .45; sila += (cel - sila) * .08; const m = sila * sstep(150, 1500, rpm);
+        for (const z of Z) { const f = clamp(h * z.r, 60, 2400); set(z.f.frequency, f, .05); set(z.k.gain, m * (z.r === 2 ? 1.5 : 1) * sstep(50, 160, f) * (1 - .6 * sstep(900, 2200, f)), .08); }
+        for (const x of ton) { const f = clamp(h * x.r, 40, 2100); set(x.o.frequency, f, .05); set(x.q.gain, .045 * m * sstep(90, 300, f) * (1 - .85 * sstep(700, 1900, f)), .1); }
+        const a = sstep(9.5, 5.5, v) * sstep(.1, 1, v) * (kab ? .2 : 1); A.forEach((x, i) => { set(x.f.frequency, [210, 430][i] * (1 + v * .05), .1); set(x.k.gain, a * (i ? .5 : .8), .2); });
+        set(cisza.frequency, kab ? 1100 : 2600, .1); set(g.gain, glos * .62, .06); },
+      stop() { set(g.gain, 0, .08); const k = c.currentTime + .6; for (const x of [...Z, ...A]) x.s.stop(k); for (const x of ton) x.o.stop(k); dr.stop(k); setTimeout(() => g.disconnect(), 900); } };
   }
   const nowy = (n, out) => n === 'prad' ? Elektryk(out) : Spalinowy(n, out);
 

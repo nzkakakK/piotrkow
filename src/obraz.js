@@ -47,7 +47,7 @@ export function createObraz(R, Q) {
   const size = () => { R.getDrawingBufferSize(S); if (S.x === W && S.y === H) return; W = S.x; H = S.y; A.setSize(W, H); const h = k => [Math.max(2, W >> k), Math.max(2, H >> k)]; ao.setSize(...h(1)); ao2.setSize(...h(1)); od.setSize(...h(1)); ray.setSize(...h(2)); dn.forEach((d, i) => d.setSize(...h(i + 1))); up.forEach((d, i) => d.setSize(...h(i + 1))); };
   const pass = (draw, m, to) => { quad.material = m; R.setRenderTarget(to); draw(sc, oc); };
   return { A, mOut, render(draw, scene, cam) {
-    size(); R.setRenderTarget(A); draw(scene, cam); const auto = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false;
+    size(); R.setRenderTarget(A); draw(scene, cam); if (this.tylko) { pass(draw, mOut, null); return; } const auto = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false;
     nf.value.set(cam.near, cam.far); const ty = Math.tan(cam.fov * Math.PI / 360) / (cam.zoom || 1); tan.value.set(ty * cam.aspect, ty); px.value.set(1 / ao.width, 1 / ao.height); pass(draw, mAo, ao); pass(draw, mBl, ao2);
     if (U.uWet.value > .05) { mw.value.copy(cam.matrixWorld); pr.value.copy(cam.projectionMatrix); vup.value.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); pass(draw, mOd, od); }
     for (let i = 0; i < N; i++) { const s = i ? dn[i - 1] : A; src.value = s.texture; first.value = i ? 0 : 1; sp.value.set(1 / s.width, 1 / s.height); pass(draw, mDn, dn[i]); }

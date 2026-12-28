@@ -3,10 +3,10 @@ import { T, U, clamp, damp, wrap, rng, std, build, mat4, colMat } from './core.j
 import { FALE } from './slady.js';
 export const LUSTRO = -.25; // poziom tafli względem otoczenia
 /* ta sama fala w obliczeniach i w cieniowaniu */
-export const fala = (x, z, t, d = 1) => (Math.sin(x * .55 + t * 1.3) * .022 + Math.sin(z * .47 - t * 1.1 + x * .2) * .02 + Math.sin((x + z) * 1.1 + t * 2.1) * .009) * clamp(d * 1.4, 0, 1) * (.6 + .4 * U.uWind.value);
-const FALA = 'float fala(vec2 p,float t,float d){ return (sin(p.x*.55+t*1.3)*.022+sin(p.y*.47-t*1.1+p.x*.2)*.02+sin((p.x+p.y)*1.1+t*2.1)*.009)*clamp(d*1.4,0.,1.)*(.6+.4*uWind); }', CELL = 400;
+export const fala = (x, z, t, d = 1) => (Math.sin(x * .55 + t * 2.32) * .024 + Math.sin(z * .47 - t * 2.24 + x * .2) * .022 + Math.sin((x + z) * 1.1 + t * 3.9) * .012) * clamp(d * 1.4, 0, 1) * (.6 + .4 * U.uWind.value);
+const FALA = 'float fala(vec2 p,float t,float d){ return (sin(p.x*.55+t*2.32)*.024+sin(p.y*.47-t*2.24+p.x*.2)*.022+sin((p.x+p.y)*1.1+t*3.9)*.012)*clamp(d*1.4,0.,1.)*(.6+.4*uWind); }', CELL = 400;
 /* prążki światła na dnie, słabnące z głębokością i pod chmurami */
-const KAUST = 'float kaust(vec2 p,float dep){ float t=uTime*.55, a=vn(p*1.05+vec2(t,t*.6)), b=vn(p*1.35-vec2(t*.7,-t*.5)+7.); return pow(clamp(1.-abs(a-b)*3.2,0.,1.),5.)*exp(-dep*.42)*smoothstep(.12,1.3,dep)*smoothstep(.12,.55,uSun.y); }';
+const KAUST = 'float kaust(vec2 p,float dep){ float t=uTime*1.05, a=vn(p*1.05+vec2(t,t*.6)), b=vn(p*1.35-vec2(t*.7,-t*.5)+7.); return pow(clamp(1.-abs(a-b)*3.2,0.,1.),5.)*exp(-dep*.42)*smoothstep(.12,1.3,dep)*smoothstep(.12,.55,uSun.y); }';
 export function createWoda(dno) {
   const n = dno.head.n, m = n - 1, st = CELL / m, by = new Map(dno.head.k.map(([i, j], k) => [i * 1000 + j, new Uint8Array(dno.buf, dno.at + k * n * n * 2, n * n * 2)])), q = dno.head.q, o = dno.head.o;
   const RIP = Array.from({ length: 14 }, () => new T.Vector4(0, 0, 99, 0)), uRip = { value: RIP }; let rh = 0;
@@ -21,11 +21,11 @@ export function createWoda(dno) {
     const vhead = `attribute vec4 aD; varying vec4 vD; ${FALA}`;
     const top = std({ transparent: true, side: T.DoubleSide, depthWrite: false }, { key: 'tafla', snow: 0, wet: 0, gloss: .95, uniforms: { uRip, uWat: { value: watT } }, vhead, vert: 'vD=aD; transformed.y=-.25+fala((modelMatrix*vec4(position,1.)).xz,uTime,aD.x);', fhead: `varying vec4 vD; uniform sampler2D uWat; uniform vec4 uRip[14]; vec3 wN=vec3(0.,1.,0.); float wS=0.; ${FALE}`,
       map: `float t=uTime, d=max(vD.x,0.), dist=length(vW-uCam); vec2 p=vW.xz; vec3 V=(vW-uCam)/dist; bool pod=uUnd>0.;
-        float w1=vn(p*.42+vec2(t*.22,t*.13)), w2=vn(p*1.15-vec2(t*.3,-t*.21)); vec2 g=vec2(w1-.5,vn(p.yx*.47-t*.19)-.5)*.15+(vec2(w2,vn(p*1.3+vec2(4.,t*.35)))-.5)*.2+(vec2(vn(p*4.1+t*.9),vn(p*4.3-t*.8+5.))-.5)*.20*(1.-smoothstep(14.,55.,dist))+(vec2(vn(p*11.+t*1.7),vn(p*11.7-t*1.5+5.))-.5)*.13*(1.-smoothstep(5.,18.,dist)); g+=vec2(cos(p.x*.55+t*1.3),cos(p.y*.47-t*1.1))*.03;
-        if(uFaC.w>0.&&dist<40.){ float e=.125, f0=falka(p), fa=falka(p+vec2(e,0.)), fb=falka(p-vec2(e,0.)), fc=falka(p+vec2(0.,e)), fd=falka(p-vec2(0.,e)); g-=vec2(fa-fb,fc-fd)/(2.*e)*1.5; wS+=smoothstep(.10,.34,abs(fa+fb+fc+fd-4.*f0)*2.2+max(f0,0.)*.42)*(.35+.9*vn(p*5.+t*.4)); } else if(dist<70.) for(int i=0;i<14;i++){ vec4 r=uRip[i]; if(r.z<3.2){ vec2 e=p-r.xy; float l=length(e)+.001, a=l-r.z*1.35, k=exp(-a*a*3.5)*r.w*(1.-r.z/3.2); g+=e/l*cos(a*7.)*k*.55; wS+=k*smoothstep(.55,1.,cos(a*7.)); } }
+        float w1=vn(p*.42+vec2(t*.55,t*.33)), w2=vn(p*1.15-vec2(t*.85,-t*.6)); vec2 g=vec2(w1-.5,vn(p.yx*.47-t*.5)-.5)*.15+(vec2(w2,vn(p*1.3+vec2(4.,t*1.)))-.5)*.2+(vec2(vn(p*4.1+t*2.2),vn(p*4.3-t*2.+5.))-.5)*.20*(1.-smoothstep(14.,55.,dist))+(vec2(vn(p*11.+t*3.8),vn(p*11.7-t*3.4+5.))-.5)*.13*(1.-smoothstep(5.,18.,dist)); g+=vec2(cos(p.x*.55+t*2.32),cos(p.y*.47-t*2.24))*.03;
+        if(uFaC.w>0.&&dist<40.){ float e=.125, f0=falka(p), fa=falka(p+vec2(e,0.)), fb=falka(p-vec2(e,0.)), fc=falka(p+vec2(0.,e)), fd=falka(p-vec2(0.,e)); g-=vec2(fa-fb,fc-fd)/(2.*e)*1.5; wS+=smoothstep(.10,.34,abs(fa+fb+fc+fd-4.*f0)*2.2+max(f0,0.)*.42)*(.35+.9*vn(p*5.+t*.4)); } else if(dist<70.) for(int i=0;i<14;i++){ vec4 r=uRip[i]; if(r.z<2.4){ vec2 e=p-r.xy; float l=length(e)+.001, a=l-r.z*2.1, k=exp(-a*a*3.5)*r.w*(1.-r.z/2.4); g+=e/l*cos(a*7.)*k*.55; wS+=k*smoothstep(.55,1.,cos(a*7.)); } }
         wN=normalize(vec3(g.x,1.,g.y)); float nv=clamp(abs(dot(V,wN)),.06,1.), sd=texture2D(uWat,(p-uB.xy)/uB.zw).r*9.+(w2-.5)*.7;
-        vec3 tur=mix(vec3(.30,.25,.09),mix(vec3(.05,.115,.075),vec3(.014,.05,.052),smoothstep(1.6,4.,d)),smoothstep(.1,1.7,d)); tur*=.85+.35*fbm(p*.05);
-        float al=1.-exp(-d*(.34+.12*vn(p*.06))/nv), fr=pow(1.-nv,3.); al=max(al,fr*.92); al=mix(al,1.,smoothstep(40.,72.,dist)); al*=smoothstep(-.04,.26,vD.x);
+        vec3 tur=mix(vec3(.30,.25,.09),mix(vec3(.055,.125,.095),vec3(.016,.058,.064),smoothstep(1.8,4.6,d)),smoothstep(.1,1.5,d)); tur*=.85+.35*fbm(p*.05);
+        float al=1.-exp(-d*(.17+.08*vn(p*.06))/max(nv,.3)), fr=pow(1.-nv,3.); al=max(al,fr*.92); al=mix(al,1.,smoothstep(46.,72.,dist)); al*=smoothstep(-.04,.26,vD.x);
         float bz=vD.x+.10; /* piana: cienkie, porwane pasma sunące do brzegu i rąbek na samej linii wody */
         float nf=vn(p*3.1+t*.15), ns=fbm(p*.23+2.), pas=fract(bz*2.1+t*.085+ns*1.6), pi=smoothstep(.80,.93,pas)*smoothstep(1.,.965,pas)*smoothstep(.62,.12,bz)*smoothstep(.40,.62,nf*.6+ns*.55)*.55; pi=max(pi,smoothstep(.105,.035,bz+(nf-.5)*.07+.02*sin(t*.8+ns*9.))*smoothstep(.45,.75,nf)*.22); pi=max(pi,clamp(wS*.5,0.,.55)); diffuseColor.rgb=mix(tur,vec3(.74,.77,.74),pi); diffuseColor.a=clamp(max(al,pi*.85),0.,1.);
         if(pod){ float sz=smoothstep(.6,.74,abs(V.y)+(g.x+g.y)*.35); diffuseColor.rgb=mix(vec3(.05,.15,.13),uTop*.5+uHor*.45,sz)*uUnd; diffuseColor.a=mix(.97,.72,sz); }`,

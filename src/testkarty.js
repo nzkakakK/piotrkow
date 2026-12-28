@@ -1,0 +1,17 @@
+// Test karty: po kolei wyłącza składniki obrazu i mierzy, ile czasu karty każdy z nich kosztuje. Wynik mówi, co opłaca się odchudzać.
+import { T } from './core.js';
+const GR = { ziemia: /^ground$/, domy: /^(bld|obj|conc|front|gex|stp|plac|twp|kme|mce|far|farg|fbld|wall|colwall|colobj|colconc|szybaW|metal|colmetal)$/, drzewa: /^(liscie|lisc2|tree|colliscie|collisc2|coltree)$/, rosliny: /^(grass|laka|probs|listki|trzcina|hedge|fence|col(laka|probs|listki|trzcina|hedge))$/, auta: /^(fleet|lag)/, ludzie: /^ped/ };
+export function createTest({ R, scene, plyn, obraz, skala, el, koniec }) {
+  let k = -1, n = 0, w = [], c = [], wyn = [], cofnij = null, wlacz = false; const grupa = re => { const l = []; scene.traverse(o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && re.test(m.userData.klucz || '')) l.push(o); }); return l; };
+  const ukryj = g => () => { const l = grupa(GR[g]).map(o => [o, o.layers.mask]); for (const [o] of l) o.layers.mask = 0; return () => { for (const [o, m] of l) o.layers.mask = m; }; };
+  const prosty = new T.MeshBasicMaterial({ color: 0x55584f });
+  const K = [['wszystko', () => null], ['bez liczenia cieni', () => { R.shadowMap.autoUpdate = false; return () => { R.shadowMap.autoUpdate = true; }; }], ['podłoże proste', () => { const l = grupa(GR.ziemia).map(o => [o, o.material]); for (const [o] of l) o.material = prosty; return () => { for (const [o, m] of l) o.material = m; }; }],
+    ['bez budynków', ukryj('domy')], ['bez drzew', ukryj('drzewa')], ['bez trawy i krzewów', ukryj('rosliny')], ['bez aut', ukryj('auta')], ['bez ludzi', ukryj('ludzie')],
+    ...(obraz ? [['bez efektów obrazu', () => { obraz.tylko = true; return () => { obraz.tylko = false; }; }], ['bez wygładzania', () => { const s = obraz.A.samples; obraz.A.samples = 0; obraz.A.dispose(); return () => { obraz.A.samples = s; obraz.A.dispose(); }; }]] : []),
+    ['bez odbić w lakierze', () => { R.userKub = true; return () => { R.userKub = false; }; }], ['obraz 60%', () => { skala(.6); return () => skala(1); }], ['wszystko (powtórka)', () => null]];
+  const med = l => { l = [...l].sort((a, b) => a - b); return l.length ? l[l.length >> 1] : 0; };
+  const pisz = t => { el.hidden = false; el.textContent = t; };
+  function dalej() { if (k >= 0) { wyn.push([K[k][0], med(w), med(c), w.length]); cofnij?.(); cofnij = null; } if (++k >= K.length) { wlacz = false; plyn.probka = null; koniec(); raport(); return; } cofnij = K[k][1](); n = 0; w = []; c = []; pisz(`Test karty ${k + 1} z ${K.length}: ${K[k][0]}\nNie ruszaj się, to potrwa kilkanaście sekund`); }
+  function raport() { const b = (wyn[0][1] + wyn.at(-1)[1]) / 2, r = R.domElement; pisz(`TEST KARTY  ${r.width} × ${r.height}\n${wyn[0][3] ? `całość ${b.toFixed(1)} ms na klatkę\n` + wyn.slice(1, -1).map(q => `${q[0].padEnd(22, ' ')} ${q[1].toFixed(1).padStart(5)} ms  (${(q[1] - b > 0 ? '+' : '') + (q[1] - b).toFixed(1)})`).join('\n') : 'Ta przeglądarka nie podaje czasu karty.\nUruchom test w Chrome albo Edge.'}\nprocesor ${wyn[0][2].toFixed(1)} ms\nZrób zdjęcie i wyślij. F4 zamyka.`); }
+  return { get trwa() { return wlacz; }, wyniki: wyn, start() { if (wlacz) return; wyn.length = 0; k = -1; wlacz = true; skala(1); plyn.probka = v => { if (n > 14) w.push(v); }; dalej(); }, zamknij() { if (!wlacz) el.hidden = true; }, klatka(praca) { if (!wlacz) return; n++; if (n > 14) c.push(praca); if (w.length >= 24 || n > 90) dalej(); } };
+}

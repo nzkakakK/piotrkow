@@ -20,14 +20,16 @@ export class Damage {
   reset() { this.a = [0, 0, 0, 0]; this.b = [0, 0, 0, 0]; this.eng = 1; this.bend = [0, 0, 0, 0]; this.flat = [0, 0, 0, 0]; this.n = 0; this.zal = 0; }
   /* punkt i normalna w układzie auta (x do przodu, y w prawo, normalna do wnętrza auta), dv: zmiana prędkości auta [m/s] */
   hit(x, y, nx, ny, dv) {
-    if (!DMG.mode || dv < 1.6) return 0; const { a, b, hl, hw } = this, k = (dv - 1.6) * .025, F = Math.max(0, -nx), R = Math.max(0, nx), L = Math.max(0, ny), P = Math.max(0, -ny), tx = x / hl, wr = clamp(.5 + y / hw * .55, .08, .92), wx = clamp(.5 + tx * .75, 0, 1); this.n++;
+    if (!DMG.mode || dv < 1.9) return 0; const { a, b, hl, hw } = this, k = (dv - 1.9) * .023, F = Math.max(0, -nx), R = Math.max(0, nx), L = Math.max(0, ny), P = Math.max(0, -ny), tx = x / hl, wr = clamp(.5 + y / hw * .55, .08, .92), wx = clamp(.5 + tx * .75, 0, 1); this.n++;
     const A = (i, v) => { a[i] = Math.min(CORNER, a[i] + v); }, B = (i, v) => { b[i] = Math.min(SIDE, b[i] + v); };
     A(0, k * F * (1 - wr) * 1.5); A(1, k * F * wr * 1.5); A(2, k * R * (1 - wr) * 1.5); A(3, k * R * wr * 1.5); B(0, k * L * wx); B(1, k * L * (1 - wx)); B(2, k * P * wx); B(3, k * P * (1 - wx));
     if (Math.abs(tx) > .75) { const i = tx > 0 ? 0 : 2; A(i, k * L * .5); A(i + 1, k * P * .5); }
-    if (dv > 4.5) this.eng = Math.max(0, this.eng - (dv - 4.5) * (F * (tx > .3 ? .03 : .012) + (L + P) * (tx > .3 ? .012 : .004) + R * .004));
-    if (dv > 4) { let bi = 0, bd = 1e9; for (let i = 0; i < 4; i++) { const d = Math.hypot((i < 2 ? hl * .57 : -hl * .57) - x, (i % 2 ? hw : -hw) - y); if (d < bd) { bd = d; bi = i; } } const s = (dv - 4) * .045 * clamp(1.7 - bd, .25, 1.1); this.bend[bi] = Math.min(1, this.bend[bi] + s); if (dv > 9 && bd < 1.35 && Math.random() < (dv - 6) * .06 || this.bend[bi] > .9) this.flat[bi] = 1; }
+    if (dv > 5.5) this.eng = Math.max(0, this.eng - (dv - 5.5) * (F * (tx > .3 ? .03 : .012) + (L + P) * (tx > .3 ? .012 : .004) + R * .004));
+    if (dv > 6) { let bi = 0, bd = 1e9; for (let i = 0; i < 4; i++) { const d = Math.hypot((i < 2 ? hl * .57 : -hl * .57) - x, (i % 2 ? hw : -hw) - y); if (d < bd) { bd = d; bi = i; } } /* zawieszenie cierpi tylko od mocnych uderzeń blisko koła */ const s = (dv - 6) * .05 * clamp(1.45 - bd, 0, 1); this.bend[bi] = Math.min(1, this.bend[bi] + s); if (dv > 11 && bd < 1.1 && Math.random() < (dv - 10) * .07 || this.bend[bi] > .9) this.flat[bi] = 1; }
     return dv;
   }
+  /* koło uderzone o próg albo przy twardym lądowaniu */
+  kolo(i, s) { if (!DMG.mode) return; this.n++; this.bend[i] = Math.min(1, this.bend[i] + s * .5); if (this.bend[i] > .9 || s > .16 && Math.random() < s) this.flat[i] = 1; }
   /* to samo dla punktu i normalnej w układzie świata */
   hitAt(o, px, pz, nx, nz, dv) { const c = Math.cos(o.yaw), s = Math.sin(o.yaw), X = px - o.x, Z = pz - o.z; return this.hit(clamp(c * X - s * Z, -this.hl, this.hl), clamp(s * X + c * Z, -this.hw, this.hw), c * nx - s * nz, s * nx + c * nz, dv); }
   /* ocieranie: tylko lakier */
@@ -48,7 +50,7 @@ export class Damage {
   /* wpływ na jazdę */
   get on() { return DMG.mode === 2; }
   get power() { return this.zal ? 0 : !this.on ? 1 : this.eng <= 0 ? 0 : .4 + .6 * Math.min(1, this.eng * 1.25); }
-  get pull() { const { bend: b, flat: f } = this; return this.on ? clamp((b[1] - b[0]) * .035 + (f[1] - f[0]) * .03 + (f[3] - f[2]) * .008, -.06, .06) : 0; }
+  get pull() { const { bend: b, flat: f } = this; return this.on ? clamp(Math.sign(b[1] - b[0]) * Math.max(0, Math.abs(b[1] - b[0]) - .22) * .04 + (f[1] - f[0]) * .03 + (f[3] - f[2]) * .008, -.06, .06) : 0; }
 }
 
 /* ---------- gięcie blach: przesunięcie wierzchołka i natężenie uszkodzenia ---------- */

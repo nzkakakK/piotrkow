@@ -2,7 +2,7 @@
 import { T, U, clamp, lerp, damp, wrap, sstep, std, build, mat4, colMat } from './core.js';
 import { A } from './peds.js';
 import { LUSTRO, fala } from './woda.js';
-export function createMotion({ scene, world, people, foot, fx, audio, view, P }) {
+export function createMotion({ scene, world, people, foot, fx, audio, view, P, fleet }) {
   const J = { t: -1, air: false, v0: 3.9, land: 0, down: 0, held: false }, O = { c: A.idle, p: 0, w: 0, h: 0 }; let still = 0, gest = 0, gk = 0, sw = 0, deep = 0, wake = 0, ub = 0, sub = false, dp = 0, bub = 0, side = 1; J.o2 = 45; const silt = () => { for (let i = 0; i < 3; i++) fx.add(foot.x + (Math.random() - .5) * .6, foot.y - .25, foot.z + (Math.random() - .5) * .6, (Math.random() - .5) * .4, .12, (Math.random() - .5) * .4, 1, .22, .2, 2.4); };
   const RC = new T.Color(), RM = new T.Matrix4(), ring = (x, z, s = 1.2) => world.woda.ring(x, z, Math.min(1.6, s * .75)); /* kręgi rozchodzą się w cieniowaniu tafli */
   const splash = (x, z, n, v = 2.4) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, k = Math.random() * v * .6; fx.add(x + Math.cos(a) * .25, LUSTRO + .05, z + Math.sin(a) * .25, Math.cos(a) * k, v * (.5 + Math.random() * .6), Math.sin(a) * k, 6, .1 + Math.random() * .08, .75, .5 + Math.random() * .35); } };
@@ -14,7 +14,7 @@ export function createMotion({ scene, world, people, foot, fx, audio, view, P })
   const M = {
     J, O, depth, ring, splash, get swim() { return sw > .5; }, get sub() { return sub; }, get o2() { return J.o2; }, get deep() { return deep; }, get air() { return J.air; }, get down() { return J.down > 0; },
     clear() { J.t = -1; J.air = false; J.down = 0; O.w = 0; sw = deep = dp = 0; sub = false; J.o2 = 45; still = 0; D.c = null; D.o = D.to = 0; },
-    openDoor(c, side, col) { D.c = c; D.s = side; D.col = col; D.to = 1; }, closeDoor() { D.to = 0; },
+    openDoor(c, side, col, typ) { D.c = c; D.t = typ; D.s = side; D.col = col; D.to = 1; }, closeDoor() { D.to = 0; },
     knock(v) { if (J.down > 0 || sw > .5) return; J.down = 2.6; J.t = -1; J.air = false; foot.v = 0; view.shake = Math.min(1, view.shake + v * .08); audio.crash?.(.18); },
     /* pion: skok, spadanie, lądowanie, woda; zwraca nowe foot.y */
     vertical(dt, want, floor, dive = 0, look = 0) {
@@ -46,7 +46,8 @@ export function createMotion({ scene, world, people, foot, fx, audio, view, P })
       const r = foot.r || 0; if (foot.sit) people.draw(i, foot.x, foot.y, foot.z, foot.yaw, 1, 6, foot.ip, 6, foot.ip, 0, cam, 0, 0, o, { c: 6, p: 0, w: 0, h: O.h }); else if (r > .01) people.draw(i, foot.x, foot.y, foot.z, foot.yaw, 1, 0, foot.ph, 2, foot.ph, Math.min(.999, r), cam, foot.lp, foot.lr, o, O); else people.draw(i, foot.x, foot.y, foot.z, foot.yaw, 1, um ? 8 : 1, foot.ip, um ? 7 : 0, foot.ph, foot.w > .98 ? .999 : foot.w, cam, foot.lp, foot.lr, o, O);
     },
     update(dt) {
-      D.o = D.to > D.o ? Math.min(1, D.o + dt * 3.6) : Math.max(0, D.o - dt * 4.2); const c = D.c; door.visible = hole.visible = !!c && D.o > .01; if (!door.visible) { if (D.to === 0) D.c = null; return; }
+      D.o = D.to > D.o ? Math.min(1, D.o + dt * 3.6) : Math.max(0, D.o - dt * 4.2); const c = D.c; door.visible = hole.visible = !!c && D.o > .01; if (!door.visible) { if (D.to === 0) D.c = null; if (D.f) { D.f.sk.visible = D.f.ot.visible = false; D.f = null; } return; }
+      const F = fleet && D.t ? D.f = fleet.drzwi(D.t, D.s) : null; if (F) { /* drzwi z siatki auta */ door.visible = hole.visible = false; const e = D.o * D.o * (3 - 2 * D.o), y = c.heave ?? c.gy ?? c.y ?? 0; RM.makeRotationY(c.yaw).setPosition(c.x, y, c.z); F.ot.matrixAutoUpdate = false; F.ot.matrix.copy(RM); F.ot.matrixWorldNeedsUpdate = true; const [hx, hz] = F.zaw, z = hz * D.s; RM.multiply(new T.Matrix4().makeTranslation(hx, 0, z)).multiply(new T.Matrix4().makeRotationY(D.s * e * 1.15)).multiply(new T.Matrix4().makeTranslation(-hx, 0, -z)); F.sk.setMatrixAt(0, RM); F.sk.instanceMatrix.needsUpdate = true; const a = F.sk.geometry.attributes.iCol, k = D.col || RC.setRGB(1, 1, 1); a.array.set([k.r, k.g, k.b, -1.37]); a.needsUpdate = true; F.sk.visible = F.ot.visible = true; return; }
       const sp = c.sp || c, hw = (c.hw || sp.hw), ex = sp.eye?.[0] ?? -.28, x = ex + 1.02, y0 = (c.gy ?? c.y ?? 0) + (sp.eye?.[1] ?? 1.2) - .84, s = D.s, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), px = c.x + cs * x + sn * s * (hw - .03), pz = c.z - sn * x + cs * s * (hw - .03), e = D.o * D.o * (3 - 2 * D.o); RM.compose(new T.Vector3(px, y0, pz), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), c.yaw + s * e * 1.2), new T.Vector3(1, 1, s)); door.setMatrixAt(0, RM); door.setColorAt(0, D.col || RC.setRGB(1, 1, 1)); door.instanceMatrix.needsUpdate = door.instanceColor.needsUpdate = true;
       hole.position.set(c.x + cs * (x - .52) + sn * s * (hw + .012), y0 + .5, c.z - sn * (x - .52) + cs * s * (hw + .012)); hole.rotation.set(0, c.yaw + (s < 0 ? Math.PI : 0), 0); hole.scale.set(.92, .98, 1);
     }, light: 1,

@@ -28,7 +28,7 @@ export function arrayTex(cs, linear, an = 8) { const s = cs[0].width, d = new Ui
     ` + a); }
 export const U = { // wspólne dla wszystkich materiałów
   uTime: { value: 0 }, uPr: { value: 0 }, uDr: { value: null }, uSl: { value: null }, uSlC: { value: new T.Vector4(0, 0, 1, 0) }, uFa: { value: null }, uFaC: { value: new T.Vector4() }, uUnd: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uLamp: { value: 0 }, uNight: { value: 0 }, uLight: { value: null }, uB: { value: new T.Vector4() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Color() }, uWind: { value: 1 }, uSurf: { value: null }, uCam: { value: new T.Vector3() }, uCamR: { value: new T.Vector3() }, uRel: { value: null }, uRelB: { value: new T.Vector4(0, 0, 1, 0) },
-  uAuto: { value: new T.Vector4() }, uFh: { value: null }, uMd: { value: null }, uMn: { value: null }, uNeon: { value: null }, uNeB: { value: new T.Vector4(0, 0, 1, 0) }, uNeK: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uEnvP: { value: new T.Vector3() }, uHor: { value: new T.Color() }, uTop: { value: new T.Color() }, uHaze: { value: new T.Color() }, uGlow: { value: new T.Color() }, uFog: { value: new T.Vector2(.001, 1) },
+  uAuto: { value: new T.Vector4() }, uGr: { value: new T.Vector4() }, /* gracz: korony drzew między nim a kamerą są wycinane */ uFh: { value: null }, uMd: { value: null }, uMn: { value: null }, uNeon: { value: null }, uNeB: { value: new T.Vector4(0, 0, 1, 0) }, uNeK: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uEnvP: { value: new T.Vector3() }, uHor: { value: new T.Color() }, uTop: { value: new T.Color() }, uHaze: { value: new T.Color() }, uGlow: { value: new T.Color() }, uFog: { value: new T.Vector2(.001, 1) },
 };
 /* szum z małej tekstury zamiast liczenia w shaderze: jeden odczyt na próbkę (kratka 32 jednostki; R = kilka oktaw, G = jedna oktawa) */
 U.uNz = { value: (() => {
@@ -66,8 +66,8 @@ export function patch(m, o = {}) {
           q=instanceMatrix*q; qn=mat3(instanceMatrix)*qn;
         #endif
         vW=(modelMatrix*q).xyz; vWN=normalize(mat3(modelMatrix)*qn); ${o.vworld || ''} }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uWet,uSnow,uLamp,uNight; uniform sampler2D uLight; uniform vec4 uB; uniform vec3 uSun,uSunC,uHor,uTop,uHaze,uGlow; uniform vec2 uFog; uniform vec3 uCam; ${ne ? 'uniform sampler2D uNeon; uniform vec4 uNeB; uniform float uNeK;' : ''} ${env ? 'uniform samplerCube uEnv; uniform float uEnvK; uniform vec3 uEnvP;' : ''} ${fk ? 'uniform sampler2D uFh; uniform mediump sampler2DArray uMd,uMn; float fR=0., ceg=0.; vec2 fN=vec2(0.); vec3 fT=vec3(1.,0.,0.), fB=vec3(0.,0.,1.);' : ''} ${NOISE} ${HAZE} ${o.fhead || ''}`)
-      .replace('#include <map_fragment>', `${o.map ?? '#include <map_fragment>'}
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uWet,uSnow,uLamp,uNight; uniform sampler2D uLight; uniform vec4 uB; uniform vec3 uSun,uSunC,uHor,uTop,uHaze,uGlow; uniform vec2 uFog; uniform vec3 uCam; uniform vec4 uGr; ${ne ? 'uniform sampler2D uNeon; uniform vec4 uNeB; uniform float uNeK;' : ''} ${env ? 'uniform samplerCube uEnv; uniform float uEnvK; uniform vec3 uEnvP;' : ''} ${fk ? 'uniform sampler2D uFh; uniform mediump sampler2DArray uMd,uMn; float fR=0., ceg=0.; vec2 fN=vec2(0.); vec3 fT=vec3(1.,0.,0.), fB=vec3(0.,0.,1.);' : ''} ${NOISE} ${HAZE} ${o.fhead || ''}`)
+      .replace('#include <map_fragment>', `${/^(liscie|lisc2|tree)$/.test(kt) ? 'if(uGr.w>.5){ vec3 ga=vW-uCam, gb=uGr.xyz-uCam; float gl=length(gb), gt=dot(ga,gb)/gl; if(gt<gl-.9&&gt>-3.&&length(ga-gb*(gt/gl))<1.5+.9*h21(floor(gl_FragCoord.xy)*.37)+max(0.,gt)*.06) discard; }\n' : ''}${o.map ?? '#include <map_fragment>'}
         vec2 lu=(vW.xz-uB.xy)/uB.zw; vec3 lm=texture2D(uLight,lu).rgb; float sn=0., pd=0.;
         ${o.color || ''}
         ${fk ? `{ vec3 fa=abs(vWN); bool gor=fa.y>.6; vec2 fu; if(gor) fu=vW.xz; else if(fa.x>fa.z){ fu=vec2(vW.z,-vW.y); fT=vec3(0.,0.,1.); fB=vec3(0.,-1.,0.); } else { fu=vec2(vW.x,-vW.y); fB=vec3(0.,-1.,0.); }
@@ -94,7 +94,7 @@ export function patch(m, o = {}) {
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);').replace('#include <opaque_fragment>', '#include <opaque_fragment>').replace('#include <colorspace_fragment>', '').replace('gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);', 'gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);\n#include <colorspace_fragment>');
     s.vertexShader = '#define USE_RELIEF\n' + s.vertexShader; o.after?.(s);
   };
-  m.customProgramCacheKey = () => 'p' + (fk ? 'akt_' : '') + (o.odb ? 'odb' : '') + (o.key || JSON.stringify([o.vert, o.color, o.snow, o.wet, o.emis, o.map])) + gl;
+  m.userData.klucz = o.key || ''; m.customProgramCacheKey = () => 'p' + (fk ? 'akt_' : '') + (o.odb ? 'odb' : '') + (o.key || JSON.stringify([o.vert, o.color, o.snow, o.wet, o.emis, o.map])) + gl;
   return m;
 }
 /* o: jak w MeshLambertMaterial; roughness i metalness zamieniają się w siłę płaskiego odblasku */
