@@ -76,8 +76,16 @@ export function patch(m, o = {}) {
           else if(gi==0) tn=vec3(.60,.62,.65); else if(gi==1) tn=vec3(.82,.83,.85); else if(gi==2){ la=1.; sk=.5; tn=vec3(1.18,1.32,1.6); } else if(gi==3){ la=9.; sk=.5; tn=vec3(1.25,1.38,1.85); } else if(gi==4){ la=2.; sk=.42; tn=vec3(3.1,3.3,3.5); } else if(gi==5){ la=2.; sk=.42; tn=vec3(3.4,2.1,1.7); } else if(gi==6){ la=1.; sk=.25; tn=vec3(1.45,1.62,1.95); }
           else if(gi==7){ la=6.; sk=.6; tn=vec3(.95,1.08,1.45); } else if(gi==9){ la=6.; sk=.3; tn=vec3(1.75,1.8,1.95); } else if(gi==10){ la=6.; sk=.4; tn=vec3(1.5,.85,.8); } else if(gi==11){ la=6.; sk=.3; tn=vec3(.8,.76,.72); } else if(gi==12){ la=7.; sk=.33; tn=vec3(.72,.86,1.1); } else if(gi==13){ la=4.; sk=.3; tn=vec3(.62,1.08,.9); } else ud=0.;
           vec4 h2=texture2D(uFh,fu*.085+.37); float mie=smoothstep(.42,.58,vn(fu*.31+3.)); bool wz=la>.5&&la<3.5; vec3 g1=texture(uMd,vec3(fu*sk,la)).rgb, q1=texture(uMn,vec3(fu*sk,la)).rgb; if(!wz){ vec2 f2=vec2(fu.y,-fu.x)*sk*.83+.37; g1=mix(g1,texture(uMd,vec3(f2,la)).rgb,mie); vec3 q2=texture(uMn,vec3(f2,la)).rgb; q1=mix(q1,vec3(1.-q2.y,q2.x,q2.z),mie); }
+
+#if KL==0
           if(gi<2&&gor){ vec3 pe=texture(uMd,vec3(fu*.16,15.)).rgb; g1*=mix(1.,clamp(pe.g*8.,.25,1.12),smoothstep(.5,.62,vn(fu*.07+9.))); }
-          vec3 g2=g1*tn*(.74+.52*h2.b); if(gi==13) g2=mix(g2,texture(uMd,vec3(fu*.27,5.)).rgb*vec3(.55,.80,.60),smoothstep(.45,.7,vn(fu*.11))*.7); diffuseColor.rgb=mix(diffuseColor.rgb,g2*mix(.62,1.,vK),ud); fN=vec2(q1.x-.5,.5-q1.y)*2.*(ud*.9); fR=1.-q1.z;` : `
+
+#endif
+          vec3 g2=g1*tn*(.74+.52*h2.b);
+#if KL==3
+ if(gi==13) g2=mix(g2,texture(uMd,vec3(fu*.27,5.)).rgb*vec3(.55,.80,.60),smoothstep(.45,.7,vn(fu*.11))*.7);
+#endif
+ diffuseColor.rgb=mix(diffuseColor.rgb,g2*mix(.62,1.,vK),ud); fN=vec2(q1.x-.5,.5-q1.y)*2.*(ud*.9); fR=1.-q1.z;` : `
           vec4 h2=texture2D(uFh,fu*.085+.37); float la=8., sk=.4, av=.40; ${o.key === 'bld' ? 'if(gor||vWN.y>.25){ if(vI.x>8.5&&vI.x<9.5||vI.x>10.5&&vI.x<11.5){ la=11.; fu=vec2(vB.x,-vB.y)*1.5; sk=.5; av=.195; } else { la=9.; av=.22; } } else if(vI.x>.5&&vI.x<1.5||vI.x>13.5) la=8.; else { la=9.; av=.22; }' : kt === 'obj' ? 'if(ceg>.5){ la=10.; sk=.55; av=.055; } else if(vWN.y>.3&&vWN.y<.97){ la=12.; av=.105; }' : o.key === 'coltree' ? 'la=13.; av=.10; sk=.6;' : ''}
           vec3 szk=diffuseColor.rgb; vec3 g1=texture(uMd,vec3(fu*sk,la)).rgb, q1=texture(uMn,vec3(fu*sk,la)).rgb; float gm=dot(g1,vec3(.3,.6,.1))/av; ${kt === 'obj' ? 'if(ceg>.5) diffuseColor.rgb=mix(diffuseColor.rgb*gm,g1*1.9,.55); else' : ''} diffuseColor.rgb*=mix(1.,clamp(gm,.25,1.9),${fk[0].toFixed(2)}); float k=.84+.32*h2.b;
           if(!gor){ float zac=texture2D(uFh,vec2(fu.x*.21,fu.y*.012)).g; k*=1.-.26*smoothstep(.52,.72,zac)*smoothstep(.35,.6,h2.b); k*=mix(.70,1.,smoothstep(0.,.9,vW.y+h2.b*.7-.35)); } diffuseColor.rgb*=mix(1.,k,${fk[0].toFixed(2)}); fN=vec2(q1.x-.5,.5-q1.y)*2.*${fk[1].toFixed(2)}; fR=1.-q1.z; ${o.key === 'bld' ? 'fN*=1.-min(gG*4.,1.); diffuseColor.rgb=mix(diffuseColor.rgb,szk,min(gG*1.5,1.));' : kt === 'obj' ? 'if(oG>0.){ fN*=.05; diffuseColor.rgb=szk; }' : ''}`} }` : ''}

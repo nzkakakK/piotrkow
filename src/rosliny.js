@@ -10,29 +10,50 @@ export const lakU = () => ({ uDr: U.uDr, uPr: U.uPr });
 export const LAKY = '{ vec2 lk=lak((modelMatrix*vec4(position,1.)).xz); if(transformed.y>.01&&transformed.y<.13&&lk.x<3.) transformed.y*=smoothstep(.5,2.6,lk.x); }';
 export const lakH = (C, x, z, h) => { if (!C?.lak || h < .05 || h > .13) return h; const i = clamp((x - C.x0) * 1.28 | 0, 0, 511), j = clamp((z - C.z0) * 1.28 | 0, 0, 511), d = clamp((C.lak[(j * 512 + i) * 2] / 16 - 4) / 2.1, 0, 1); return h * d * d * (3 - 2 * d); };
 /* grunt: spękany brzeg i starta linia dróg za miastem, piach wchodzący na asfalt, pola, łąki i koszone trawniki */
-export const LAKG = `if(vWN.y>.5&&(vL<7.5||vL>8.5)&&vL<19.5){ vec2 lk=lak(vW.xz); float d=lk.x+2.8, n=fbm(vW.xz*.9), n2=vn(vW.xz*6.3); vec3 c=diffuseColor.rgb;
+export const LAKG = `
+#if KL>=2||(KL==0&&WIEJ==1)
+if(vWN.y>.5&&(vL<7.5||vL>8.5)&&vL<19.5){ vec2 lk=lak(vW.xz); float d=lk.x+2.8, n=fbm(vW.xz*.9), n2=vn(vW.xz*6.3); vec3 c=diffuseColor.rgb;
+
+#if KL==0
   if(vL<1.5&&lk.x<.6){ vec3 pi=texture(uMd,vec3(vW.xz*.37,6.)).rgb*vec3(1.02,.98,.92), pe=texture(uMd,vec3(vW.xz*.23,15.)).rgb, pf=texture(uMd,vec3(vW.zx*.41+.3,15.)).rgb; float n3=fbm(vW.xz*.055+3.), br=smoothstep(1.1,2.5,d+(n-.5)*1.6); c*=mix(1.,clamp(pe.g*7.,.22,1.1),.35+.65*br)*mix(1.,clamp(pf.g*7.,.3,1.1),br*.8); c*=mix(vec3(1.12,1.10,1.06),vec3(1.32,1.27,1.16),smoothstep(.35,.6,n3)); c*=1.-.18*smoothstep(.35,.0,abs(d-.95))*(.6+n);
     float ln=smoothstep(.075,.05,abs(d-2.36))*smoothstep(.30,.62,n2*.45+n*.75); c=mix(c,vec3(.56,.55,.51),ln*.86); c=mix(c,pi*.9,smoothstep(2.5,2.78,d+(n-.5)*1.15+(n2-.5)*.18)); }
-  else if(vL>8.5&&vL<9.5&&lk.x<6.||vL>10.5){ vec3 pi=texture(uMd,vec3(vW.xz*.37,6.)).rgb*vec3(1.02,.98,.92), la=texture(uMd,vec3(vW.xz*.29,5.)).rgb; float n3=fbm(vW.xz*.055+3.); vec3 tr=la*mix(vec3(.50,.50,.27),vec3(.78,.66,.40),smoothstep(.38,.66,n3))*(.75+.5*n);
+
+#else
+  if(vL>8.5&&vL<9.5&&lk.x<6.||vL>10.5){ vec3 pi=texture(uMd,vec3(vW.xz*.37,6.)).rgb*vec3(1.02,.98,.92), la=texture(uMd,vec3(vW.xz*.29,5.)).rgb; float n3=fbm(vW.xz*.055+3.); vec3 tr=la*mix(vec3(.50,.50,.27),vec3(.78,.66,.40),smoothstep(.38,.66,n3))*(.75+.5*n);
     if(vL<9.5) c=mix(pi,tr*.9,smoothstep(.40,.62,n+(d-3.3)*.55+(n2-.5)*.25));
     else { vec3 tk=c*mix(vec3(.80,.86,.80),vec3(1.05,.96,.78),smoothstep(.35,.68,n3)); /* trawnik */
       if(vL>13.5){ vec3 pt=vL<14.5?pi*vec3(.52,.40,.31)*(.8+.4*n):la*(vL<15.5?vec3(.44,.54,.25):vL<16.5?vec3(1.02,.84,.48):vL<17.5?vec3(.38,.48,.24):vL<18.5?vec3(.82,.74,.42):vec3(.98,.84,.27))*(.75+.5*n); tk=pt; tr=pt; }
       else if(vL<12.5) tk=tr=mix(c,tr,vL<11.5?0.:.45);
       c=mix(tk,tr,smoothstep(.05,.6,lk.y)); if(lk.x<3.) c=mix(pi*.85,c,smoothstep(3.2,4.3,d+(n-.5)*2.)); } }
-  diffuseColor.rgb=mix(diffuseColor.rgb,c,1.-sn); }`;
+
+#endif
+  diffuseColor.rgb=mix(diffuseColor.rgb,c,1.-sn); }
+#endif
+`;
 /* piasek plaży i placów zabaw oraz śnieg: materiały ze zdjęć (warstwy 16..20), relief dołków i zasp, mokry pas przy wodzie, koleiny */
 export const SYPF = `uniform sampler2D uSurf; ${SLAD}
 /* wydeptane dołki: nieregularne owale w siatce; xy = pochylenie, z = głębokość */
 vec3 dolki(vec2 p, float k){ vec2 q=p*k, c=floor(q); vec3 o=vec3(0.); for(int i=-1;i<2;i++) for(int j=-1;j<2;j++){ vec2 g=c+vec2(i,j); float a=h21(g)*6.283, r=.20+.22*h21(g+7.1); vec2 d=q-g-vec2(h21(g+3.3),h21(g+5.7)); vec2 e=vec2(cos(a)*d.x+sin(a)*d.y,(cos(a)*d.y-sin(a)*d.x)*1.55); float l=length(e)/r, w=step(.25,h21(g+9.4)); if(l<1.7){ float h=exp(-l*l*1.9); o.xy+=normalize(d+1e-4)*l*h*w; o.z+=(h-.35*exp(-(l-1.25)*(l-1.25)*9.))*w; } } return o; }`;
 export const SYPKIE = `if(vWN.y>.5){ float dc=length(vW-uCam), bl=1.-smoothstep(14.,46.,dc); vec2 P=vW.xz, P2=mat2(.8,-.6,.6,.8)*P; vec3 nz=vec3(0.); float uz=0.;
   /* ślad: przesunięcie zależne od kąta patrzenia daje wrażenie wgłębienia */
-  vec2 PS=P; vec4 sl=vec4(0.); vec2 sg=vec2(0.); { vec2 ed=abs(P-uSlC.xy); if(max(ed.x,ed.y)<uSlC.w){ vec3 vd=(vW-uCam)/dc; vec2 kr=vd.xz/max(-vd.y,.22)*(sn>.2?.10:.075); for(int i=0;i<2;i++) PS=P-kr*sladH(PS); sl=slad(PS); float e=.032; sg=vec2(sladH(PS+vec2(e,0.))-sladH(PS-vec2(e,0.)),sladH(PS+vec2(0.,e))-sladH(PS-vec2(0.,e))); } }
+  vec2 PS=P; vec4 sl=vec4(0.); vec2 sg=vec2(0.);
+#if KL<2&&SNIEG==0
+  if(max(abs(P.x-uSlC.x),abs(P.y-uSlC.y))<uSlC.w) sl=slad(P);
+#else
+  { vec2 ed=abs(P-uSlC.xy); if(max(ed.x,ed.y)<uSlC.w){ vec3 vd=(vW-uCam)/dc; vec2 kr=vd.xz/max(-vd.y,.22)*(sn>.2?.10:.075); for(int i=0;i<2;i++) PS=P-kr*sladH(PS); sl=slad(PS); float e=.032; sg=vec2(sladH(PS+vec2(e,0.))-sladH(PS-vec2(e,0.)),sladH(PS+vec2(0.,e))-sladH(PS-vec2(0.,e))); } }
+
+#endif
   if(sn<.3&&sl.b>.01){ float b=sl.b*(1.-uWet)*(vL>8.5&&vL<9.5?0.:1.); diffuseColor.rgb*=1.-.48*b; pd=max(pd,b*.35); }
   if(sn<.3&&vL>9.5&&sl.r+sl.g>.01){ bool tr=vL>11.5&&vL<13.5; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(tr?vec3(.72,.70,.62):vec3(.62,.58,.54)),smoothstep(.05,.7,sl.r)); nz.xz-=sg*(tr?.35:.9); uz=1.; }
   /* brzeg: mokra skarpa, wilgoć podchodząca z falą i cienki rąbek piany tam, dokąd woda sięga */
+
+#if BRZEG==1
   if(vBr>.004&&sn<.5){ float nb=fbm(P*.9), nk=vn(P*5.); float fal=sin(uTime*.8+fbm(P*.23+2.)*9.)*.5+.5, zas=.70-.075*fal-.22*(nb-.5), mk=smoothstep(.30,.62,vBr+(nb-.5)*.3); bool pi2=vL>8.5&&vL<9.5;
     if(!pi2) diffuseColor.rgb=mix(diffuseColor.rgb,texture(uMd,vec3(P*.33,6.)).rgb*vec3(.50,.44,.36)*(.7+.5*nk),smoothstep(.22,.5,vBr+(nb-.5)*.35));
     diffuseColor.rgb*=1.-.34*mk; pd=max(pd,mk*.22); float fl=smoothstep(zas-.03,zas+.03,vBr); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.205,.115)*(.8+.4*nk),smoothstep(.44,.74,vBr+(nb-.5)*.5+(nk-.5)*.12)*.92); diffuseColor.rgb*=1.-.15*fl; pd=max(pd,fl*.16); float ra=smoothstep(zas-.03,zas-.004,vBr)*(1.-smoothstep(zas+.004,zas+.035,vBr))*smoothstep(.35,.7,nk); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.62,.58),ra*.5*smoothstep(.1,.5,fal)); }
+
+#endif
+#if PLAZA==1
   if(vL>8.5&&vL<9.5||vL>12.5&&vL<13.5){ float lx=lak(P).x; vec2 jt=vec2(vn(P*2.1),vn(P*2.1+31.))-.5; float sid=texture2D(uSurf,(P+jt*2.6-uB.xy)/uB.zw).r*255.; bool pl=vL<9.5, brz=sid>8.5&&sid<9.5;
     if(lx>6.&&(pl||brz)){ float m1=fbm(P*.05), m2=fbm(P*.43+9.), wt=0.; for(int i=0;i<12;i++){ float fi=float(i), a=fi*2.39996, r=.5+fi*.34; wt+=smoothstep(.0,.04,texture2D(uWat,(P+vec2(cos(a),sin(a))*r-uB.xy)/uB.zw).r); } wt/=12.; float mok=smoothstep(.0,.34,wt+(m2-.5)*.22-.02), kra=smoothstep(.0,.07,wt+(m2-.5)*.16)*(1.-smoothstep(.10,.26,wt+(m2-.5)*.16));
       vec3 g1=texture(uMd,vec3(P*.46,16.)).rgb/vec3(.299,.222,.127), g2=texture(uMd,vec3(P2*.137,16.)).rgb/vec3(.299,.222,.127), n1=texture(uMn,vec3(P*.46,16.)).rgb; vec3 c=vec3(.52,.415,.275)*mix(vec3(.90,.89,.86),vec3(1.10,1.08,1.05),smoothstep(.36,.66,m1))*mix(g1*g1,vec3(1.),.35)*mix(vec3(1.),g2,.8); c*=.90+.2*h21(floor(P*170.))*bl+.1*(1.-bl);
@@ -41,6 +62,9 @@ export const SYPKIE = `if(vWN.y>.5){ float dc=length(vW-uCam), bl=1.-smoothstep(
       vec3 mu=texture(uMd,vec3(P*.40+.3,17.)).rgb*3.6; c=mix(c,mu*vec3(1.,.95,.86),clamp(kra*.85+.55*smoothstep(.70,.80,vn(P*.9+50.))*smoothstep(.5,.62,m2),0.,.9)*smoothstep(.10,.34,dot(mu,vec3(.34))+.12));
       c*=mix(vec3(1.),vec3(.47,.44,.42),mok); nz.xz+=(n1.xy-.5)*vec2(1.,-1.)*mix(.9,.35,mok);
       if(!pl){ float t=smoothstep(.25,.7,vn(P*7.)+.25); c=mix(diffuseColor.rgb,c,t); uz=t; nz*=t; } diffuseColor.rgb=mix(diffuseColor.rgb,c,1.-sn); nz*=1.-sn; pd=max(pd,mok*mok*.5*(1.-sn)); if(pl) fN=vec2(0.); if(pl){ diffuseColor.rgb*=(1.-.34*smoothstep(.05,.8,sl.r))*mix(vec3(1.),vec3(.90,.86,.80),smoothstep(.3,.9,sl.r))*(1.+.10*sl.g*(1.-sl.r)); nz.xz-=sg*1.5*(1.-sn); } } }
+
+#endif
+#if SNIEG==1
   if(sn>.02&&(vL<7.5||vL>8.5)){ float m1=fbm(P*.045+2.), m2=fbm(P*.37), m3=vn(P*1.9); bool jez=vL<2.5, cho=vL>2.5&&vL<7.5; vec3 f1=texture(uMd,vec3(P*.31,18.)).rgb/.386, u1=texture(uMd,vec3(P2*.37,19.)).rgb/.485, nf=texture(uMn,vec3(P*.31,18.)).rgb, nu=texture(uMn,vec3(P2*.37,19.)).rgb;
     float ud=jez?.75:cho?mix(.45,1.,smoothstep(.35,.6,m2)):.75*smoothstep(.60,.70,fbm(P*.11+40.)); vec3 c=mix(vec3(.80,.835,.89),vec3(.90,.91,.93),smoothstep(.35,.65,m1))*mix(mix(vec3(1.),f1,.55),mix(vec3(1.),u1,.95),ud); c*=.965+.07*h21(floor(P*140.))*bl; vec2 e=vec2(.35,0.); float h0=vn(P*.55)+.45*vn(P*1.3); vec2 gr=vec2(vn((P+e)*.55)+.45*vn((P+e)*1.3)-h0,vn((P+e.yx)*.55)+.45*vn((P+e.yx)*1.3)-h0)/.35; vec3 ns=vec3(0.);
     ns.xz=-gr*(jez?.10:cho?.12:.34)*(1.-smoothstep(60.,160.,dc)); c*=1.+clamp((h0-.72)*.22,-.10,.06); vec2 qf=(nf.xy-.5)*vec2(1.,-1.)*.9, qu=(nu.xy-.5)*vec2(1.,-1.); qu=vec2(.8*qu.x-.6*qu.y,.6*qu.x+.8*qu.y)*1.7; ns.xz+=mix(qf,qu,ud)*(1.-.6*sl.r); ns.xz-=sg*1.35; c*=mix(vec3(1.),vec3(.80,.83,.88),smoothstep(.05,.7,sl.r)); c*=1.+.05*sl.g*(1.-sl.r);
@@ -48,9 +72,13 @@ export const SYPKIE = `if(vWN.y>.5){ float dc=length(vW-uCam), bl=1.-smoothstep(
     else if(!cho&&vL>10.5){ vec3 pz=texture(uMd,vec3(P*.44,20.)).rgb; float k=max(smoothstep(.54,.68,fbm(P*.13+11.)*.75+m2*.25),smoothstep(.45,.85,sl.r)*.75); c=mix(c,pz*1.9,k*.8); ns.xz+=(texture(uMn,vec3(P*.44,20.)).xy-.5)*vec2(1.,-1.)*k*1.2; }
     c=min(c,vec3(.93)); diffuseColor.rgb=mix(diffuseColor.rgb,c,smoothstep(.1,.75,sn)); nz=mix(nz,ns,sn); uz=max(uz,sn);
     vec2 is=floor(P*62.); vec3 vv=normalize(uCam-vW); float isk=step(.9965,h21(is))*pow(max(0.,sin(h21(is+4.)*40.+dot(vv,vec3(23.,17.,29.)))),6.)*(1.-smoothstep(6.,22.,dc))*sn; diffuseColor.rgb+=isk*1.6; }
+
+#endif
   if(uz>0.) normal=normalize(normal+(viewMatrix*vec4(nz.x,0.,nz.z,0.)).xyz); }`;
 /* bruk rozłożony według danych mapy (vN): 1 trylinka, 2 czerwono-szara kostka, 3 szara kostka na jezdni, 4 szara „kość” */
-export const BRUK = `if(vN>.5&&vWN.y>.5){ float dc=length(vW-uCam); vec2 P=mat2(.963,.269,-.269,.963)*vW.xz; int kd=int(vN+.5); vec2 id, gr=vec2(0.); float ed, px=length(fwidth(P))*.7, m1=fbm(vW.xz*.07+4.), m2=vn(vW.xz*1.7); vec3 c, be=texture(uMd,vec3(P*(kd==1?1.3:1.9),9.)).rgb*4.5;
+export const BRUK = `
+#if KL==1
+if(vN>.5&&vWN.y>.5){ float dc=length(vW-uCam); vec2 P=mat2(.963,.269,-.269,.963)*vW.xz; int kd=int(vN+.5); vec2 id, gr=vec2(0.); float ed, px=length(fwidth(P))*.7, m1=fbm(vW.xz*.07+4.), m2=vn(vW.xz*1.7); vec3 c, be=texture(uMd,vec3(P*(kd==1?1.3:1.9),9.)).rgb*4.5;
   if(kd==1){ vec2 q=P/.36, r=vec2(1.,1.7320508), h=r*.5, a=mod(q,r)-h, b=mod(q-h,r)-h, g=dot(a,a)<dot(b,b)?a:b; id=floor((q-g)*2.+.5); vec2 ag=abs(g); float e1=dot(ag,normalize(r)), e2=ag.x; ed=(.5-max(e1,e2))*.36; gr=(e1>e2?sign(g)*normalize(r):vec2(sign(g.x),0.)); }
   else { vec2 s=kd==3?vec2(.20,.10):vec2(.20,.165); float zz=abs(fract(P.y/s.y)*2.-1.); vec2 q=P; float ro=floor(q.y/s.y); if(kd!=3) q.x+=(zz<.45?.017:-.017)*(mod(ro,2.)<.5?1.:-1.); q.x+=mod(ro,2.)*s.x*.5; id=vec2(floor(q.x/s.x),ro); vec2 f=(fract(q/s)-.5), d=(.5-abs(f))*s; ed=min(d.x,d.y); gr=d.x<d.y?vec2(sign(f.x),0.):vec2(0.,sign(f.y)); }
   float h=h21(id*.37+2.1), h2=h21(id*.71+9.3), fg=smoothstep(.10,.03,px);
@@ -58,7 +86,9 @@ export const BRUK = `if(vN>.5&&vWN.y>.5){ float dc=length(vW-uCam); vec2 P=mat2(
   else if(kd==2){ bool cz=mod(id.x+floor(id.y*.5),2.)<.5; if(fbm(vW.xz*.021+60.)>.56) cz=true; c=(cz?mix(vec3(.30,.105,.075),vec3(.40,.165,.12),h):mix(vec3(.29,.275,.25),vec3(.40,.385,.35),h))*mix(vec3(1.),be,.6); }
   else c=(kd==3?mix(vec3(.24,.235,.225),vec3(.35,.34,.32),h):mix(vec3(.31,.30,.28),vec3(.43,.415,.385),h))*mix(vec3(1.),be,.6);
   c*=.80+.4*m1; float sp=kd==1?.008:.004, fu=1.-smoothstep(sp,sp+.006+px*1.2,ed); vec3 fc=mix(vec3(.105,.095,.075),vec3(.115,.13,.055),smoothstep(.56,.72,fbm(vW.xz*.33+8.))); c=mix(c,fc,fu*mix(.18,kd==1?.80:.55,fg)); c*=1.-.10*smoothstep(.55,.7,m2);
-  diffuseColor.rgb=mix(diffuseColor.rgb,c,1.-sn); fN=vec2(0.); vec2 nk=gr*smoothstep(.020,.004,ed)*.45*fg+(vec2(h,h2)-.5)*.085*fg; nk=mat2(.963,-.269,.269,.963)*nk; normal=normalize(normal+(viewMatrix*vec4(nk.x,0.,nk.y,0.)).xyz*(1.-sn)); }`;
+  diffuseColor.rgb=mix(diffuseColor.rgb,c,1.-sn); fN=vec2(0.); vec2 nk=gr*smoothstep(.020,.004,ed)*.45*fg+(vec2(h,h2)-.5)*.085*fg; nk=mat2(.963,-.269,.269,.963)*nk; normal=normalize(normal+(viewMatrix*vec4(nk.x,0.,nk.y,0.)).xyz*(1.-sn)); }
+#endif
+`;
 const UV = c => [(c % 4) / 4 + .003, 1 - ((c >> 2) + 1) / 4 + .003, 1 / 4 - .006, 1 / 4 - .006]; // pole tablicy: u, v, szerokość, wysokość
 const LODA = 'vec2 sx=dFdx(vRo*2048.), sy=dFdy(vRo*2048.); float mi=max(0.,.5*log2(max(dot(sx,sx),dot(sy,sy)))); diffuseColor.a=min(1.,diffuseColor.a*(1.+mi*.17));';
 let tR = null; const tablica = (img, Q) => { if (tR) return tR; tR = new T.Texture(img); tR.colorSpace = T.SRGBColorSpace; tR.anisotropy = Q.an; tR.generateMipmaps = true; tR.minFilter = T.LinearMipmapLinearFilter; tR.needsUpdate = true; return tR; };
