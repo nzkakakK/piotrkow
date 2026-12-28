@@ -8,7 +8,7 @@ const STYL = {
   klasyk: { max: 200, krok: 20, tlo: ['#1c1d1f', '#0a0a0b'], ring: ['#4a4c50', '#1d1e20'], cyf: '#ffd27a', kr: '#e0a64a', igla: '#ff5a1e', akc: '#ffb040', obr: 1 },
   nowy: { max: 240, krok: 20, tlo: ['#10161d', '#05080b'], ring: ['#3a4652', '#121820'], cyf: '#e6f1fa', kr: '#7fb4dd', igla: '#ffffff', akc: '#4db4ff', obr: 1, luk: 1 },
   sport: { max: 280, krok: 20, tlo: ['#1b0d0d', '#060303'], ring: ['#c0392f', '#3a0d0a'], cyf: '#ffffff', kr: '#ff9d92', igla: '#ff2a1a', akc: '#ff4636', obr: 1 },
-  elek: { max: 220, krok: 20, tlo: ['#0c1416', '#040708'], ring: ['#27474a', '#0c1719'], cyf: '#dff7f4', kr: '#58d6c4', igla: '#58f0d6', akc: '#46e0c4', obr: 0, luk: 1, moc: 1 },
+  elek: { max: 240, krok: 20, tlo: ['#0c1416', '#040708'], ring: ['#27474a', '#0c1719'], cyf: '#dff7f4', kr: '#58d6c4', igla: '#58f0d6', akc: '#46e0c4', obr: 0, luk: 1, moc: 1 },
   ciezki: { max: 125, krok: 25, tlo: ['#e9ebe8', '#c3c7c6'], ring: ['#2e3336', '#101214'], cyf: '#16191b', kr: '#30363a', igla: '#d62a18', akc: '#2f8f4a', obr: 1, jasny: 1 },
 };
 export const stylAuta = s => s.type === 'laguna' ? 'laguna' : s.type === 'maluch' ? 'retro' : s.elek ? 'elek' : s.big ? 'ciezki' : ['klasyk', 'kombi3', 'hatch3', 'mini'].includes(s.type) ? 'klasyk' : ['coupe', 'radiowoz'].includes(s.type) ? 'sport' : 'nowy';
