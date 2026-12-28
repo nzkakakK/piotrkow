@@ -49,8 +49,8 @@ const cfg = { veh: 'laguna', weather: 'slonecznie', hour: 17.75, flow: 1, traffi
 const QL = { // cellR: promień wczytywania kafli, trees: limity drzew (pełne, proste, dalekie), treeD: progi odległości [m]
   niska: { cellR: 90, tex: 64, an: 1, shadow: 512, shadowR: 34, px: 1, dist: .5, trees: [16, 70, 1600], treeD: [16, 45, 420], grass: 0, rain: 1200, pedD: 5, cars: 18, peds: 14, fogK: 1.6, fx: 120 },
   srednia: { cellR: 150, tex: 64, an: 2, shadow: 1024, shadowR: 55, px: 1.25, dist: .7, trees: [36, 150, 3600], treeD: [26, 75, 750], grass: 2500, grassR: 34, rain: 2000, pedD: 7, cars: 30, peds: 28, fogK: 1.15, fx: 200 },
-  wysoka: { post: 1, mat: 1024, osoby: 16, dal: 300, cellR: 260, tex: 512, an: 8, shadow: 4096, shadowR: 62, leaf: 2, px: 2, dist: 1, trees: [90, 340, 9000], treeD: [45, 130, 1300], grass: 24000, grassR: 64, drob: 2600, rain: 5000, pedD: 12, cars: 50, peds: 50, fx: 360 },
-  ultra: { post: 2, mat: 2048, osoby: 24, dal: 460, cellR: 380, tex: 512, an: 16, shadow: 6144, shadowR: 90, leaf: 2, px: 2, dist: 1.4, trees: [220, 700, 14000], treeD: [80, 220, 2000], grass: 60000, grassR: 90, drob: 6000, rain: 9000, pedD: 25, cars: 70, peds: 80, fx: 420 },
+  wysoka: { post: 1, mat: 1024, osoby: 28, dal: 300, cellR: 260, tex: 512, an: 8, shadow: 4096, shadowR: 62, leaf: 2, px: 2, dist: 1, trees: [90, 340, 9000], treeD: [45, 130, 1300], grass: 24000, grassR: 64, drob: 2600, rain: 5000, pedD: 12, cars: 50, peds: 50, fx: 360 },
+  ultra: { post: 2, mat: 2048, osoby: 28, dal: 460, cellR: 380, tex: 512, an: 16, shadow: 6144, shadowR: 90, leaf: 2, px: 2, dist: 1.4, trees: [220, 700, 14000], treeD: [80, 220, 2000], grass: 60000, grassR: 90, drob: 6000, rain: 9000, pedD: 25, cars: 70, peds: 80, fx: 420 },
 };
 const Q = QL[cfg.quality] || QL.srednia;
 const save = () => store.set(cfg);

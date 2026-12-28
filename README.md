@@ -33,7 +33,10 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - `tools/auta.py` (z `tools/glb.py`): zamienia modele GLB aut na `data/auta/*.bin.gz` (3 poziomy szczegółu, koła, wnętrze) i `assets/auta/*.webp` (tekstura, maska lakieru w kanale przezroczystości); `src/auta.js`: wczytanie, tablice, malowania służb, warianty i palety lakierów
 - `src/rosliny.js`: zieleń miasta: łąki, pola, trawniki, drzewa, krzewy i pobocza dróg za miastem. Rośliny w `assets/rosliny.webp` upieczone z modeli Poly Haven (licencja CC0) skryptami z `tools/rosliny`
 - `src/slady.js`: mapa odkształceń gruntu (koleiny, odciski butów, mokre ślady) i symulacja fal na wodzie
-- `src/materialy.js`: materiały ze zdjęć (Poly Haven, licencja CC0) w `assets/mat_d.webp` i `assets/mat_n.webp`: asfalt, kostka, bruk, trawa, tynk, cegła, dachówka, kora, piasek plaży i śnieg (nowe dokłada `tools/materialy/dodaj.py`)
+- `src/materialy.js`: materiały ze zdjęć (Poly Haven, licencja CC0) w `assets/mat/1024` (Wysoka) i `assets/mat/2048` (Ultra): asfalt, kostka, bruk, trawa, tynk, cegła, dachówka, kora, piasek plaży i śnieg; składa je `tools/materialy/zloz.py`
+- `src/laguna.js`, `src/zegary.js`, `src/panel.js`: Laguna z pełnym modelem (`data/laguna_pc.bin.gz`), zegary i ekran skrzyni dla każdego typu auta, panel auta (klawisz K)
+- `src/warsztat.js`: warsztat przy Kostromskiej 41: bramy, podnośniki, mechanicy, naprawy
+- Ludzie na PC: `data/people_pc.bin.gz` (`node tools/people.cjs <katalog> pc`) i `assets/ludzie` (`python3 tools/ludzie_pc.py <katalog>`), 55 osób z Microsoft Rocketbox (MIT)
 - `src/neon.js`: kolorowe światło szyldów, witryn i świateł aut padające na ulicę i ściany
 - `src/mysz.js`: sterowanie myszą z przechwyconym kursorem
 - `src/drobiazgi.js`: opadłe liście, pyłki, świetliki; `src/pad.js`: wibracje i menu na padzie
