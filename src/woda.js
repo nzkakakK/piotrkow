@@ -1,5 +1,6 @@
 // Zbiorniki wodne: falująca, przezroczysta tafla, dno z piaskiem, mułem i żwirem, rośliny, ryby, kamienie oraz zatopione przedmioty do odnalezienia
 import { T, U, clamp, damp, wrap, rng, std, build, mat4, colMat } from './core.js';
+import { FALE } from './slady.js';
 export const LUSTRO = -.25; // poziom tafli względem otoczenia
 /* ta sama fala w obliczeniach i w cieniowaniu */
 export const fala = (x, z, t, d = 1) => (Math.sin(x * .55 + t * 1.3) * .022 + Math.sin(z * .47 - t * 1.1 + x * .2) * .02 + Math.sin((x + z) * 1.1 + t * 2.1) * .009) * clamp(d * 1.4, 0, 1) * (.6 + .4 * U.uWind.value);
@@ -12,26 +13,27 @@ export function createWoda(dno) {
   /* głębokość wody w metrach; ujemna na lądzie, undefined poza opisanymi zbiornikami */
   const dep = (x, z) => { const i = Math.floor(x / CELL), j = Math.floor(z / CELL), a = by.get(i * 1000 + j); if (!a) return; const u = (x - i * CELL) / st, v = (z - j * CELL) / st, p = Math.min(m - 1, u | 0), r = Math.min(m - 1, v | 0), f = u - p, g = v - r, k = r * n + p; if (!a[k] && !a[k + 1] && !a[k + n] && !a[k + n + 1]) return; return (((a[k] * (1 - f) + a[k + 1] * f) * (1 - g) + (a[k + n] * (1 - f) + a[k + n + 1] * f) * g) - o) * q; };
   const typ = (x, z) => { const i = Math.floor(x / CELL), j = Math.floor(z / CELL), a = by.get(i * 1000 + j); if (!a) return [0, 0]; const t = a[n * n + Math.round((z - j * CELL) / st) * n + Math.round((x - i * CELL) / st)]; return [(t >> 4) / 15, (t & 15) / 15]; };
-  const W = { dep, typ, by, n, st, uRip, wave: (x, z, d) => fala(x, z, U.uTime.value, d), ring(x, z, s = 1) { RIP[rh].set(x, z, 0, s); rh = (rh + 1) % RIP.length; }, tick(dt) { for (const r of RIP) r.z += dt; }, has: (i, j) => by.has(i * 1000 + j) };
+  const W = { dep, typ, by, n, st, uRip, wave: (x, z, d) => fala(x, z, U.uTime.value, d), ring(x, z, s = 1) { W.slady?.fala(x, z, .3, -.05 * s); RIP[rh].set(x, z, 0, s); rh = (rh + 1) % RIP.length; }, tick(dt) { for (const r of RIP) r.z += dt; }, has: (i, j) => by.has(i * 1000 + j) };
   /* zatopione rzeczy: x, z, obrót, przechyły, nazwa pokazywana po podpłynięciu */
   W.finds = [];
   W.init = ({ scene, world, Q, fleet, game, watT }) => {
     const E = [], { inst, hooks } = world, near = 70 * Math.max(.7, Q.dist);
     const vhead = `attribute vec4 aD; varying vec4 vD; ${FALA}`;
-    const top = std({ transparent: true, side: T.DoubleSide, depthWrite: false }, { key: 'tafla', snow: 0, wet: 0, gloss: .95, uniforms: { uRip, uWat: { value: watT } }, vhead, vert: 'vD=aD; transformed.y=-.25+fala((modelMatrix*vec4(position,1.)).xz,uTime,aD.x);', fhead: `varying vec4 vD; uniform sampler2D uWat; uniform vec4 uRip[14]; vec3 wN=vec3(0.,1.,0.); float wS=0.;`,
+    const top = std({ transparent: true, side: T.DoubleSide, depthWrite: false }, { key: 'tafla', snow: 0, wet: 0, gloss: .95, uniforms: { uRip, uWat: { value: watT } }, vhead, vert: 'vD=aD; transformed.y=-.25+fala((modelMatrix*vec4(position,1.)).xz,uTime,aD.x);', fhead: `varying vec4 vD; uniform sampler2D uWat; uniform vec4 uRip[14]; vec3 wN=vec3(0.,1.,0.); float wS=0.; ${FALE}`,
       map: `float t=uTime, d=max(vD.x,0.), dist=length(vW-uCam); vec2 p=vW.xz; vec3 V=(vW-uCam)/dist; bool pod=uUnd>0.;
-        float w1=vn(p*.42+vec2(t*.22,t*.13)), w2=vn(p*1.15-vec2(t*.3,-t*.21)); vec2 g=vec2(w1-.5,vn(p.yx*.47-t*.19)-.5)*.34+(vec2(w2,vn(p*1.3+vec2(4.,t*.35)))-.5)*.2+(vec2(vn(p*4.1+t*.9),vn(p*4.3-t*.8+5.))-.5)*.16*(1.-smoothstep(12.,40.,dist)); g+=vec2(cos(p.x*.55+t*1.3),cos(p.y*.47-t*1.1))*.03;
-        if(dist<70.) for(int i=0;i<14;i++){ vec4 r=uRip[i]; if(r.z<3.2){ vec2 e=p-r.xy; float l=length(e)+.001, a=l-r.z*1.35, k=exp(-a*a*3.5)*r.w*(1.-r.z/3.2); g+=e/l*cos(a*7.)*k*.55; wS+=k*smoothstep(.55,1.,cos(a*7.)); } }
+        float w1=vn(p*.42+vec2(t*.22,t*.13)), w2=vn(p*1.15-vec2(t*.3,-t*.21)); vec2 g=vec2(w1-.5,vn(p.yx*.47-t*.19)-.5)*.15+(vec2(w2,vn(p*1.3+vec2(4.,t*.35)))-.5)*.2+(vec2(vn(p*4.1+t*.9),vn(p*4.3-t*.8+5.))-.5)*.20*(1.-smoothstep(14.,55.,dist))+(vec2(vn(p*11.+t*1.7),vn(p*11.7-t*1.5+5.))-.5)*.13*(1.-smoothstep(5.,18.,dist)); g+=vec2(cos(p.x*.55+t*1.3),cos(p.y*.47-t*1.1))*.03;
+        if(uFaC.w>0.&&dist<40.){ float e=.125, f0=falka(p), fa=falka(p+vec2(e,0.)), fb=falka(p-vec2(e,0.)), fc=falka(p+vec2(0.,e)), fd=falka(p-vec2(0.,e)); g-=vec2(fa-fb,fc-fd)/(2.*e)*1.5; wS+=smoothstep(.10,.34,abs(fa+fb+fc+fd-4.*f0)*2.2+max(f0,0.)*.42)*(.35+.9*vn(p*5.+t*.4)); } else if(dist<70.) for(int i=0;i<14;i++){ vec4 r=uRip[i]; if(r.z<3.2){ vec2 e=p-r.xy; float l=length(e)+.001, a=l-r.z*1.35, k=exp(-a*a*3.5)*r.w*(1.-r.z/3.2); g+=e/l*cos(a*7.)*k*.55; wS+=k*smoothstep(.55,1.,cos(a*7.)); } }
         wN=normalize(vec3(g.x,1.,g.y)); float nv=clamp(abs(dot(V,wN)),.06,1.), sd=texture2D(uWat,(p-uB.xy)/uB.zw).r*9.+(w2-.5)*.7;
         vec3 tur=mix(vec3(.30,.25,.09),mix(vec3(.05,.115,.075),vec3(.014,.05,.052),smoothstep(1.6,4.,d)),smoothstep(.1,1.7,d)); tur*=.85+.35*fbm(p*.05);
-        float al=1.-exp(-d*(.34+.12*vn(p*.06))/nv), fr=pow(1.-nv,3.); al=max(al,fr*.92); al=mix(al,1.,smoothstep(40.,72.,dist)); al*=smoothstep(-.02,.1,d);
-        float fo=sd+.35*sin(t*.9+w1*7.), pi=smoothstep(1.25,.95,fo)*smoothstep(.4,.75,fo)*(.3+.6*w1); pi=max(pi,clamp(wS*.5,0.,.55)); diffuseColor.rgb=mix(tur,vec3(.74,.77,.74),pi); diffuseColor.a=clamp(max(al,pi*.85),0.,1.);
+        float al=1.-exp(-d*(.34+.12*vn(p*.06))/nv), fr=pow(1.-nv,3.); al=max(al,fr*.92); al=mix(al,1.,smoothstep(40.,72.,dist)); al*=smoothstep(-.04,.26,vD.x);
+        float bz=vD.x+.10; /* piana: cienkie, porwane pasma sunące do brzegu i rąbek na samej linii wody */
+        float nf=vn(p*3.1+t*.15), ns=fbm(p*.23+2.), pas=fract(bz*2.1+t*.085+ns*1.6), pi=smoothstep(.80,.93,pas)*smoothstep(1.,.965,pas)*smoothstep(.62,.12,bz)*smoothstep(.40,.62,nf*.6+ns*.55)*.55; pi=max(pi,smoothstep(.105,.035,bz+(nf-.5)*.07+.02*sin(t*.8+ns*9.))*smoothstep(.45,.75,nf)*.22); pi=max(pi,clamp(wS*.5,0.,.55)); diffuseColor.rgb=mix(tur,vec3(.74,.77,.74),pi); diffuseColor.a=clamp(max(al,pi*.85),0.,1.);
         if(pod){ float sz=smoothstep(.6,.74,abs(V.y)+(g.x+g.y)*.35); diffuseColor.rgb=mix(vec3(.05,.15,.13),uTop*.5+uHor*.45,sz)*uUnd; diffuseColor.a=mix(.97,.72,sz); }`,
       normal: 'normal=normalize((viewMatrix*vec4(uUnd>0.?-wN:wN,0.)).xyz);', emis: 'if(uUnd>0.) totalEmissiveRadiance+=diffuseColor.rgb*.8; else { vec3 hv=reflect(normalize(vW-uCam),wN); totalEmissiveRadiance+=uSunC*smoothstep(.985,.999,dot(hv,uSun))*.9; }' });
-    const bed = std({}, { key: 'dno', snow: 0, wet: 0, vhead, vert: 'vD=aD; transformed.y=-.25-aD.x;', fhead: `varying vec4 vD; ${KAUST}`,
+    const bed = std({}, { key: 'dno', snow: 0, wet: 0, vhead, vert: 'vD=aD; transformed.y=-.25-max(aD.x,0.)-.12*(1.-smoothstep(0.,.3,aD.x))+min(aD.x,0.)*2.;', fhead: `varying vec4 vD; ${KAUST}`,
       map: `vec2 p=vW.xz; float d=max(vD.x,0.), a=fbm(p*.33), b=vn(p*2.6), c=vn(p*9.), sa=clamp(vD.y+(a-.5)*.7,0.,1.), we=vD.z;
-        float rp=sin(p.x*3.4+p.y*1.7+vn(p*.6)*6.); vec3 s=mix(vec3(.50,.38,.20),vec3(.66,.52,.30),.5+.3*rp*smoothstep(.3,1.2,d)+.3*(b-.5)), mu=mix(vec3(.10,.085,.05),vec3(.19,.165,.09),a*.8+b*.25);
-        vec3 k=mix(mu,s,smoothstep(.38,.62,sa)); vec2 f=floor(p*3.1); float gz=smoothstep(.56,.66,vn(p*.11+31.)); float h=h21(f), ka=step(.42,h)*smoothstep(.46,.38,length(fract(p*3.1)-.5+(vec2(h,h21(f+3.))-.5)*.3)); k=mix(k,mix(vec3(.24,.23,.20),vec3(.46,.42,.36),fract(h*17.)),ka*gz*.9); k=mix(k,vec3(.10,.15,.045)*(.7+.7*c),smoothstep(.45,.8,we)*(.45+.4*a)); k*=1.-.25*step(.93,vn(p*5.+2.)); diffuseColor.rgb=k;`,
+        float rp=sin(p.x*3.4+p.y*1.7+vn(p*.6)*6.); vec3 s=mix(vec3(.31,.24,.135),vec3(.43,.34,.20),.5+.3*rp*smoothstep(.3,1.2,d)+.3*(b-.5)), mu=mix(vec3(.10,.085,.05),vec3(.19,.165,.09),a*.8+b*.25);
+        vec3 k=mix(mu,s,smoothstep(.38,.62,sa)); vec2 pk=p*6.3+(vec2(vn(p*3.3),vn(p*3.3+9.))-.5)*1.5, f=floor(pk); float gz=smoothstep(.56,.66,vn(p*.11+31.)); float h=h21(f), ka=step(.42,h)*smoothstep(.46,.38,length((fract(pk)-.5+(vec2(h,h21(f+3.))-.5)*.3)*vec2(1.+h*.7,1.7-h*.7))); k=mix(k,mix(vec3(.24,.23,.20),vec3(.46,.42,.36),fract(h*17.)),ka*gz*.7); k=mix(k,vec3(.10,.15,.045)*(.7+.7*c),smoothstep(.45,.8,we)*(.45+.4*a)); k*=1.-.25*step(.93,vn(p*5.+2.)); k=mix(vec3(.27,.205,.115)*(.8+.4*b),k,smoothstep(.02,.55,vD.x+(a-.5)*.25)); diffuseColor.rgb=k;`,
       emis: 'totalEmissiveRadiance+=diffuseColor.rgb*uSunC*kaust(vW.xz,vD.x)*1.1;' });
     /* przedmioty i kamienie: nalot glonów i te same prążki światła */
     const wm = colMat({ side: T.DoubleSide, flatShading: true }, { key: 'zatop', snow: 0, wet: 0, fhead: KAUST, color: 'float dd=max(-.25-vW.y,0.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.15,.06),clamp(.22+.75*(fbm(vW.xz*1.3+vW.y*1.7)-.32)+.25*max(vWN.y,0.),0.,.72)*step(.01,dd));', emis: 'totalEmissiveRadiance+=diffuseColor.rgb*uSunC*kaust(vW.xz+vW.y*.4,dd)*max(vWN.y,0.);' });

@@ -126,8 +126,17 @@ def sides(e):
 for e in drive: e['sd'] = sides(e) if e['cl'] in ('residential', 'unclassified') else [False, False]
 # odcinek próbny w stylu wiejskiej drogi: bez chodników, krawężników i latarni, z piaszczystym poboczem i pasem łąki
 PRB = next((e['g'] for e in drive if e['cl'] == 'unclassified' and e['g'].length > 700 and e['g'].distance(Point(-2178, -1807.1)) < .5), LineString([(1e6, 1e6), (1e6, 1e6 + 1)]))
+# drogi za miastem: mało domów tuż przy jezdni i brak prawdziwego chodnika; dostają piaszczyste pobocze zamiast krawężnika
+_bt = STRtree([r['g'] for r in bld if r['g'].area > 40])
+BAR = [r['g'].area for r in bld if r['g'].area > 40]
+def wiejska(e):
+    if e['g'] is PRB: return True
+    if e['cl'] in ('motorway', 'trunk', 'living_street') or e['rb'] or e['sub'] == 'link' or e['ow'] or e['g'].length < 45: return False
+    P_ = [e['g'].interpolate(s) for s in np.arange(5, e['g'].length, 15)]
+    return sum(len(_bt.query(p.buffer(27), 'intersects')) > 0 for p in P_) < .34 * len(P_) and e['g'].buffer(e['w'] / 2 + 6).intersection(unary_union([foots[k]['g'] for k in _ft.query(e['g'].buffer(e['w'] / 2 + 6), 'intersects')])).length < .3 * e['g'].length
 for e in drive:
-    if e['g'] is PRB: e['sd'] = [False, False]; e['prb'] = 1
+    if wiejska(e): e['sd'] = [False, False]; e['prb'] = 1
+RURE = [e for e in drive if e.get('prb')]; RURT = STRtree([e['g'] for e in RURE]); print('drogi wiejskie', len(RURE), 'km', round(sum(e['g'].length for e in RURE) / 1000, 1))
 print('ulice z chodnikiem z danych', sum(e['cl'] == 'residential' and not any(e['sd']) for e in drive), 'dorysowane', sum(any(e['sd']) for e in drive))
 btG = STRtree([r['g'] for r in bld]); mt = STRtree([e['g'] for e in drive]); st_all = STRtree([e['g'] for e in edges + foots])
 def dirat(g, s):

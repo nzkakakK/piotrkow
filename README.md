@@ -31,8 +31,9 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - `src/obraz.js`: potok obrazu na PC (jakość wysoka i ultra): cieniowanie zakamarków, blask, smugi słońca, odbicia na mokrej jezdni i barwy jak z aparatu
 - `src/faktura.js`: drobna faktura asfaltu, tynku i betonu (wysokość i pochylenie) na PC
 - `tools/auta.py` (z `tools/glb.py`): zamienia modele GLB aut na `data/auta/*.bin.gz` (3 poziomy szczegółu, koła, wnętrze) i `assets/auta/*.webp` (tekstura, maska lakieru w kanale przezroczystości); `src/auta.js`: wczytanie, tablice, malowania służb, warianty i palety lakierów
-- `src/proba.js`: odcinek próbny „Droga za miastem”: łąka, klony, brzozy, sosny, pobocza i osobne barwy obrazu. Rośliny w `assets/rosliny.webp` upieczone z modeli Poly Haven (licencja CC0) skryptami z `tools/rosliny`
-- `src/materialy.js`: materiały ze zdjęć (Poly Haven, licencja CC0) w `assets/mat_d.webp` i `assets/mat_n.webp`: asfalt, kostka, bruk, trawa, tynk, cegła, dachówka, kora
+- `src/rosliny.js`: zieleń miasta: łąki, pola, trawniki, drzewa, krzewy i pobocza dróg za miastem. Rośliny w `assets/rosliny.webp` upieczone z modeli Poly Haven (licencja CC0) skryptami z `tools/rosliny`
+- `src/slady.js`: mapa odkształceń gruntu (koleiny, odciski butów, mokre ślady) i symulacja fal na wodzie
+- `src/materialy.js`: materiały ze zdjęć (Poly Haven, licencja CC0) w `assets/mat_d.webp` i `assets/mat_n.webp`: asfalt, kostka, bruk, trawa, tynk, cegła, dachówka, kora, piasek plaży i śnieg (nowe dokłada `tools/materialy/dodaj.py`)
 - `src/neon.js`: kolorowe światło szyldów, witryn i świateł aut padające na ulicę i ściany
 - `src/mysz.js`: sterowanie myszą z przechwyconym kursorem
 - `src/drobiazgi.js`: opadłe liście, pyłki, świetliki; `src/pad.js`: wibracje i menu na padzie

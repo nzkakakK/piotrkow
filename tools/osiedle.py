@@ -8,6 +8,102 @@ H1, H2, H3, KD = 2.55, 5.4, 8.2, .56; BRAZ, CIEMNY, DACH, CEGLA, STOPIEN = '#6d3
 TYNK = ('#ebe8de', '#e6cda8', '#dec789', '#ebe8de', '#e2d3b2')
 KRZEWY = [] # żywe krzewy przy szeregówkach: x, z, gatunek, skala; dopisuje je kafel.py do drzew
 
+TY2 = ('#efece4', '#e9e3d2', '#f0ede6', '#e8d6a6', '#efece4', '#e6dccb')
+def dom_zach(s, m, n, L, D, d, lus, i, ogr=True):
+    """Zachodnia strona Liściastej: skrzydło z garażem i dwoma dużymi oknami (górne wchodzi pod osobny daszek w połaci), obok cofnięta część
+    z wejściem pod daszkiem i parą wąskich okien; lus: lustrzany układ co drugi segment. Zwraca (obrys, kolizje, None)"""
+    r = random.Random(i * 53 + 11); m, n = np.array(m, float), np.array(n, float); n /= np.linalg.norm(n); R = np.array([n[1], -n[0]]) * (1 if lus else -1); an = math.atan2(R[1], R[0]); h = L / 2; t = TY2[i % 6]; cok = ('#c7a285', '#b98f74', '#cbb397')[i % 3]
+    P = lambda a, b: tuple(m + R * a + n * b); T = lambda a, b, y: (P(a, b)[0], y, P(a, b)[1]); nn = tuple(n)
+    def B(a0, a1, b0, b1, y0, y1, c, **k): s.pud(*P((a0 + a1) / 2, (b0 + b1) / 2), y0, y1, abs(a1 - a0), abs(b1 - b0), an, c, **k)
+    lin = lambda p, q, w, c: s.belka(T(*p), T(*q), w, c)
+    G1, H, K, C = 2.7, 7.0, .56, 1.9; al = .1; br = ('#6f3d2c', '#6a4a38', '#7a3a2c')[i % 3]; dt = ('#6b4a3c', '#74523f', '#5d4238')[i % 3]; ra = ('#8f5a34', '#f1efe9', '#8a4a2c')[i % 3]
+    F = lambda b: H - K * b if b > -D / 2 else H + K * (D + b); ob = Polygon([P(-h, -D), P(h, -D), P(h, 0), P(al, 0), P(al, -C), P(-h, -C)]); w0 = T(0, -D / 2, 1)
+    s.sciany(ob, 0, G1, cok); s.sciany(ob, G1, H, t); B(-h, al, -C - .15, -C, H - .1, F(-C) + .05, t); s.wiel([T(al, 0, H), T(al, -C, H), T(al, -C, F(-C))], t, w=w0)
+    B(al - .02, h, 0, .03, G1 - .04, G1 + .04, ciem(cok, .85))
+    # skrzydło: garaż z żebrowaną bramą, okno pierwszego piętra, okno pod daszkiem
+    gc = (al + h) / 2 + .1; gw = min(1.25, (h - al) / 2 - .25); dg = ('#6b3a2a', '#7b5138', '#8a5a36', '#5b3b30')[i % 4]; B(gc - gw, gc + gw, -.02, .035, 0, 2.2, dg)
+    for k in range(9): a = gc - gw + 2 * gw * (k + .5) / 9; B(a - .015, a + .015, .035, .05, 0, 2.2, ciem(dg, .72))
+    B(gc - gw - .08, gc + gw + .08, 0, .06, 2.2, 2.3, ciem(cok, .8)); wx = gc - .05
+    s.okno(P(wx, 0), nn, 1.4, 3.75, 1.35, 'p', rama=ra, dziel=(1, 0)); s.okno(P(wx, 0), nn, 1.4, 6.02, 1.45, 'p', rama=ra, dziel=(1, 0))
+    for y, hh in ((3.75, 1.35), (6.02, 1.45)): # rolety: zamknięte, do połowy albo schowane
+        q = r.random()
+        if q < .45:
+            f = 1 if q < .15 else .4; c = ('#7a4028', '#d8d4c8')[ra == '#f1efe9']; B(wx - .7, wx + .7, .06, .09, y + hh * (1 - f), y + hh, c)
+            for z in np.arange(y + hh * (1 - f) + .05, y + hh, .09): B(wx - .7, wx + .7, .09, .1, z, z + .015, ciem(c, .75))
+    if r.random() < .5:
+        B(wx - .6, wx + .6, .06, .26, 3.6, 3.76, '#6a4a34')
+        for a in np.arange(-.5, .55, .2): s.kopula(*P(wx + a, .17), .15, 3.72, .2, ('#d86a9a', '#e79ab8', '#c93a4a')[r.randrange(3)], 5, 2)
+    s.tr([T(wx - .95, .02, H - .05), T(wx + .95, .02, H - .05), T(wx + .95, .02, 7.74), T(wx - .95, .02, 7.74)], (n[0], 0, n[1]), '#4a3027'); s.okno(P(wx, .03), nn, 1.4, 6.02, 1.45, 'p', rama=ra, dziel=(1, 0), parapet=False)
+    yb = 7.66; b1 = -(yb + .11 - H) / (K - .2)
+    s.wiel([T(wx - 1.15, .55, yb), T(wx + 1.15, .55, yb), T(wx + 1.15, b1, yb + .2 * (.55 - b1)), T(wx - 1.15, b1, yb + .2 * (.55 - b1))], dt, w=w0)
+    for a in (-.95, .95): s.wiel([T(wx + a, 0, H), T(wx + a, 0, 7.74), T(wx + a, b1, F(b1))], '#4a3027', w=T(wx, -.5, H))
+    B(wx - 1.2, wx + 1.2, .5, .62, yb - .1, yb + .03, br); B(wx - 1.15, wx + 1.15, 0, .52, yb - .1, yb - .05, '#4a3027')
+    # część cofnięta: para wąskich okien z betonowymi płytami, daszek na słupkach, drzwi
+    ec = (-h + al) / 2; pc = ('#cdbb9d', '#c9b48f')[i % 2]
+    B(ec - 1.05, ec + 1.05, -C, -C + .04, 5.05, 6.65, pc)
+    for y in (5.45, 5.85, 6.25): B(ec - 1.05, ec + 1.05, -C + .04, -C + .05, y, y + .02, ciem(pc, .75))
+    for a in (-.42, .42): s.okno(P(ec + a, -C + .05), nn, .52, 5.15, 1.35, 'p', rama=ra, dziel=(0, 0))
+    s.drzwi(P(ec - .3, -C), nn, 1, 2.1, ('#6b3d26', '#4a3226', '#7b4a2c')[i % 3], y=.45); s.okno(P(ec + .85, -C), nn, .5, 1.1, 1.2, 'p', rama=ra, dziel=(0, 0))
+    for k in range(3): B(ec - 1.1, ec + .5, -C, -C + 1.5 - k * .3, k * .15, (k + 1) * .15, '#a99c8c' if k < 2 else '#b5a896')
+    q = [T(-h + .1, -.35, 2.72), T(al - .02, -.35, 2.72), T(al - .02, -C, 3.4), T(-h + .1, -C, 3.4)]; s.wiel(q, dt, w=T(0, -1, 0)); s.wiel([(x, y - .07, z) for x, y, z in q], '#4a3027', w=T(0, -1, 9)); B(-h + .1, al - .02, -.38, -.3, 2.62, 2.74, br); B(-h + .16, -h + .28, -.52, -.4, 0, 2.7, '#5a3a2c')
+    if i % 3 == 0: # drewniana krata przy ganku
+        for k in range(7): lin((-h + .12, -C + .1 + k * .2, .9), (-h + .12, -C + .1 + k * .2, 2.5), .03, '#6a4028')
+        for y in (.9, 1.3, 1.7, 2.1, 2.5): lin((-h + .12, -C + .1, y), (-h + .12, -.4, y), .03, '#6a4028')
+    # dach: wspólna kalenica, okap skrzydła niżej, okap części cofniętej wyżej; rynny i rury spustowe
+    yk = H + K * D / 2; o1, o2 = .5, -C + .55; w = T(0, -D / 2, H - 9); s.wiel([T(al, o1, F(o1)), T(h, o1, F(o1)), T(h, -D / 2, yk), T(al, -D / 2, yk)], dt, w=w); s.wiel([T(-h, o2, F(o2)), T(al, o2, F(o2)), T(al, -D / 2, yk), T(-h, -D / 2, yk)], dt, w=w); s.wiel([T(-h, -D - .5, F(-D - .5)), T(h, -D - .5, F(-D - .5)), T(h, -D / 2, yk), T(-h, -D / 2, yk)], dt, w=w)
+    for k in range(1, 9): b = o1 - k * (D / 2 + o1) / 9; lin((al if b > o2 else -h, b, F(b) + .012), (h, b, F(b) + .012), .045, ciem(dt, .8))
+    for a, b in ((h, o1), (-h, o2)): s.wiel([T(a, -D, H), T(a, 0 if a > 0 else -C, F(0 if a > 0 else -C)), T(a, -D / 2, yk)], t, w=T(0, -D / 2, H))
+    B(al, h, 0, o1, F(o1) - .1, F(o1) - .05, '#4a3027'); B(-h, al, -C, o2, F(o2) - .1, F(o2) - .05, '#4a3027'); lin((al, o1, F(o1) - .06), (al, o2, F(o2) - .06), .14, '#4a3027'); lin((-h, -D / 2, yk + .04), (h, -D / 2, yk + .04), .18, ciem(dt, .85))
+    for a0, a1, b in ((al - .05, h, o1), (-h, al, o2)): s.belka(T(a0, b + .05, F(b) - .03), T(a1, b + .05, F(b) - .03), .13, br)
+    ry = lambda a, b0, b1_, y: (lin((a, b1_, y), (a, b0 + .08, y - .55), .09, br), lin((a, b0 + .08, y - .55), (a, b0 + .08, 0), .09, br))
+    ry(h - .06, 0, o1, F(o1) - .1); ry(al - .12, -C, o2, F(o2) - .1)
+    # komin, antena, talerz
+    kb = -D * .32; ck = ('#e2ded4', '#6b4a40', '#dcd7cb', '#e2ded4')[i % 4]; B(-h - .15, -h + .45, kb - .7, kb + .7, F(kb) - .5, yk + .95, ck); B(-h - .22, -h + .52, kb - .77, kb + .77, yk + .95, yk + 1.05, '#8b8781')
+    if ck == '#6b4a40':
+        for b in np.arange(kb - .6, kb + .65, .15): B(-h + .45, -h + .465, b - .02, b + .02, F(kb) - .3, yk + .95, ciem(ck, .8))
+    if i % 3 != 1:
+        x, z = P(-h + .15, kb + .4); s.walec(x, z, .02, .02, yk + 1, yk + 1.7, '#8d8d8d', 5)
+        if i % 2: c0 = np.array([x, yk + 1.75, z]); v = np.array([n[0] * .85 + R[0] * .2, .45, n[1] * .85 + R[1] * .2]); v /= np.linalg.norm(v); e1 = np.cross(v, [0, 1, 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(v, e1); s.wiel([tuple(c0 + (e1 * math.cos(k * math.pi / 6) + e2 * math.sin(k * math.pi / 6)) * .42) for k in range(12)], '#d9d9d6', w=tuple(c0 - v)); s.wiel([tuple(c0 - v * .02 + (e1 * math.cos(k * math.pi / 6) + e2 * math.sin(k * math.pi / 6)) * .42) for k in range(12)], '#a9a9a6', w=tuple(c0 + v))
+        else:
+            for k in range(5): lin((-h + .15 - .3 + k * .02, kb + .1 + k * .14, yk + 1.65), (-h + .15 + .3 - k * .02, kb + .1 + k * .14, yk + 1.65), .015, '#9a9a9a')
+    nt = tuple(-n)
+    for y, l in ((.3, ((-1.5, 1.8, 2.1), (1.4, 1.3, 1.3))), (3.4, ((-1.5, 1.5, 1.4), (1.4, 1.5, 1.4))), (5.5, ((-1.5, 1.2, 1.2), (1.4, 1.2, 1.2)))):
+        for a, w_, hh in l: s.okno(P(a, -D), nt, w_, y if hh < 2 else .1, hh, 'p', rama=ra)
+    v = [tuple(x) for x in list(ob.exterior.coords)[:-1]]; kol = [(v, yk - 1.5)]; G = d - 2.1
+    if ogr and G > 2.2: # ogród: klinkierowe słupki, kuta brama wjazdowa, furtka pod ceglanym łukiem, murek z kratą, tuje
+        kc = ('#b4553c', '#bb5f42', '#a94c36')[i % 3]; cz = '#1c1d1f'
+        def slup(a, hh=1.75):
+            s.pud(*P(a, G), 0, hh, .42, .42, an, kc); s.namiot(Polygon([P(a - .25, G - .25), P(a + .25, G - .25), P(a + .25, G + .25), P(a - .25, G + .25)]), hh, .13, ciem(kc, .92), .03); kol.append(([P(a - .22, G - .22), P(a + .22, G - .22), P(a + .22, G + .22), P(a - .22, G + .22)], hh))
+            for y in np.arange(.16, hh, .16): B(a - .214, a + .214, G - .214, G + .214, y, y + .018, '#cbb8a4')
+        def krata(a0, a1, y0, hh, luk=0):
+            k = max(3, round((a1 - a0) / .125)); top = lambda a: hh + luk * math.sin((a - a0) / (a1 - a0) * math.pi)
+            for j in range(k + 1): a = a0 + (a1 - a0) * j / k; lin((a, G, y0), (a, G, top(a) + .1), .022, cz)
+            for y in (y0 + .08, hh - .22): lin((a0, G, y), (a1, G, y), .04, cz)
+            for j in range(6): p, q = a0 + (a1 - a0) * j / 6, a0 + (a1 - a0) * (j + 1) / 6; lin((p, G, top(p)), (q, G, top(q)), .035, cz)
+            kol.append(([P(a0, G - .05), P(a1, G - .05), P(a1, G + .05), P(a0, G + .05)], hh))
+        g0, g1 = gc - 1.35, min(h - .22, gc + 1.4); slup(g0, 1.85); slup(h - .22 if g1 > h - .5 else g1, 1.85); fu = g0 - 1.25
+        if i % 4 != 1: krata(g0 + .21, (g0 + g1) / 2 - .02, .08, 1.5, .0); krata((g0 + g1) / 2 + .02, g1 - .21, .08, 1.5, .0)
+        else: # otwarte skrzydła bramy
+            for a in (g0 + .22, g1 - .22):
+                for j in range(11): b = G - .1 - j * .125; lin((a, b, .08), (a, b, 1.6), .022, cz)
+                for y in (.16, 1.28, 1.5): lin((a, G - .1, y), (a, G - 1.35, y), .035, cz)
+        slup(fu, 1.95 if i % 2 else 1.75); krata(fu + .21, g0 - .21, .08, 1.45, .12)
+        if i % 2: # łuk nad furtką
+            am = (fu + g0) / 2; ro = (g0 - fu) / 2 + .2; ri = ro - .4; y0 = 1.85
+            for k in range(10):
+                f0, f1 = k * math.pi / 10, (k + 1) * math.pi / 10; q = [(ri, f0), (ro, f0), (ro, f1), (ri, f1)]; W = lambda b: [T(am + math.cos(f) * e, G + b, y0 + math.sin(f) * e * .8) for e, f in q]; mid = T(am + math.cos((f0 + f1) / 2) * (ri + .2), G, y0 + math.sin((f0 + f1) / 2) * (ri + .2) * .8)
+                A, Z = W(.21), W(-.21); cc = kc if k % 2 else ciem(kc, .9); s.wiel(A, cc, w=mid); s.wiel(Z, cc, w=mid); s.wiel([A[1], A[2], Z[2], Z[1]], cc, w=mid); s.wiel([A[0], A[3], Z[3], Z[0]], cc, w=mid)
+        if fu - .3 > -h + .2: B(-h, fu - .21, G - .13, G + .13, 0, .5, kc); B(-h, fu - .21, G - .16, G + .16, .5, .57, ciem(kc, .9)); krata(-h + .05, fu - .21, .57, 1.45)
+        s.pud(*P(g0 - .02, G + .25), 1.05, 1.42, .26, .1, an, '#17181a') # skrzynka na listy
+        s.plyta(Polygon([P(g0 + .2, .05), P(h - .05, .05), P(h - .05, G + .1), P(g0 + .2, G + .1)]), .112, ('#9a6350', '#b7ada0', '#8f5a4a')[i % 3])
+        for j, a in enumerate(np.arange(-h + .55, g0 - .5, .95)): # tuje, świerczek i krzewy za płotem
+            q = r.random(); b = G - 1.0 - r.random() * .5
+            if q < .5: KRZEWY.append((*P(a, b), 6, 1.5 + r.random() * .9))
+            elif q < .68: KRZEWY.append((*P(a, b), 4, 1.3 + r.random() * .5))
+            elif q < .8: KRZEWY.append((*P(a, b), 11, .34 + r.random() * .12))
+            else: KRZEWY.append((*P(a, b), 5, .7 + r.random() * .4))
+    return ob, kol, None
+
 def dom(s, m, n, L, D, d, wsch, wys, i):
     """m, n: środek i normalna frontu, L: szerokość, D: głębokość, d: odległość do jezdni; zwraca (obrys, kolizje, taras do chodzenia)"""
     r = random.Random(i * 31 + 7); m, n = np.array(m, float), np.array(n, float); n /= np.linalg.norm(n); R = np.array([n[1], -n[0]]); an = math.atan2(R[1], R[0]); h = L / 2; t = TYNK[i % 5]; sid = t == TYNK[0]

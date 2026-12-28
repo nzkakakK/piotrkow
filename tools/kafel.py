@@ -70,7 +70,9 @@ cyc = unary_union([e['g'].buffer(1.2, cap_style='round') for e in fw if e['cl'] 
 pav = unary_union([fpoly, side, plat, plaza.difference(slab), unary_union([STN.difference(green), med.intersection(yard)]).intersection(DOM)]).buffer(.35, quad_segs=2).buffer(-.35, quad_segs=2).difference(hard).difference(cyc)
 kerbA = road.union(svc).union(park).buffer(.14, quad_segs=3, join_style='mitre').difference(hard)
 PRk = PRB.intersection(CELL.buffer(60)); PRok = not PRk.is_empty
-if PRok: kerbA = kerbA.difference(PRB.buffer(7, cap_style='flat')); pav = pav.difference(PRB.buffer(8, cap_style='flat'))
+RUR = [RURE[k] for k in RURT.query(CELL.buffer(60), 'intersects')]
+if RUR: kerbA = kerbA.difference(unary_union([e['g'].buffer(e['w'] / 2 + 4.2, cap_style='flat') for e in RUR]))
+if PRok: pav = pav.difference(PRB.buffer(8, cap_style='flat'))
 pav = pav.difference(kerbA); cyc = cyc.difference(kerbA)
 # fronty segmentów w zabudowie szeregowej i bliźniaczej: podjazd do garażu, ścieżka do drzwi, płotek między ogródkami
 LIS = lambda c: -45 < c.x < 45 and -70 < c.y < 62 # szeregówki na Liściastej: osobny model w osiedle.py
@@ -109,15 +111,26 @@ lay('asphalt', road); lay('svc', unary_union([svc, RWY]).difference(road)); lay(
 def rest(name, g):
     global occ
     g = mpg(mpg(g).difference(occ)); lay(name, g); occ = mpg(occ.union(g))
-if PRok: # pobocze odcinka próbnego: piach o nierównym brzegu
-    pr_ = random.Random(1387); rest('sand', unary_union([PRB.buffer(3.15)] + [Point(PRB.interpolate(t).x + pr_.uniform(-3.3, 3.3), PRB.interpolate(t).y).buffer(pr_.uniform(.35, .95), quad_segs=3) for t in np.arange(0, PRB.length, .8)]).intersection(DOM))
+POB = Polygon()
+if RUR: # pobocza dróg za miastem: piach o nierównym brzegu
+    pb_ = []
+    for e in RUR:
+        pr_ = random.Random(round(e['g'].length * 100)); g_ = e['g']; h_ = e['w'] / 2; pb_.append(g_.buffer(h_ + .4, cap_style='flat'))
+        for t in np.arange(0, g_.length, .9):
+            q = g_.interpolate(t)
+            if not CELL.buffer(20).contains(q): continue
+            a = dirat(g_, t); sd = pr_.choice((1, -1)); d_ = (h_ + pr_.uniform(.1, .5)) * sd; pb_.append(Point(q.x - math.sin(a) * d_, q.y + math.cos(a) * d_).buffer(pr_.uniform(.35, .95), quad_segs=3))
+    POB = unary_union(pb_).intersection(DOM); rest('sand', POB)
 def trzcina(): # trzcinowiska: mokradła i pas wzdłuż brzegów Bugaju, bez plaży i kamiennego umocnienia zapory
     w = [p for r in land if r['class'] == 'wetland' for p in polys(make_valid(r['g']))] + [MJ.TRZCINY]; big = [p for r in load('water') for p in polys(r['g']) if p.area > 5e4]
     for p in big:
         b = p.buffer(3.2).difference(p.buffer(-3.8)); xs = p.bounds; b = b if p.area < 1e5 else b.intersection(box(4850, xs[1], xs[2] + 9, xs[3] + 9)); rr = random.Random(5)
         w.append(b.difference(unary_union([Point(*p.exterior.interpolate(rr.random() * p.exterior.length).coords[0]).buffer(rr.uniform(6, 16)) for _ in range(int(p.exterior.length / 70))])))
     return unary_union(w).intersection(BIG).difference(MJ.PLAZA.buffer(9)) if w else Polygon()
-TRZ = trzcina(); rest('concrete', apron.union(APR).union(slab)); rest('gravel', trk.union(union([g.buffer(1.75, cap_style='flat') for g, _ in railc])).union(U(lambda r: r['class'] in ('brownfield', 'construction')).buffer(0))); rest('trzcina', TRZ); rest('water', unary_union([p for r in load('water') for p in polys(r['g'])] + [r['g'].buffer(1.3) for r in load('water') if r['g'].geom_type.endswith('LineString') and not r.get('is_intermittent')]))
+def brzeg(p): # linia brzegu jezior i stawów: zaokrąglone załamania i drobne zatoczki zamiast prostych odcinków z mapy
+    if p.area < 800: return p
+    q = p.buffer(1.6).buffer(-3.2).buffer(1.6).segmentize(.9); f = lambda a: np.column_stack([a[:, 0] + .75 * np.sin(a[:, 0] * .21 + a[:, 1] * .33) + .34 * np.sin(a[:, 0] * .83 + a[:, 1] * .41) + .2 * np.sin(a[:, 1] * 1.63 + a[:, 0] * .5), a[:, 1] + .75 * np.sin(a[:, 1] * .24 - a[:, 0] * .29 + 1) + .34 * np.sin(a[:, 1] * .77 - a[:, 0] * .36 + 2) + .2 * np.sin(a[:, 0] * 1.71 - a[:, 1] * .6)]); return transform(q, f).buffer(0) if not q.is_empty else p
+TRZ = trzcina(); rest('concrete', apron.union(APR).union(slab)); rest('gravel', trk.union(union([g.buffer(1.75, cap_style='flat') for g, _ in railc])).union(U(lambda r: r['class'] in ('brownfield', 'construction')).buffer(0))); rest('trzcina', TRZ); rest('water', unary_union([brzeg(p) for r in load('water') for p in polys(r['g'])] + [r['g'].buffer(1.3) for r in load('water') if r['g'].geom_type.endswith('LineString') and not r.get('is_intermittent')]))
 rest('concrete2', yard.union(med.intersection(yard)).difference(unary_union([p for r in use if r['class'] in ('playground', 'pitch') for p in polys(make_valid(r['g']))] or [Polygon()])).buffer(-.4).buffer(.4)); layers['concrete'] = mpg(layers['concrete'].union(layers.pop('concrete2')))
 def grzedy(): # ogródki działkowe: grządki w równych rzędach na każdej działce
     o = []; zr = random.Random(CI * 911 + CJ * 37)
@@ -180,6 +193,23 @@ class Bin:
     def __init__(s): s.b = bytearray(); s.h = []
     def add(s, a):
         a = a if isinstance(a, bytes) else a.tobytes(); o = len(s.b); s.b += a; s.b += b'\0' * (-len(s.b) % 4); return o
+# nawierzchnie z kostki: 1 trylinka, 2 kostka czerwono-szara, 3 szara kostka na jezdni, 4 szara „kość” na chodniku
+RYN_ = lambda c: math.hypot(c.x - 2364, c.y - 975) < 270 # stare miasto ma własny bruk
+bk_ = [(e, 1 if e['n'] == 'Liściasta' else 3) for e in drive + serv if 'paving_stones' in e['surf'] or e['n'] == 'Liściasta']; bk_ = [(e, k) for e, k in bk_ if e['g'].intersects(BIG) and not RYN_(e['g'].centroid)]
+BRJ = {k: unary_union([e['g'].buffer(e['w'] / 2 + .6, cap_style='flat') for e, q in bk_ if q == k] or [Polygon()]) for k in (1, 3)}; BRJ[3] = BRJ[3].difference(BRJ[1])
+cho_ = lambda e: 2 if e['n'] == 'Liściasta' else (2, 4, 0, 4, 2)[sum(map(ord, e['n'] or 'x')) % 5]
+BRC = {k: unary_union([e['g'].buffer(11 if e['n'] == 'Liściasta' else e['w'] / 2 + 5, cap_style='flat') for e in drive if e['cl'] in ('residential', 'living_street', 'unclassified') and e['g'].intersects(BIG) and not RYN_(e['g'].centroid) and cho_(e) == k] or [Polygon()]) for k in (2, 4)}; BRC[4] = BRC[4].difference(BRC[2])
+def brukuj(n, g):
+    B_ = BRJ if n in ('asphalt', 'svc') else BRC if n == 'paving' else {}; o = []
+    for k, b in B_.items():
+        if b.is_empty or g.is_empty: continue
+        o += [(p, k) for p in polys(g.intersection(b))]; g = g.difference(b)
+    return o + [(p, 0) for p in polys(g)]
+# skarpa: miękki grunt schodzi do wody na ostatnich 2,6 m, więc tafla sama wyznacza linię brzegu
+WOD = layers['water']; SK = [0, .3, .8, 1.5, 2.6]; SKB = [WOD] + [WOD.buffer(d, quad_segs=3) for d in SK[1:]]; SKR = [SKB[k + 1].difference(SKB[k]) for k in range(4)] if not WOD.is_empty else []; SKM = {'gravel', 'sand', 'soil', 'forest', 'grass', 'trzcina', 'boisko', *(f'pole{k}' for k in range(6))}
+def skarpa(n, g):
+    if not SKR or n not in SKM or g.is_empty or not g.intersects(SKB[-1]): return [(p, nw, 0) for p, nw in brukuj(n, g)]
+    return [(p, 0, 1) for b in SKR for p in polys(g.intersection(b)) if p.area > .001] + [(p, nw, 0) for p, nw in brukuj(n, g.difference(SKB[-1]))]
 gb = Bin(); GH = []; T = CS / 2
 for j in range(2):
     for i in range(2):
@@ -187,22 +217,22 @@ for j in range(2):
         if DOWN.intersects(t): t = t.difference(DOWN)
         for li, n in enumerate(LN):
             y = HY.get(n, 0); lt = layers[n].intersection(t)
-            for p in polys(lt):
-                p = p.simplify(.04)
+            for p, nw, sk in skarpa(n, lt):
+                p = p if sk else p.simplify(.04)
                 if p.is_empty or p.area < .03 or p.geom_type != 'Polygon': continue
                 v, ix = tri(p)
                 if not len(ix): continue
                 a, b, c = v[ix[:, 0]], v[ix[:, 1]], v[ix[:, 2]]; cr = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0])
                 ix = np.where((cr > 0)[:, None], ix[:, [0, 2, 1]], ix)
-                P.append(np.column_stack([v[:, 0] - cx, np.full(len(v), y), v[:, 1] - cz])); A.append(np.column_stack([np.full(len(v), li), np.full(len(v), 255)])); I.append(ix + base); base += len(v)
+                fs = (1 - np.clip(shapely.distance(shapely.points(v), WOD) / 2.6, 0, 1)) ** 1.7 if sk else np.zeros(len(v)); P.append(np.column_stack([v[:, 0] - cx, y - (y + .38) * fs, v[:, 1] - cz])); A.append(np.column_stack([np.full(len(v), li), np.full(len(v), 255), np.full(len(v), nw), np.round(fs * 255)])); I.append(ix + base); base += len(v)
             if n == 'kerb' and not lt.is_empty: # pionowe ścianki krawężnika
                 for ln in lines(MultiPolygon(polys(lt)).boundary):
                     q = np.array(ln.simplify(.05).coords)
                     for (x0, z0), (x1, z1) in zip(q, q[1:]):
-                        P.append(np.array([[x0 - cx, -.05, z0 - cz], [x1 - cx, -.05, z1 - cz], [x1 - cx, .12, z1 - cz], [x0 - cx, .12, z0 - cz]])); A.append(np.array([[3, 0]] * 4)); I.append(np.array([[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]]) + base); base += 4
+                        P.append(np.array([[x0 - cx, -.05, z0 - cz], [x1 - cx, -.05, z1 - cz], [x1 - cx, .12, z1 - cz], [x0 - cx, .12, z0 - cz]])); A.append(np.array([[3, 0, 0, 0]] * 4)); I.append(np.array([[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]]) + base); base += 4
         if not P: continue
         P, A, I = np.vstack(P), np.vstack(A), np.vstack(I); small = len(P) < 65536
-        GH.append(dict(x=cx, z=cz, n=len(P), c=int(I.size), w=int(not small), p=gb.add(np.round(np.column_stack([P, np.zeros(len(P))]) * 100).astype('<i2')), a=gb.add(np.column_stack([A, A * 0]).astype('u1')), i=gb.add(I.astype('<u2' if small else '<u4'))))
+        GH.append(dict(x=cx, z=cz, n=len(P), c=int(I.size), w=int(not small), p=gb.add(np.round(np.column_stack([P, np.zeros(len(P))]) * 100).astype('<i2')), a=gb.add(A.astype('u1')), i=gb.add(I.astype('<u2' if small else '<u4'))))
 
 # ---------------------------------------------------------------- mapa powierzchni i światła z góry
 from PIL import ImageDraw
@@ -218,11 +248,12 @@ for n in ['forest', 'soil', 'sand', 'tartan', 'gravel', 'water', 'concrete', 'pa
     for p in polys(layers[n]): paint(p, LN.index(n))
 for p in polys(layers['trzcina']): paint(p, 14)
 for p, _ in bl: paint(p, 15)
-free = BU.buffer(1.2); prepare(free); hard25 = hard.buffer(.25); prepare(hard25); lamps = []; lall = []
+free = BU.buffer(1.2); prepare(free); hard25 = hard.buffer(.25); prepare(hard25); lamps = []; lall = []; LISC_ = unary_union([e['g'] for e in drive if e['n'] == 'Liściasta' and e['g'].intersects(BIG)] or [Polygon()]); LISC_ = None if LISC_.is_empty else LISC_
 for l in Tlamp(CELL.buffer(45)):
     q_ = Point(l[0], l[1])
     if not DOM.contains(q_) or hard25.contains(q_) or free.contains(q_) or any(abs(a[0] - l[0]) < 14 and math.hypot(a[0] - l[0], a[1] - l[1]) < 14 for a in lall): continue
     if DOWN.buffer(1).contains(q_) or UPC.contains(q_): continue
+    if LISC_ and LISC_.distance(q_) < 9: l = [*l[:3], 4] # niskie latarnie parkowe
     lall.append(l)
     if inC(l[0], l[1]): lamps.append(list(l))
 S2 = S // 2; sx = PX * 2; lm = np.zeros((S2, S2), np.float32); yy, xx = np.mgrid[0:S2, 0:S2].astype(np.float32)
@@ -399,7 +430,11 @@ for bi, (p, r) in enumerate(bl):
         continue
     ko = code(r['g'].centroid) if abs(r['g'].area - p.area) < 5 else None; srod = SRODEK(p.centroid); p = p.simplify(.12); st, h, fl, dk, sp = opis(p, ko) if ko else (*classify(p, r), None, None);  cnt[st] = cnt.get(st, 0) + 1; ce = p.centroid; o = out(ce.x, ce.y); seed = random.randrange(256)
     if bi in fr and LIS(ce) and p.area > 80:
-        m, n, L, s_ = fr[bi]; dd_, par_, nr_ = frd[bi]; _, k_, t_ = OSI.dom(OS, m, n, L, p.area / L, dd_, ce.x > (-ce.y * .27 + 3), par_ < 0, abs(nr_)); OS.kol += k_; TARASY.append(t_); MOD.append(p); continue
+        m, n, L, s_ = fr[bi]; dd_, par_, nr_ = frd[bi]
+        if ce.x <= (-ce.y * .27 + 3): _, k_, t_ = OSI.dom_zach(OS, m, n, L, p.area / L, dd_, par_ < 0, abs(nr_)); OS.kol += k_; MOD.append(p); continue
+        _, k_, t_ = OSI.dom(OS, m, n, L, p.area / L, dd_, ce.x > (-ce.y * .27 + 3), par_ < 0, abs(nr_)); OS.kol += k_; TARASY.append(t_); MOD.append(p); continue
+    if bi in fr and not ko and not LIS(ce) and 5.4 < fr[bi][2] < 8.2 and 7.5 < p.area / fr[bi][2] < 14 and frd[bi][0] > 3.2 and int(abs(float(fr[bi][1] @ fr[bi][0])) // 40 * 7 + abs(float(fr[bi][1][0])) * 9) % 5 < 2 and not OBJ.znajdz(p): # ten sam typ segmentów w części innych szeregów
+        m, n, L, s_ = fr[bi]; dd_, par_, nr_ = frd[bi]; _, k_, t_ = OSI.dom_zach(OS, m, n, L, p.area / L, dd_, par_ < 0, abs(nr_), dd_ > 5.5); OS.kol += k_; MOD.append(p); continue
     ob_ = OBJ.znajdz(p)
     if ob_: # charakterystyczny budynek: własny model zamiast ogólnej elewacji
         f_, z_ = ob_; big_ = not z_ or p.area >= max(q.area for q, _ in bl if (OBJ.znajdz(q) or (0,))[0] is f_) - 1; n_ = len(OS.napisy); (f_(OS, p, h, fl, dk, sp) if z_ else f_(OS, p, h, fl))
@@ -646,10 +681,19 @@ def scatter(g, per, f):
                 if q.contains(Point(x, z)): f(x, z); break
 las = pr(wood) # drzewa tam, gdzie stoją naprawdę: w lesie głównie sosny, poza nim liściaste
 for x, z, h_ in DRZ[(DRZ[:, 0] >= X0_) & (DRZ[:, 0] < X0_ + CS) & (DRZ[:, 1] >= Y0_) & (DRZ[:, 1] < Y0_ + CS)].tolist():
-    k = random.choice((3, 3, 3, 3, 2, 1) if wood.area > 40000 else (0, 1, 2, 2, 3)) if las.contains(Point(x, z)) else random.choice((0, 0, 0, 1, 2, 3) if h_ > 6 else (0, 2, 2, 3, 4)); s_ = h_ / (3.2 if k == 4 else 14 if k == 3 else 10.6)
+    k = random.choice((3, 3, 3, 3, 2, 1) if wood.area > 40000 else (0, 1, 2, 2, 3)) if las.contains(Point(x, z)) else random.choice((0, 0, 7, 1, 2, 11) if h_ > 6 else (7, 2, 2, 11, 4)); s_ = h_ / (3.2 if k == 4 else 14 if k in (3, 11) else 10.6)
     tree(round(x, 1), round(z, 1), k, max(.45, min(1.9, s_ * (.92 + rnd() * .2))), 3)
+for e in RUR: # przy innych drogach za miastem: krzewy w rowach i pojedyncze drzewa
+    if e['g'] is PRB: continue
+    pr_ = random.Random(round(e['g'].length * 77)); g_ = e['g']; h_ = e['w'] / 2; al_ = pr_.random() < .45
+    for sd in (1, -1):
+        t = pr_.uniform(4, 30)
+        while t < g_.length - 6:
+            q = g_.interpolate(t); a = dirat(g_, t); d_ = (h_ + pr_.uniform(2.6, 4.6)) * sd; tree(q.x - math.sin(a) * d_, q.y + math.cos(a) * d_, 7 if pr_.random() < .55 else 8, pr_.uniform(.75, 1.15), 6); t += pr_.choice((11, 16, 22, 40) if al_ else (45, 70, 110))
+        for _ in range(int(g_.length / 13)):
+            t = pr_.uniform(3, g_.length - 3); q = g_.interpolate(t); a = dirat(g_, t); d_ = (h_ + 3 + pr_.random() ** 2 * 18) * sd; tree(q.x - math.sin(a) * d_, q.y + math.cos(a) * d_, 10, pr_.uniform(.55, 1.3), 2)
 scatter(wood, 130, lambda x, z: tree(x, z, random.choice((0, 1, 2, 2, 3, 3)), .8 + rnd() * .5, 4)); scatter(scrub, 40, lambda x, z: tree(x, z, random.choice((5, 5, 2)), .6 + rnd() * .6, 2))
-gard = hb.difference(noT); gest = .58 if CEN else 1; scatter(gard, 210, lambda x, z: tree(x, z, random.choice((0, 0, 1, 2, 3, 3)), .35 + rnd() * .35, 5)); scatter(gard, 110 * gest, lambda x, z: tree(x, z, random.choice((4, 4, 5, 5)), .6 + rnd() * .7, 2))
+gard = hb.difference(noT); gest = .58 if CEN else 1; scatter(gard, 210, lambda x, z: tree(x, z, random.choice((0, 7, 1, 2, 11, 11)), .35 + rnd() * .35, 5)); scatter(gard, 110 * gest, lambda x, z: tree(x, z, random.choice((4, 4, 5, 5)), .6 + rnd() * .7, 2))
 blk = unary_union([p.buffer(22) for p, r in bl if classify(p, r)[0] in ('block', 'modern')]).difference(noT); scatter(blk, 1000, lambda x, z: tree(x, z, random.choice((0, 0, 1, 2)), .6 + rnd() * .5, 6)); scatter(blk, 230, lambda x, z: tree(x, z, 5, .5 + rnd() * .6, 2))
 opn = layers['grass'].difference(unary_union([hb, blk])); scatter(opn, 1500, lambda x, z: tree(x, z, random.choice((5, 5, 5, 5, 2)), .5 + rnd() * .6, 6))
 for r in use: # działki: drzewka owocowe, krzewy i żywopłoty
@@ -679,14 +723,43 @@ for x, z, n in SZYLDY: # szyldy sklepów, szkół, stacji: na ścianie najbliżs
     if c and bl[c[0][1]][0].buffer(.5).intersects(unary_union(MOD)) and any(bl[c[0][1]][0].representative_point().within(m_.buffer(.5)) for m_ in MOD): continue
     if c: p, r = bl[c[0][1]]; ko = code(r['g'].centroid); s_ = opis(p, ko)[1] if ko else classify(p, r)[1]; labels.append([n, R2(p.representative_point().x), R2(p.representative_point().y), R2(s_), 's'])
 trees += [[R2(x), R2(z), k, round(s, 2)] for x, z, k, s in OSI.KRZEWY if inC(x, z)]
-W = dict(graves=graves, marks=[m for m in cl2(marks) if not PRok or PRB.distance(Point(m[0], m[1])) > 4], slots=slots, street=street, fences=fences, trees=trees, lamps=lamps, stops=cl2(stops), buildings=colliders, balconies=[b for b in balc], doors=doors, fronts=fronts, labels=labels,
+wies = [] # słupki drogowe (0) i słupy z drutami (1) przy drogach za miastem: x, z, kąt, rodzaj, numer w ciągu, numer drogi
+for ei, e in enumerate(RUR):
+    if e['g'] is PRB or e['g'].length < 90: continue
+    g_ = e['g']; h_ = e['w'] / 2; zaj_ = lambda x, z: hard.distance(Point(x, z)) < .55 or BU.distance(Point(x, z)) < 2.5; rid = round(g_.length * 100) % 9973
+    for i, t in enumerate(np.arange(14, g_.length - 10, 50)):
+        for sd in (1, -1):
+            q = g_.interpolate(t); a = dirat(g_, t); d_ = (h_ + .95) * sd; x, z = q.x - math.sin(a) * d_, q.y + math.cos(a) * d_
+            if inC(x, z) and not zaj_(x, z): wies.append([R2(x), R2(z), round(-a, 2), 0, i, rid])
+    if rid % 5 < 2 and e['cl'] != 'secondary':
+        for i, t in enumerate(np.arange(20, g_.length - 6, 44)):
+            q = g_.interpolate(t); a = dirat(g_, t); d_ = (h_ + 6.4) * (1 if rid % 2 else -1); x, z = q.x - math.sin(a) * d_, q.y + math.cos(a) * d_
+            if CELL.buffer(50).contains(Point(x, z)) and not zaj_(x, z): wies.append([R2(x), R2(z), round(-a, 2), 1, i, rid])
+# mapa łąk: odległość od krawędzi asfaltu drogi wiejskiej (-3,5..12,4 m) i bujność trawy (0 trawnik, 255 dzika łąka), 512 na 512
+import shapely as sh_
+gx_ = X0_ + (np.arange(512) + .5) * CS / 512; gz_ = Y0_ + (np.arange(512) + .5) * CS / 512; Dr_ = np.full((512, 512), 12.4)
+for e in RUR:
+    b = e['g'].buffer(e['w'] / 2 + 13).bounds; i0, i1 = np.searchsorted(gx_, (b[0], b[2])); j0, j1 = np.searchsorted(gz_, (b[1], b[3]))
+    if i0 >= i1 or j0 >= j1: continue
+    XX, ZZ = np.meshgrid(gx_[i0:i1], gz_[j0:j1]); Dr_[j0:j1, i0:i1] = np.minimum(Dr_[j0:j1, i0:i1], sh_.distance(e['g'], sh_.points(XX, ZZ)) - e['w'] / 2)
+kos_ = unary_union([p for r in use if r['class'] in ('park', 'garden', 'grass', 'village_green', 'flowerbed', 'cemetery', 'recreation_ground', 'pitch', 'playground', 'school', 'residential', 'allotments', 'hospital', 'golf_course', 'stadium', 'college', 'university', 'kindergarten', 'commercial', 'retail', 'religious') for p in polys(make_valid(r['g']))] or [Polygon()]).intersection(DOM)
+dzi_ = unary_union([p for r in use if r['class'] in ('farmland', 'meadow', 'orchard', 'brownfield') for p in polys(make_valid(r['g']))] + [p for r in land if r['class'] in ('scrub', 'grassland', 'heath', 'wetland') for p in polys(make_valid(r['g']))] or [Polygon()]).intersection(DOM)
+g4x, g4z = np.meshgrid(X0_ + (np.arange(-8, 136) + .5) * CS / 128, Y0_ + (np.arange(-8, 136) + .5) * CS / 128); P4 = sh_.points(g4x, g4z); in4 = lambda g: np.zeros(g4x.shape, bool) if g.is_empty else sh_.contains(g, P4) if not sh_.prepare(g) else None
+dB_ = np.minimum(60, sh_.distance(BU, P4)) if not BU.is_empty else np.full(g4x.shape, 60.); w4 = np.clip((dB_ - 20) / 22, 0, 1) * np.where(in4(kos_), .0, 1); zb_ = np.array([[sum(BAR[k] for k in _bt.query(Point(X0_ + u * 50, Y0_ + v * 50).buffer(170), 'intersects')) for u in range(-1, 10)] for v in range(-1, 10)], np.float32) / 90800 # gęstość zabudowy: w mieście trawniki są koszone
+w4 *= np.clip((.105 - np.array(Image.fromarray(zb_).transform((144, 144), Image.AFFINE, (.0625, 0, 1, 0, .0625, 1), Image.BILINEAR))) / .06, 0, 1)
+w4 = np.where(in4(dzi_), np.maximum(w4, np.clip((dB_ - 5) / 9, 0, 1)), w4); w4 = np.where(in4(wood), .45, w4)
+if not AERO.is_empty: w4 = np.where(in4(AERO.buffer(25)), 0, w4)
+w4 = gaussian_filter(w4.astype(np.float32), 1.0); w5 = np.array(Image.fromarray((w4 * 255).astype('u1')).resize((144 * 4, 144 * 4), Image.BILINEAR))[32:-32, 32:-32].astype(np.float32) / 255
+zi_ = ids[::2, ::2]; ziel = ((zi_ >= 11) & (zi_ <= 19)); od_ = distance_transform_edt(np.pad(ziel, 1, mode='edge'))[1:-1, 1:-1] * CS / 512; w5 *= np.clip((od_ - .4) / 4.2, .12, 1); w5 = np.where(Dr_ < 12.3, np.maximum(w5, np.clip((Dr_ - 1.2) / 5, 0, 1) * np.clip((np.array(Image.fromarray(dB_.astype('f4')).resize((576, 576), Image.BILINEAR))[32:-32, 32:-32] - 5) / 9, .15, 1)), w5)
+lk = gzip.compress((np.round((np.clip(Dr_, -3.5, 12.4) + 3.5) * 16).astype('u1')).tobytes() + (np.round(np.clip(w5, 0, 1) * 15) * 17).astype('u1').tobytes(), 6)
+W = dict(graves=graves, marks=[m for m in cl2(marks) if not PRok or PRB.distance(Point(m[0], m[1])) > 4], wies=wies, slots=slots, street=street, fences=fences, trees=trees, lamps=lamps, stops=cl2(stops), buildings=colliders, balconies=[b for b in balc], doors=doors, fronts=fronts, labels=labels,
     rails=[[a, XY(l, .03)] for g, a in railc for l in lines(g.intersection(CELL))], benches=[[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] == 'bench' and r['g'].geom_type == 'Point' and ctr(r['g'])],
     pylons=[[R2(r['g'].centroid.x), R2(r['g'].centroid.y)] for r in infra if r['class'] == 'power_tower' and ctr(r['g'])], power=power,
     bins=[[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] in ('waste_basket', 'recycling', 'waste_disposal') and r['g'].geom_type == 'Point' and ctr(r['g'])],
-    pitches=[[[R2(v) for v in c] for c in p.minimum_rotated_rectangle.exterior.coords][:4] for p in polys(layers['tartan']) + polys(BO_) if p.area > 150 and p.area > .6 * p.minimum_rotated_rectangle.area and ctr(p)], plays=[[R2(p.centroid.x), R2(p.centroid.y)] for p in polys(layers['sand']) if PRB.distance(p.centroid) > 12 and p.area > 40 and ctr(p) and not MJ.PLAZA.intersects(p)])
+    pitches=[[[R2(v) for v in c] for c in p.minimum_rotated_rectangle.exterior.coords][:4] for p in polys(layers['tartan']) + polys(BO_) if p.area > 150 and p.area > .6 * p.minimum_rotated_rectangle.area and ctr(p)], plays=[[R2(p.centroid.x), R2(p.centroid.y)] for p in polys(U(lambda r: r['class'] == 'playground')) if p.area > 40 and ctr(p) and not MJ.PLAZA.intersects(p)])
 if not mall.is_empty and ctr(mall): W['mall'] = [[R2(v) for v in c] for c in mall.simplify(.3).exterior.coords]
 if OS.napisy: W['napisy'] = OS.napisy
 if TARASY: W['tarasy'] = TARASY
 W = {k_: v for k_, v in W.items() if v}
-hd = dict(W=W, g=GH, b=BH, d=DH, light=[gb.add(lb), len(lb)], surf=[gb.add(sb), len(sb)]); h_ = json.dumps(hd, ensure_ascii=False, separators=(',', ':')).encode(); h_ += b' ' * (-len(h_) % 4)
+hd = dict(W=W, g=GH, b=BH, d=DH, light=[gb.add(lb), len(lb)], surf=[gb.add(sb), len(sb)], lak=[gb.add(lk), len(lk)]); h_ = json.dumps(hd, ensure_ascii=False, separators=(',', ':')).encode(); h_ += b' ' * (-len(h_) % 4)
 raw = gzip.compress(struct.pack('<I', len(h_)) + h_ + bytes(gb.b), 7, mtime=0); open(OUT + f'c/{CI}_{CJ}.bin', 'wb').write(raw); SIZE = len(raw); INFO = dict(bud=len(colliders), drz=len(trees), tris=sum(q['c'] for q in GH) // 3 + BH.get('c', 0) // 3)

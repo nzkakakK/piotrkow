@@ -17,7 +17,7 @@ const CORNER = .6, SIDE = .32;
 export class Damage {
   /* a: [przód lewy, przód prawy, tył lewy, tył prawy], b: [lewy bok przód, lewy tył, prawy przód, prawy tył], wgniecenia w metrach */
   constructor(hl, hw) { this.hl = hl; this.hw = hw; this.reset(); }
-  reset() { this.a = [0, 0, 0, 0]; this.b = [0, 0, 0, 0]; this.eng = 1; this.bend = [0, 0, 0, 0]; this.flat = [0, 0, 0, 0]; this.n = 0; }
+  reset() { this.a = [0, 0, 0, 0]; this.b = [0, 0, 0, 0]; this.eng = 1; this.bend = [0, 0, 0, 0]; this.flat = [0, 0, 0, 0]; this.n = 0; this.zal = 0; }
   /* punkt i normalna w układzie auta (x do przodu, y w prawo, normalna do wnętrza auta), dv: zmiana prędkości auta [m/s] */
   hit(x, y, nx, ny, dv) {
     if (!DMG.mode || dv < 1.6) return 0; const { a, b, hl, hw } = this, k = (dv - 1.6) * .025, F = Math.max(0, -nx), R = Math.max(0, nx), L = Math.max(0, ny), P = Math.max(0, -ny), tx = x / hl, wr = clamp(.5 + y / hw * .55, .08, .92), wx = clamp(.5 + tx * .75, 0, 1); this.n++;
@@ -33,12 +33,12 @@ export class Damage {
   /* ocieranie: tylko lakier */
   scrape(x, ny) { if (!DMG.mode) return; const i = (ny > 0 ? 0 : 2) + (x > 0 ? 0 : 1); if (this.b[i] < .075) this.b[i] += .0009; }
   lamp(front, right) { return this.a[(front ? 0 : 2) + (right ? 1 : 0)] < .15 ? 1 : 0; }
-  get any() { return this.n > 0 || this.b.some(v => v > .004); }
+  get any() { return this.n > 0 || this.zal > 0 || this.b.some(v => v > .004); }
   get body() { return (this.a.reduce((s, v) => s + v / CORNER, 0) + this.b.reduce((s, v) => s + v / SIDE, 0)) / 8; }
-  get cost() { return Math.round((this.body * 900 + (1 - this.eng) * 500 + this.flat.reduce((s, v) => s + v, 0) * 80 + this.bend.reduce((s, v) => s + v, 0) * 90) / 10) * 10; }
+  get cost() { return Math.round((this.body * 900 + (1 - this.eng) * 500 + (this.zal ? 420 : 0) + this.flat.reduce((s, v) => s + v, 0) * 80 + this.bend.reduce((s, v) => s + v, 0) * 90) / 10) * 10; }
   /* wpływ na jazdę */
   get on() { return DMG.mode === 2; }
-  get power() { return !this.on ? 1 : this.eng <= 0 ? 0 : .4 + .6 * Math.min(1, this.eng * 1.25); }
+  get power() { return this.zal ? 0 : !this.on ? 1 : this.eng <= 0 ? 0 : .4 + .6 * Math.min(1, this.eng * 1.25); }
   get pull() { const { bend: b, flat: f } = this; return this.on ? clamp((b[1] - b[0]) * .035 + (f[1] - f[0]) * .03 + (f[3] - f[2]) * .008, -.06, .06) : 0; }
 }
 
