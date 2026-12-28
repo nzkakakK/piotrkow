@@ -13,13 +13,14 @@ export function createPanel(g) { // g: { car, lt, toast, warsztat(): cel na mapi
     el.append(e('header', '', undefined, [e('b', '', S.n), e('small', '', `${S.d} · ${S.elek ? 'jeden bieg' : S.aut ? 'automat' : 'skrzynia manualna'}`)]));
     el.append(e('h3', '', 'Światła'), wybor('Tryb', SWIATLA, lt.m, k => { lt.m = k; }), e('div', 'gr', undefined, [
       guzik('Drogowe', lt.far, () => { lt.far = lt.far ? 0 : 1; if (lt.far && lt.m !== 3) lt.m = 3; }), guzik('Przeciwmgielne przód', lt.pp, () => { lt.pp = lt.pp ? 0 : 1; }), guzik('Przeciwmgielne tył', lt.pt, () => { lt.pt = lt.pt ? 0 : 1; }), guzik('Awaryjne', lt.haz, () => { lt.haz = !lt.haz; lt.l = lt.r = 0; }, 'cz')]));
+    el.append(wybor(S.elek ? 'Napęd' : 'Silnik', ['Zgaszony', 'Włączony'], c.zga ? 0 : 1, k => { if (k) c.odpal(); else c.zgas(); }));
     el.append(wybor('Lampka w kabinie', ['Wyłączona', 'Przy drzwiach', 'Włączona'], lt.kab, k => { lt.kab = k; }));
     if (!S.bezEsp || S.tryby) { el.append(e('h3', '', 'Jazda')); if (S.tryby) el.append(wybor('Tryb jazdy', TRYBY, c.tryb, k => { c.tryb = k; g.toast('Tryb ' + TRYBY[k].toLowerCase()); })); if (!S.bezEsp) el.append(wybor('Kontrola toru jazdy', ['Włączona', 'Wyłączona'], c.bezEsp ? 1 : 0, k => { c.bezEsp = !!k; })); }
     el.append(e('h3', '', 'Stan auta'), pasek(S.elek ? 'Napęd' : 'Silnik', s.silnik, d.zal ? 'zalany' : undefined), pasek('Zawieszenie', s.zawieszenie), pasek('Opony', s.opony, d.flat.some(Boolean) ? `przebite: ${d.flat.filter(Boolean).length}` : undefined), pasek('Nadwozie', s.nadwozie));
     const L = d.lista(); if (L.length) { el.append(e('ul', '', undefined, [...L.map(q => e('li', '', undefined, [e('span', '', q.n), e('b', '', zl(q.p))])), e('li', 'sum', undefined, [e('span', '', 'Razem w warsztacie'), e('b', '', zl(L.reduce((a, q) => a + q.p, 0)))])])); el.append(guzik('Prowadź do warsztatu', false, () => { g.warsztat(); zamknij(); }, 'duzy')); } else el.append(e('p', '', 'Nic nie wymaga naprawy.'));
     const x = guzik('Zamknij (K)', false, zamknij, 'zam'); x.onclick = zamknij; el.append(x); if (idx >= 0) btn[Math.min(idx, btn.length - 1)]?.focus({ preventScroll: true }); klucz = znak(c);
   }
-  const znak = c => [c.sp.type, g.lt.m, g.lt.far, g.lt.pp, g.lt.pt, g.lt.haz, g.lt.kab, c.tryb, c.bezEsp, ...Object.values(c.dmg.stan).map(v => Math.round(v * 50)), c.dmg.zal, c.dmg.flat.join('')].join();
+  const znak = c => [c.sp.type, c.zga, g.lt.m, g.lt.far, g.lt.pp, g.lt.pt, g.lt.haz, g.lt.kab, c.tryb, c.bezEsp, ...Object.values(c.dmg.stan).map(v => Math.round(v * 50)), c.dmg.zal, c.dmg.flat.join('')].join();
   function otworz() { if (!g.car()) return; ui.on = true; el.hidden = false; document.body.classList.add('auto'); render(); } function zamknij() { if (!ui.on) return; ui.on = false; el.hidden = true; el.contains(document.activeElement) && document.activeElement.blur(); document.body.classList.remove('auto'); }
   return { ui, zamknij, przelacz: () => ui.on ? zamknij() : otworz(), update(dt) { if (!ui.on || (t -= dt) > 0) return; t = .25; const c = g.car(); if (!c) zamknij(); else if (znak(c) !== klucz) render(); } };
 }
