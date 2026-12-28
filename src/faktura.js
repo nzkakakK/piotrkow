@@ -11,5 +11,5 @@ export function createFaktura(an) {
   const hd = new Uint8Array(n * n * 4), nd = new Uint8Array(n * n * 4), sl = (H, i, j, k) => [(H[j * n + wrap(i - 1)] - H[j * n + wrap(i + 1)]) * k, (H[wrap(j - 1) * n + i] - H[wrap(j + 1) * n + i]) * k], b = v => Math.max(0, Math.min(255, 127.5 + v * 127.5));
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * n + i, a = sl(A, i, j, .8), p = sl(P, i, j, 2.4); hd.set([Ton[k] * 255, P[k] * 255, S[k] * 255, A[k] * 255], k * 4); nd.set([b(a[0]), b(a[1]), b(p[0]), b(p[1])], k * 4); }
   const tx = d => { const t = new T.DataTexture(d, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = an; t.needsUpdate = true; return t; };
-  U.uFh.value = tx(hd); U.uFn.value = tx(nd);
+  U.uFh.value = tx(hd);
 }

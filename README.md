@@ -26,14 +26,17 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - `src/woda.js`: tafla, dno, rośliny, ryby i znaleziska, `tools/dno.py`: głębokość zbiorników (oszacowana z odległości od brzegu, nie z pomiarów), `src/gracz.js`: skok, pływanie, nurkowanie, łódki, `src/ruchy.js`: ruchy postaci liczone w kodzie
 - `src/teren.js`, `tools/relief.py`: ukształtowanie terenu
 - `src/niszcz.js`: łamanie otoczenia; tabela `BR` w `src/szkody.js` określa wytrzymałość, masę i odpryski każdego rodzaju obiektu
-- `src/obraz.js`: potok obrazu na PC (jakość wysoka i ultra): cieniowanie zakamarków, blask, smugi słońca, odbicia na mokrej jezdni i barwy jak z aparatu; na telefonie tylko w profilu „iPhone XS maks” (po awarii Safari gra sama wraca do średniej)
+- `src/obraz.js`: potok obrazu na PC (jakość wysoka i ultra): cieniowanie zakamarków, blask, smugi słońca, odbicia na mokrej jezdni i barwy jak z aparatu
 - `src/faktura.js`: drobna faktura asfaltu, tynku i betonu (wysokość i pochylenie) na PC
+- `src/materialy.js`: materiały ze zdjęć (Poly Haven, licencja CC0) w `assets/mat_d.webp` i `assets/mat_n.webp`: asfalt, kostka, bruk, trawa, tynk, cegła, dachówka, kora
+- `src/neon.js`: kolorowe światło szyldów, witryn i świateł aut padające na ulicę i ściany
+- `src/mysz.js`: sterowanie myszą z przechwyconym kursorem
 - `src/drobiazgi.js`: opadłe liście, pyłki, świetliki; `src/pad.js`: wibracje i menu na padzie
 - `src/komenda.js`: komenda z wnętrzem; `src/szlabany.js`, `tools/szlabany.py`: szlabany z mapy i wspólne łamane ramię rogatek
 - `tools/osiedle.py`: szeregówki na ul. Liściastej
 - `tools/pietra.txt`, `tools/dodane.json`: liczba kondygnacji z ewidencji budynków i obrysy budynków, których brakowało na mapie
 - Dane mapy: © OpenStreetMap contributors (ODbL), Overture Maps Foundation, GUGiK (EGiB, BDOT10k: liczba kondygnacji, przez budynki.openstreetmap.org.pl). Drzewa: mapa wysokości koron, © Meta i World Resources Institute (CC BY 4.0), przetworzona. Adresy: GUGiK, przez Overture Maps. Wysokości terenu: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved; dane przetworzone. Postacie: Microsoft Rocketbox (MIT). three.js (MIT). Czcionki Saira i Rowdies (OFL).
 
-Grafika jest celowo prosta: kanciaste bryły, małe pikselowe tekstury, malowane niebo i warstwowa mgła, żeby gra działała płynnie na telefonie. `tools/vehicles.mjs` buduje 21 typów pojazdów, `tools/people.cjs` składa 32 postacie ze wspólnym zapisem ruchu, a `tools/ludzie.py` ich atlas ubrań. Szyldy, markizy, włazy i małą architekturę układa w trakcie gry `src/detale.js`, psy i gołębie `src/zwierzeta.js`, kabiny aut `src/kabina.js`.
+Gra jest robiona pod komputer z kartą 4 GB, klawiaturę z myszą i pada. Na jakości wysokiej i ultra: realistyczne materiały, mocne światło świtu i zachodu, warstwowa mgła i kolorowa noc. Niska i średnia zostają dla słabszych komputerów. `tools/vehicles.mjs` buduje 21 typów pojazdów, `tools/people.cjs` składa 32 postacie ze wspólnym zapisem ruchu, a `tools/ludzie.py` ich atlas ubrań. Szyldy, markizy, włazy i małą architekturę układa w trakcie gry `src/detale.js`, psy i gołębie `src/zwierzeta.js`, kabiny aut `src/kabina.js`.
 
 Obrysy budynków i układ ulic pochodzą z mapy. Elewacje, ogrodzenia i zieleń są odtworzone w przybliżeniu. Rozkład pociągów jest umowny, a układ klatki schodowej wieży odtworzony z opisów, bez planów. Trasy MZK opracowano na podstawie rozkładu z rozklad.mzk.piotrkow.pl.

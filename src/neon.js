@@ -1,0 +1,13 @@
+// Kolorowe światło uliczne: szyldy, witryny, światła aut malują się z góry na małą mapę wokół kamery, a materiały ją odczytują
+import { T, U } from './core.js';
+export function createNeon(R, zrodla, auta) { // zrodla: Set tablic [x, z, r, g, b, promień], auta: geometria punktów poświat
+  const N = 256, S = 190, rt = new T.WebGLRenderTarget(N, N, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }), cam = new T.OrthographicCamera(-S / 2, S / 2, S / 2, -S / 2, .1, 900), sc = new T.Scene(), MX = 600;
+  cam.up.set(0, 0, -1); const g = new T.BufferGeometry(), P = new Float32Array(MX * 3), C = new Float32Array(MX * 3), W = new Float32Array(MX); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('rad', new T.BufferAttribute(W, 1));
+  const M = (rad, k) => new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: T.AdditiveBlending, vertexShader: `${rad ? '' : 'attribute float rad;'} attribute vec3 color; varying vec3 c; void main(){ c=color; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); gl_PointSize=${rad || 'rad'}*${(2 * N / S).toFixed(3)}; }`, fragmentShader: `varying vec3 c; void main(){ float d=length(gl_PointCoord-.5)*2.; float f=max(1.-d,0.); gl_FragColor=vec4(c*f*f*(1.+2.*f)*${k},1.); }` });
+  const a = new T.Points(g, M('', '1.')), b = new T.Points(auta, M('4.5', '.32')); a.frustumCulled = b.frustumCulled = false; sc.add(a, b); let X = 1e9, Z = 0, n = -1; U.uNeon.value = rt.texture; const cc = new T.Color(), old = new T.Color();
+  return { draw(draw, x, z) {
+    const k = U.uNight.value; U.uNeK.value = k > .02 ? k : 0; if (!U.uNeK.value) return; const t = S / N * 8; x = Math.round(x / t) * t; z = Math.round(z / t) * t;
+    if (x !== X || z !== Z || zrodla.size !== n) { X = x; Z = z; n = zrodla.size; let i = 0; for (const l of zrodla) for (const q of l) { if (i >= MX || Math.abs(q[0] - x) > S * .6 || Math.abs(q[1] - z) > S * .6) continue; P.set([q[0], 0, q[1]], i * 3); C.set([q[2], q[3], q[4]], i * 3); W[i++] = q[5]; } g.setDrawRange(0, i); for (const k of ['position', 'color', 'rad']) g.attributes[k].needsUpdate = true; }
+    cam.position.set(x, 500, z); cam.lookAt(x, 0, z); cam.updateMatrixWorld(); U.uNeB.value.set(x, z, 1 / S, 0); R.getClearColor(old); const al = R.getClearAlpha(), sh = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; R.setClearColor(cc.set(0), 1); R.setRenderTarget(rt); R.clear(); draw(sc, cam); R.setRenderTarget(null); R.setClearColor(old, al); R.shadowMap.autoUpdate = sh;
+  } };
+}

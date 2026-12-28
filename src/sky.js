@@ -2,11 +2,11 @@
 import { T, U, NOISE, lerp, sstep, clamp, damp } from './core.js';
 const C = (...h) => h.map(x => new T.Color(x));
 const KEY = [ // wysokość słońca w stopniach: zenit, horyzont, zamglenie bliższych planów, kolor słońca, siła słońca, kolor cienia, siła cienia
-  [-14, ...C('#070c18', '#1a2432', '#10161f', '#000000'), 0, new T.Color('#4a5a78'), .55],
-  [-7, ...C('#111b33', '#3d4660', '#232b3c', '#000000'), 0, new T.Color('#5f6d90'), .75],
-  [-1, ...C('#2c4068', '#c98d6c', '#6d6872', '#ff7a48'), .25, new T.Color('#8088a4'), 1.05],
-  [4, ...C('#46689a', '#e6b88c', '#a89a94', '#ff9f5c'), 2.2, new T.Color('#8794b4'), 1.2],
-  [14, ...C('#4478ae', '#dccdb4', '#b9b3a8', '#ffc88e'), 3.5, new T.Color('#94a6c4'), 1.3],
+  [-14, ...C('#080c1e', '#2a2344', '#171528', '#000000'), 0, new T.Color('#4c5688'), .55],
+  [-7, ...C('#141a3e', '#6a4a6e', '#33294a', '#000000'), 0, new T.Color('#6a6a9c'), .75],
+  [-1, ...C('#2b3a70', '#e8804e', '#84607a', '#ff6a3a'), .5, new T.Color('#8482ac'), 1.0],
+  [4, ...C('#3d6299', '#f5a45e', '#c08a7c', '#ff8a40'), 3.0, new T.Color('#8490b8'), 1.1],
+  [14, ...C('#3f76ae', '#ecc894', '#c6b09a', '#ffb870'), 4.0, new T.Color('#8fa2c4'), 1.2],
   [32, ...C('#3a70b0', '#cbd8e0', '#b6c0c6', '#ffe6c4'), 3.9, new T.Color('#9fb2cc'), 1.4],
   [60, ...C('#336cb0', '#c2d5e4', '#b2bfc8', '#fff3e0'), 4.1, new T.Color('#a6b8d0'), 1.45]];
 export const WEATHER = { // chmury, zasłonięcie słońca, mgła, deszcz, śnieg, wiatr
@@ -23,14 +23,14 @@ export function createSky(scene, renderer, Q) {
       if(night>.01){ vec2 q=v.xz/(v.y+.3)*46.; float r=h21(floor(q)); c+=vec3(.9,.92,1.)*step(.985,r)*smoothstep(.22,.1,length(fract(q)-.5))*(.35+.65*fract(r*97.))*night*(1.-cl)*smoothstep(.03,.25,y); float mo=dot(v,normalize(vec3(-.45,.5,.55))); c=mix(c,vec3(.98,.95,.84),smoothstep(.99915,.99935,mo)*night*dv); c+=vec3(.3,.36,.5)*pow(max(mo,0.),60.)*.35*night*dv; }
       if(v.y>.01){ /* chmury kłębiaste: gęstość z kilku skal szumu, światło z różnicy gęstości w stronę słońca */
         vec2 p=v.xz/(v.y+.13)*1.15+vec2(t*.006,t*.002), sd=normalize(sun.xz+vec2(.001))*.22; vec2 w=vec2(fbm(p*1.7),fbm(p*1.7+11.))-.5; float a=den(p+w*.5), a2=den(p+w*.5+sd);
-        float th=mix(.60,.30,cl), m=smoothstep(th,th+mix(.20,.34,cl),a)*smoothstep(.0,.16,v.y), gr=smoothstep(th,th+.42,a); float l=clamp(.62+(a-a2)*3.4-gr*.34,0.,1.);
+        float th=mix(.60,.30,cl), m=smoothstep(th,th+mix(.20,.34,cl),a)*smoothstep(.0,.16,v.y), gr=smoothstep(th,th+.42,a); float l=clamp(.62+(a-a2)*3.4-gr*.34,0.,1.); l=mix(l,.3+.35*l,night);
         vec3 lit=mix(hor,vec3(1.),.62*(1.-night))*(1.-.25*night)+sunC*.20*dv+sunC*pow(s,7.)*.35*(1.-gr)*dv, dk=mix(hor,top,.42)*mix(.86,.6,min(ov,1.)*.6); lit=mix(lit,mix(hor,vec3(1.),.10),min(ov,1.)); c=mix(c,mix(dk,lit,l),m*mix(.94,.75,night)); }
       if(alt<1.){ float az=atan(v.z,v.x)*5.0929; float h1=.016+.02*fbm(vec2(az*1.,2.))+.006*vn(vec2(az*22.,5.)), h2=.006+.014*fbm(vec2(az*1.6,9.))+.005*vn(vec2(az*34.,1.)); float k=1.-alt; c=mix(c,mix(hor,haze,.38),step(v.y,h1*k)); c=mix(c,mix(hor,haze,.72),step(v.y,h2*k)); }
       c+=vec3(.75,.82,1.)*flash; if(v.y<0.) c=mix(hor,haze,.3); gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`.replace('+.0*l2(v.xz)', '') }));
   dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome); scene.fog = new T.FogExp2(0xffffff, .0005);
-  const sun = new T.DirectionalLight(0xffffff, 3); sun.castShadow = Q.shadow > 0; sun.shadow.mapSize.set(Q.shadow || 16, Q.shadow || 16); const R = Q.shadowR; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 520 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .06; scene.add(sun, sun.target); /* drugi, daleki cień: tylko nieruchome bryły (warstwa 5), odświeżany co kilkadziesiąt metrów; sam nic nie świeci */
+  const sun = new T.DirectionalLight(0xffffff, 3); sun.castShadow = Q.shadow > 0; sun.shadow.mapSize.set(Q.shadow || 16, Q.shadow || 16); const R = Q.shadowR; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 520 }); sun.shadow.bias = -.00014; sun.shadow.normalBias = .05; scene.add(sun, sun.target); /* drugi, daleki cień: tylko nieruchome bryły (warstwa 5), odświeżany co kilkadziesiąt metrów; sam nic nie świeci */
   const D = Q.dal, far = D ? new T.DirectionalLight(0xffffff, 1e-5) : null, fq = { x: 1e9, z: 0, t: 0, d: new T.Vector3() }; if (far) { far.castShadow = true; far.shadow.mapSize.set(2048, 2048); Object.assign(far.shadow.camera, { left: -D, right: D, top: D, bottom: -D, near: 1, far: 1500 }); far.shadow.camera.layers.set(5); far.shadow.bias = -.0011; far.shadow.normalBias = .35; far.shadow.autoUpdate = false; scene.add(far, far.target); }
   const hemi = new T.HemisphereLight(0xffffff, 0x4a4a38, 0); scene.add(hemi);
   /* opady */
@@ -47,12 +47,12 @@ export function createSky(scene, renderer, Q) {
       fc = focus; S.hour = (S.hour + dt * S.speed / 60) % 24; const g = WEATHER[S.id]; for (const k of ['cl', 'ov', 'fog', 'rain', 'snow', 'wind']) S.w[k] = damp(S.w[k], g[k], .5, dt); S.wet = damp(S.wet, g.wet, g.wet > S.wet ? .2 : .05, dt); S.snow = damp(S.snow, g.snow, g.snow > S.snow ? .12 : .2, dt);
       const lat = .897, dec = .27, H = (S.hour - 12.7) / 12 * Math.PI, sy = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H), sx = -Math.cos(dec) * Math.sin(H), sz = Math.sqrt(Math.max(0, 1 - sy * sy - sx * sx)) * (Math.cos(H) * Math.cos(dec) * Math.sin(lat) - Math.sin(dec) * Math.cos(lat) > 0 ? 1 : -1); u.sun.value.set(sx, sy, sz).normalize(); const el = S.elev = Math.asin(sy) * 180 / Math.PI;
       let i = 0; while (i < KEY.length - 2 && el > KEY[i + 1][0]) i++; const a = KEY[i], b = KEY[i + 1], t = clamp((el - a[0]) / (b[0] - a[0]), 0, 1); top.lerpColors(a[1], b[1], t); hor.lerpColors(a[2], b[2], t); hz.lerpColors(a[3], b[3], t); sc.lerpColors(a[4], b[4], t); sh.lerpColors(a[6], b[6], t); let si = lerp(a[5], b[5], t), amb = lerp(a[7], b[7], t); const ov = Math.min(1, S.w.ov), L = .3 * hor.r + .59 * hor.g + .11 * hor.b, dk = 1 - .3 * Math.max(0, S.w.ov - .7), night = sstep(-1, -9, el);
-      gray.setRGB(L * .74 * dk, L * .84 * dk, L * .92 * dk); hor.lerp(gray, ov * .85); gray.multiplyScalar(.72); top.lerp(gray, ov * .88); hz.lerp(gray, ov * .8);
+      gray.setRGB(L * .74 * dk, L * .84 * dk, L * .92 * dk); hor.lerp(gray, ov * .85); gray.multiplyScalar(.72); top.lerp(gray, ov * .88); hz.lerp(gray, ov * .8); if (night > 0) { /* łuna miasta na chmurach */ hor.lerp(gray.set('#54344e'), night * ov * .7); hz.lerp(gray.set('#2c2238'), night * ov * .6); top.lerp(gray.set('#1a1730'), night * ov * .7); }
       S.flash = Math.max(0, (S.flash || 0) - dt * 5); if (S.id === 'burza' && S.w.rain > .6 && (S.flashT -= dt) < 0) { S.flash = 1; S.flashT = 5 + Math.random() * 12; S.thunder?.(); }
       U.uTop.value.copy(top); U.uHor.value.copy(hor); U.uHaze.value.copy(hz); u.alt.value = sstep(60, 500, cam.position.y); u.sunC.value.copy(sc).multiplyScalar(Math.min(1, si / 2.5)); u.cl.value = S.w.cl; u.ov.value = S.w.ov; u.t.value += dt * S.w.wind; u.night.value = night; u.flash.value = S.flash * S.flash * .7;
       const moon = night * .75 * (1 - ov * .8); sun.intensity = si * (1 - ov * .9) + moon; sun.color.copy(si > .01 ? sc : gray.set(0x9db4e0)); const dir = si > .01 ? u.sun.value : new T.Vector3(-.45, .5, .55).normalize(); U.uSun.value.copy(dir); U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity);
       const tx = Q.shadowR * 2 / (Q.shadow || 1); const rgt = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), dir).normalize(), up = new T.Vector3().crossVectors(dir, rgt), f = focus; const p = rgt.clone().multiplyScalar(Math.round(f.dot(rgt) / tx) * tx).addScaledVector(up, Math.round(f.dot(up) / tx) * tx).addScaledVector(dir, f.dot(dir)); sun.target.position.copy(p); sun.position.copy(p).addScaledVector(dir, 260); sun.target.updateMatrixWorld();
-      U.uGlow.value.copy(sc).multiplyScalar(.34 * (1 - ov) * Math.min(1, si)); U.uFog.value.set(S.w.fog * (Q.fogK || 1), .97); scene.fog.color.copy(hor); scene.fog.density = S.w.fog * (Q.fogK || 1) * .9;
+      U.uGlow.value.copy(sc).multiplyScalar(.34 * (1 - ov) * Math.min(1, si)); const mg = 1 + 1.1 * sstep(-7, 1, el) * sstep(15, 5, el); U.uFog.value.set(S.w.fog * (Q.fogK || 1) * mg, .97); scene.fog.color.copy(hor); scene.fog.density = S.w.fog * (Q.fogK || 1) * .9;
       hemi.intensity = amb * (Q.post ? 1.36 + night * 1.5 : 1 + night * .15) * (1 + ov * .35 * (1 - night)) + S.flash * 2; hemi.color.copy(sh).lerp(gray.setRGB(.82, .86, .92), ov * .7 * (1 - night)); hemi.groundColor.copy(hz).multiplyScalar(Q.post ? .60 : .55); S.expo = 1;
       U.uLamp.value = sstep(1.5, -3, el - ov * 2.2) * (Q.post ? 2 : 1.3); U.uNight.value = sstep(3, -4, el - ov * 2); U.uWet.value = S.wet; U.uSnow.value = S.snow; U.uWind.value = S.w.wind;
       ru.col.value.copy(hor).multiplyScalar(1.1).addScalar(.02 + U.uLamp.value * .03); ru.a.value = S.w.rain * .42; rain.visible = S.w.rain > .03; snow.visible = S.w.snow > .03; snow.material.uniforms.a.value = 0; ru.a.value = Math.max(S.w.rain * .42, S.w.snow * .85); snow.material.uniforms.px.value = renderer.getPixelRatio();

@@ -5,7 +5,7 @@ export const LUSTRO = -.25; // poziom tafli względem otoczenia
 export const fala = (x, z, t, d = 1) => (Math.sin(x * .55 + t * 1.3) * .022 + Math.sin(z * .47 - t * 1.1 + x * .2) * .02 + Math.sin((x + z) * 1.1 + t * 2.1) * .009) * clamp(d * 1.4, 0, 1) * (.6 + .4 * U.uWind.value);
 const FALA = 'float fala(vec2 p,float t,float d){ return (sin(p.x*.55+t*1.3)*.022+sin(p.y*.47-t*1.1+p.x*.2)*.02+sin((p.x+p.y)*1.1+t*2.1)*.009)*clamp(d*1.4,0.,1.)*(.6+.4*uWind); }', CELL = 400;
 /* prążki światła na dnie, słabnące z głębokością i pod chmurami */
-const KAUST = 'float kaust(vec2 p,float dep){ float t=uTime*.55, a=vn(p*1.05+vec2(t,t*.6)), b=vn(p*1.35-vec2(t*.7,-t*.5)+7.); return pow(clamp(1.-abs(a-b)*3.2,0.,1.),5.)*exp(-dep*.42)*smoothstep(.0,.35,dep); }';
+const KAUST = 'float kaust(vec2 p,float dep){ float t=uTime*.55, a=vn(p*1.05+vec2(t,t*.6)), b=vn(p*1.35-vec2(t*.7,-t*.5)+7.); return pow(clamp(1.-abs(a-b)*3.2,0.,1.),5.)*exp(-dep*.42)*smoothstep(.0,.35,dep)*smoothstep(.12,.55,uSun.y); }';
 export function createWoda(dno) {
   const n = dno.head.n, m = n - 1, st = CELL / m, by = new Map(dno.head.k.map(([i, j], k) => [i * 1000 + j, new Uint8Array(dno.buf, dno.at + k * n * n * 2, n * n * 2)])), q = dno.head.q, o = dno.head.o;
   const RIP = Array.from({ length: 14 }, () => new T.Vector4(0, 0, 99, 0)), uRip = { value: RIP }; let rh = 0;
