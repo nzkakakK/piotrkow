@@ -42,7 +42,9 @@ export const NOISE = `
 uniform sampler2D uNz;
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ return texture2D(uNz,p/32.).g; }
-float fbm(vec2 p){ return texture2D(uNz,p/32.).r; }`;
+float fbm(vec2 p){ return texture2D(uNz,p/32.).r; }
+/* wersja do wnętrza warunków: bez niej kompilator na Windows liczy obie strony każdego warunku */
+float vn0(vec2 p){ return textureLod(uNz,p/32.,0.).g; }`;
 /* mgła warstwowa: bliżej kolor zamglenia, dalej kolor horyzontu, pod słońce poświata; wspólna dla wszystkich materiałów */
 /* uUnd > 0: kamera pod wodą, wartość to jasność dnia */
 export const HAZE = 'uniform float uUnd; vec3 haze(vec3 c, vec3 w){ vec3 V=w-uCam; float d=length(V); V/=d; if(uUnd>0.){ float k=clamp(V.y*.55+.42,0.,1.); vec3 m=mix(vec3(.012,.04,.034),vec3(.085,.24,.185),k*k)*uUnd; m*=1.+.5*smoothstep(.45,.9,vn(V.xz/(abs(V.y)+.35)*5.+uTime*.15))*max(V.y,0.); return mix(c*exp(-d*vec3(.16,.05,.08)),m,1.-exp(-d*.135)); } float f=1.-exp(-max(d-25.,0.)*uFog.x*(1.-.76*smoothstep(10.,130.,uCam.y))); vec3 h=mix(uHaze,uHor,smoothstep(.35,.95,f)); h+=uGlow*pow(max(dot(V,uSun),0.),5.)*f; return mix(c,h,f*uFog.y); }';

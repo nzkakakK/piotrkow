@@ -32,7 +32,7 @@ export function createSky(scene, renderer, Q) {
       c+=vec3(.75,.82,1.)*flash; if(v.y<0.) c=mix(hor,haze,.3); gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`.replace('+.0*l2(v.xz)', '') }));
-  dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome); scene.fog = new T.FogExp2(0xffffff, .0005);
+  dome.frustumCulled = false; dome.renderOrder = 90; /* na końcu: chmury liczą się tylko tam, gdzie nic nie zasłania nieba */ scene.add(dome); scene.fog = new T.FogExp2(0xffffff, .0005);
   const sun = new T.DirectionalLight(0xffffff, 3); sun.castShadow = Q.shadow > 0; sun.shadow.mapSize.set(Q.shadow || 16, Q.shadow || 16); const R = Q.shadowR; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 520 }); sun.shadow.bias = -.00014; sun.shadow.normalBias = .05; scene.add(sun, sun.target); /* drugi, daleki cień: tylko nieruchome bryły (warstwa 5), odświeżany co kilkadziesiąt metrów; sam nic nie świeci */
   const D = Q.dal, far = D ? new T.DirectionalLight(0xffffff, 1e-5) : null, fq = { x: 1e9, z: 0, t: 0, d: new T.Vector3() }; if (far) { far.castShadow = true; far.shadow.mapSize.set(2048, 2048); Object.assign(far.shadow.camera, { left: -D, right: D, top: D, bottom: -D, near: 1, far: 1500 }); far.shadow.camera.layers.set(5); far.shadow.bias = -.0011; far.shadow.normalBias = .35; far.shadow.autoUpdate = false; scene.add(far, far.target); }
   const hemi = new T.HemisphereLight(0xffffff, 0x4a4a38, 0); scene.add(hemi);
