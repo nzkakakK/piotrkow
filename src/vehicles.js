@@ -13,7 +13,7 @@ const CAB = `
     for(int i=0;i<2;i++){ float z=i==0?-vSt.z:vSt.z; e=ell(p,d,s+vec3(0.,0.,z),vec3(.1,.42,.2)); if(e>0.&&e<t){ t=e; c=vec3(.1,.1,.115); } e=ell(p,d,s+vec3(-.05,.5,z),vec3(.06,.1,.13)); if(e>0.&&e<t){ t=e; c=vec3(.11,.11,.125); } }
     if(vSt.w>.5){ vec3 h=vec3(vSt.x+.06,vSt.y,-vSt.z); vec3 sk=vRd<.8?vec3(.86,.62,.48):vec3(.5,.33,.24); e=ell(p,d,h,vec3(.115,.145,.1)); if(e>0.&&e<t){ t=e; vec3 q=p+d*e-h; c=q.y>.045||q.x<-.035?(vRd<.4?vec3(.14,.1,.08):vRd<.7?vec3(.4,.27,.14):vec3(.45,.43,.42)):sk; c*=.16+.24*clamp(q.y*6.+q.x*3.+.5,0.,1.); }
       e=ell(p,d,h-vec3(.02,.37,0.),vec3(.17,.26,.23)); if(e>0.&&e<t){ t=e; c=vRd<.25?vec3(.55,.2,.18):vRd<.5?vec3(.2,.3,.45):vRd<.75?vec3(.6,.56,.48):vec3(.2,.32,.24); vec3 q=p+d*e-h+vec3(.02,.37,0.); c*=.10+.22*clamp(q.y*3.+q.x*2.,0.,1.); } }
-    float dg=smoothstep(.0,.03,abs(fract((p.x*.7+p.y)*.55+vRd)-.5)-.36); return mix(c*.5,gl*.22,.2+.15*dg); }`;
+    float dg=smoothstep(.0,.03,abs(fract((p.x*.7+p.y)*.55+vRd)-.5)-.36); return mix(c*.75,gl*.22,.2+.15*dg); }`;
 export function createFleet({ buf, at, head }, scene, Q, AU) {
   const PC = [[1, 1, 1], '#2c4450', '#26242b', '#201e25', '#b9babd', '#a9adb2', '#a5241f', '#a5241f', '#e0984a', '#b9581c', '#dcd8d2', '#232128', '#8b8e94', '#f2ede0', '#a5241f', '#201e25', '#ece8dc', '#e8b62c', '#27467e', '#d9752b', '#8a5f3c', '#8b8d92', '#b3302c', '#3f7a5c'].map(c => Array.isArray(c) ? new T.Color(1, 1, 1) : new T.Color(c));
   const biala = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); biala.needsUpdate = true; const uTab = { value: tablice() };

@@ -67,8 +67,8 @@ export function createWorld(D, Q) {
       else if(L>13){ c1=texture(tMap,vec3(vW.xz*.25,13.)).rgb; float lu=dot(c1,vec3(.3,.6,.1)); vec3 fc=L==21?vec3(1.5):L==20?vec3(.34,.62,.2):L==14?vec3(.50,.36,.24):L==15?vec3(.42,.60,.20):L==16?vec3(.74,.62,.30):L==17?vec3(.30,.50,.17):L==18?vec3(.60,.62,.28):vec3(.80,.72,.22); c1=fc*(.55+lu*1.1)*(.86+.28*m1)*(.94+.12*m2); }
       else if(L==8){ /* woda: płycizna i barwa dna przy brzegu, fale, piana na linii brzegowej */
         float t=uTime, w1=vn(vW.xz*.42+vec2(t*.22,t*.13)), w2=vn(vW.xz*1.15-vec2(t*.3,-t*.21)), sd=texture2D(uWat,(vW.xz-uB.xy)/uB.zw).r*9.+(w2-.5)*.7;
-        wN=normalize(vec3((w1-.5)*.34+(w2-.5)*.22,1.,(vn(vW.zx*.47-t*.19)-.5)*.34+(w2-.5)*.2)); float sh=1.-smoothstep(.2,6.5,sd+(m2-.5)*2.); vec3 deep=vec3(.022,.07,.07)*(.85+.5*fbm(vW.xz*.05)); c1=mix(deep,mix(vec3(.13,.13,.06),vec3(.5,.31,.1),sh*sh),sh);
-        float fo=sd+.35*sin(t*.9+w1*7.); c1=mix(c1,vec3(.7,.72,.68),smoothstep(1.25,.95,fo)*smoothstep(.45,.75,fo)*(.35+.65*w1)); }
+        wN=normalize(vec3((w1-.5)*.34+(w2-.5)*.22,1.,(vn(vW.zx*.47-t*.19)-.5)*.34+(w2-.5)*.2)); float sh=1.-smoothstep(.2,6.5,sd+(m2-.5)*2.); vec3 deep=vec3(.022,.07,.07)*(.85+.5*fbm(vW.xz*.05)); c1=mix(deep,mix(vec3(.10,.115,.07),vec3(.19,.165,.105),sh*sh),sh);
+        float fo=sd+.35*sin(t*.9+w1*7.); c1=mix(c1,vec3(.36,.38,.32),smoothstep(1.25,.95,fo)*smoothstep(.45,.75,fo)*(.08+.30*w1)); }
       else c1*=.9+.2*m2;
       diffuseColor.rgb=c1*mix(.62,1.,vK);`,
   });
@@ -91,7 +91,7 @@ export function createWorld(D, Q) {
       else la=st==9?17:st==10?18:st==11?19:st==13?16:st==3?10:st==8?15:20;
       vec4 c1=textureGrad(tMap,vec3(fract(vB.x),1.-fract(vB.y),float(la)),dx,dy); gG=(1.-smoothstep(.05,.45,c1.a))*(win||st==13?1.:0.); gH=h;
       if(gG>.05){ /* cień glifu: szyba cofnięta w murze */ float go=textureGrad(tMap,vec3(fract(vB.x+.022),1.-fract(vB.y+.030),float(la)),dx,dy).a; gR=smoothstep(.05,.45,go)*(1.-smoothstep(.02,.06,length(dx)+length(dy))); }
-      vec3 wc=uPal[int(vI.y+.5)]; if(st==9||st==11) wc=uRf[int(vI.y+.5)]; if(st==10) wc=vI.y<.5?vec3(1.):min(uRf[int(vI.y+.5)]*1.7,vec3(1.)); bool wal=vWN.y<.5;
+      vec3 wc=uPal[int(vI.y+.5)]; if(st==9||st==11) wc=uRf[int(vI.y+.5)]; if(st==10) wc=vI.y<.5?vec3(.36,.355,.34):min(uRf[int(vI.y+.5)]*1.2,vec3(.38,.375,.36)); if(vWN.y>.5) wc=min(wc,vec3(.36,.355,.34)); bool wal=vWN.y<.5;
       if(st==0&&wal){ float band=step(.62,h21(vec2(floor(cc.x/3.),sd+2.))); vec3 ac=mod(vI.y,3.)<.5?vec3(.68,.3,.14):mod(vI.y,3.)<1.5?vec3(.28,.46,.34):vec3(.26,.42,.54); wc=mix(wc,ac,band*.8); }
       if(st==8&&wal){ wc=mix(vec3(.56,.17,.12),vec3(.78,.72,.62),step(.5,h21(vec2(floor(cc.x/2.),3.)))); if(la==15&&vW.y>12.2) wc=vec3(.22,.2,.27); }
       if(st==14&&wal&&cc.y<.5&&win) wc=mix(wc,vec3(.42,.36,.38),step(.55,fract(vI.z*.071))*.6);
@@ -103,7 +103,7 @@ export function createWorld(D, Q) {
         else if(st==4){ if(vr<5.) wc=mix(wc,fu.y<.27?vec3(.42,.5,.56):wc,.6); else if(vr>11.) wc*=.84+.16*stp(.08,fu.x,wx); }
         float tz=clamp((c1.a-.502)/.498,0.,1.), ra=step(.8,c1.r)*step(.8,c1.g)*smoothstep(.44,.49,c1.a)*(1.-step(.995,tz)); if(st==1||st==14) c1.rgb=mix(c1.rgb,mix(vr>13.?vec3(.27,.26,.28):vec3(.45,.27,.17),vec3(1.),tz),ra*step(vr>8.?12.:8.,vr+step(vr,3.)*9.)*(fu.y>.22?1.:0.)); }
       wc=max(mix(vec3(dot(wc,vec3(.3,.6,.1))),wc,mix(1.02,1.12,step(8.5,float(st)))),0.); float ty=clamp((c1.a-.502)/.498,0.,1.); vec3 cx=mix(max(c1.rgb-ty,0.)+ty*wc,c1.rgb*wc,smoothstep(.94,1.,ty)); float dirt=fbm(vec2(vW.x+vW.z,vW.y)*vec2(.35,.22)+sd);
-      if(wal) cx*=(.92+.14*smoothstep(.48,.52,dirt))*mix(vec3(.74,.73,.71),vec3(1.),smoothstep(.2,1.6,vW.y)); else { if(st==10){ int ri=int(vI.y+.5); if(ri==5) cx=mix(cx,vec3(.88,.89,.88),.82); else if(ri==7) cx=mix(cx,vec3(.12,.36,.74),.75); else if(ri==3) cx=mix(cx,vec3(.78,.42,.2),.65); } cx*=.9+.2*dirt; } ${U.uFh.value ? `if(gG>.05){ /* za szybą pokój liczony z kierunku patrzenia: ściany, sufit, podłoga i meble przesuwają się z perspektywą; do tego firany i żaluzje */
+      if(wal) cx*=(.92+.14*smoothstep(.48,.52,dirt))*mix(vec3(.74,.73,.71),vec3(1.),smoothstep(.2,1.6,vW.y)); else { if(st==10){ int ri=int(vI.y+.5); if(ri==5) cx=mix(cx,vec3(.36,.365,.36),.82); else if(ri==7) cx=mix(cx,vec3(.12,.36,.74),.75); else if(ri==3) cx=mix(cx,vec3(.78,.42,.2),.65); } cx*=.9+.2*dirt; } ${U.uFh.value ? `if(gG>.05){ /* za szybą pokój liczony z kierunku patrzenia: ściany, sufit, podłoga i meble przesuwają się z perspektywą; do tego firany i żaluzje */
         float bl=smoothstep(.0,.05,c1.b-c1.r); vec3 tw=vec3(vWN.z,0.,-vWN.x), I=normalize(vW-uCam); float tx=dot(vW,tw); vec2 a=vec2(dFdx(tx),dFdy(tx)), b=vec2(dFdx(vW.y),dFdy(vW.y)); float mx=dot(a,vec2(dx.x,dy.x))/max(dot(a,a),1e-9), my=dot(b,vec2(dx.y,dy.y))/max(dot(b,b),1e-9); mx=clamp(mx,-1.2,1.2); my=clamp(my,-1.,1.);
         vec3 d=vec3(dot(I,tw)*mx,I.y*my,max(-dot(I,vWN),.02)*.24), p0=vec3(fu,0.), q=1./(abs(d)+1e-5), e3=(vec3(step(0.,d.xy),1.)-p0)*sign(d+1e-7)*q; float t=min(min(e3.x,e3.y),e3.z); vec3 r=p0+d*t; float hb=h21(cc*1.7+sd+3.), hc=h21(cc*2.3+sd+8.);
         bool sk1=st==3||st==8, biu=st==2||st==4; vec3 sc=hb<.3?vec3(.62,.56,.45):hb<.5?vec3(.50,.55,.46):hb<.7?vec3(.62,.61,.58):hb<.85?vec3(.45,.51,.56):vec3(.60,.44,.36); vec3 rm=sc*.8;
@@ -164,7 +164,7 @@ export function createWorld(D, Q) {
     const c = canvas(512, 256), x = c.getContext('2d'); // lewa połowa: panel metalowy na podmurówce, prawa: siatka
     x.fillStyle = '#a5a19a'; x.fillRect(0, 216, 512, 40); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 216, 512, 4); x.fillStyle = '#3d4144'; for (let i = 0; i < 16; i++) x.fillRect(i * 16 + 4, 8, 6, 210); x.fillRect(0, 24, 256, 8); x.fillRect(0, 190, 256, 8); x.fillStyle = '#8d8a84'; x.fillRect(0, 0, 14, 256);
     x.strokeStyle = '#4d6b52'; x.lineWidth = 3; for (let i = 0; i <= 16; i++) { x.beginPath(); x.moveTo(256 + i * 16, 8); x.lineTo(256 + i * 16, 218); x.stroke(); } for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(256, 10 + i * 25); x.lineTo(512, 10 + i * 25); x.stroke(); } x.fillStyle = '#4d6b52'; x.fillRect(256, 0, 9, 256);
-    const ft = tex(c, { clamp: false }), fm = std({ map: ft, alphaTest: .35, side: T.DoubleSide, roughness: .7 }, { key: 'fence', snow: 0 }), hm = std({ roughness: .9 }, { key: 'hedge', wet: .3, vhead: 'varying float vS;', color: `float hq=fbm(vec2(vW.x+vW.z,vW.y*1.3+vW.x-vW.z)*5.), hr=vn(vec2(vW.x*1.3+vW.z,vW.y+vW.z)*23.); diffuseColor.rgb=mix(vec3(.07,.13,.05),vec3(.17,.26,.075),step(.5,hq)*.6+step(.55,hr)*.4);` }), wm = std({ color: 0xb8b0a2, roughness: .9 }, { key: 'wall', color: 'diffuseColor.rgb*=.75+.4*fbm(vec2(vW.x+vW.z,vW.y)*3.);' });
+    const ft = tex(c, { clamp: false }), fm = std({ map: ft, alphaTest: .35, side: T.DoubleSide, roughness: .7 }, { key: 'fence', snow: 0 }), hm = std({ roughness: .9 }, { key: 'hedge', wet: .3, vhead: 'varying float vS;', color: `float hq=fbm(vec2(vW.x+vW.z,vW.y*1.3+vW.x-vW.z)*5.), hr=vn(vec2(vW.x*1.3+vW.z,vW.y+vW.z)*23.); float hs=vn(vec2(vW.x*1.7+vW.z*1.1,vW.y*1.4+vW.z-vW.x*.6)*61.), hd=smoothstep(60.,14.,length(vW-uCam)); diffuseColor.rgb=mix(vec3(.075,.125,.045),vec3(.135,.205,.065),clamp(.25+hq*.55+(hr-.5)*.5,0.,1.))*mix(1.,.45+1.05*smoothstep(.25,.75,hs),hd);` }), wm = std({ color: 0xb8b0a2, roughness: .9 }, { key: 'wall', color: 'diffuseColor.rgb*=.75+.4*fbm(vec2(vW.x+vW.z,vW.y)*3.);' });
     return [fm, hm, wm];
   })();
   function fences(ctx, list) { const W = null, culled = ctx.culled, root = ctx.g; void W;

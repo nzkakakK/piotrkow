@@ -10,7 +10,7 @@ export function createDrob(root, Q) {
       vert: `${WRAP(S, 'aO.xy')} float ro=step(id,2.5), pv=step(2.5,id)*step(id,7.5), gr=step(10.5,id)*step(id,13.5); float dn=smoothstep(.46,.7,vn(gp*.13+7.))*(pv+gr*.7+ro*.16)+pv*.07; float on=step(aO.z,dn)*(1.-smoothstep(.7,1.,dd))*(1.-step(.05,uSnow));
         float sz=(.075+.075*aO.w)*on, an=aO.w*40., lf=0.; vec2 av=gp-uAuto.xy; float ad=dot(av,av); lf=uAuto.z*exp(-ad*.12)*.05; float gust=max(0.,sin(uTime*.5+gp.x*.07+gp.y*.05)-.7)*uWind*.35*step(.7,aO.w); lf+=gust*abs(sin(uTime*2.3+aO.z*30.))*.5; an+=lf*9.*sin(uTime*3.+aO.x*40.); float tl=(aO.x-.5)*.5+lf*4.*sin(uTime*5.+aO.y*50.);
         transformed*=sz; transformed.yz=mat2(cos(tl),-sin(tl),sin(tl),cos(tl))*transformed.yz; transformed.xz=mat2(cos(an),-sin(an),sin(an),cos(an))*transformed.xz; transformed+=vec3(gp.x+lf*2.*sin(uTime+aO.z*9.),(ro>.5?.018:.108)+gr*.03+lf*(1.+2.*aO.w),gp.y); if(on<.5) transformed=vec3(0.,-9.,0.);
-        vC=aO.w<.3?vec3(.62,.36,.07):aO.w<.55?vec3(.5,.2,.05):aO.w<.8?vec3(.36,.36,.1):vec3(.27,.15,.07);`, fhead: 'varying vec3 vC;', color: 'diffuseColor.rgb=vC;', normal: 'normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);' });
+        vC=aO.w<.3?vec3(.27,.21,.085):aO.w<.55?vec3(.20,.24,.075):aO.w<.8?vec3(.16,.21,.07):vec3(.21,.145,.075);`, fhead: 'varying vec3 vC;', color: 'diffuseColor.rgb=vC;', normal: 'normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);' });
     const l = new T.Mesh(g, m); l.frustumCulled = false; l.receiveShadow = true; root.add(l); }
   { /* powietrze */
     const n = Q.dal ? 420 : 110, r = rng(5), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3).map(() => r()), 3)); g.setAttribute('s', new T.BufferAttribute(new Float32Array(n).map(() => r()), 1));
