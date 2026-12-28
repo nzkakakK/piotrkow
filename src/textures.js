@@ -5,18 +5,23 @@ const flat = (s, c) => { const o = canvas(s), x = o.getContext('2d', { willReadF
 /* rozsypuje kwadraciki kilku odcieni; g = bok kwadracika, f = udział zamalowanych */
 const grain = (x, s, cols, f, g = 1) => { for (let j = 0; j < s; j += g) for (let i = 0; i < s; i += g) if (R() < f) { x.fillStyle = pick(cols); x.fillRect(i, j, g, g); } };
 
-const GS = 64; // płytka 64 px = 4 m
-const slabs = (n, cols, joint, bond) => { const [c, x] = flat(GS, joint), w = GS / n; for (let j = 0; j < n; j++) for (let i = -1; i < n; i++) { const X = i * w + (bond && j % 2 ? w / 2 : 0); x.fillStyle = pick(cols); x.fillRect(X, j * w, w - 1, w - 1); if (X + w > GS) { x.fillRect(X - GS, j * w, w - 1, w - 1); } } return c; };
-const soil = (base, cols, f, big, bigCol) => { const [c, x] = flat(GS, base); if (big) grain(x, GS, bigCol || cols, big, 4); grain(x, GS, cols, f, 2); grain(x, GS, cols, f * .7, 1); return c; };
-export function groundTextures(an) {
+let GS = 64, HI = 1; // płytka 64 px = 4 m
+const slabs = (n, cols, joint, bond) => { const [c, x] = flat(GS, joint), w = GS / n; for (let j = 0; j < n; j++) for (let i = -1; i < n; i++) { const X = i * w + (bond && j % 2 ? w / 2 : 0); x.fillStyle = pick(cols); const plyta = X => { const y = j * w, e = w - (HI > 1 ? 2.4 : 1); x.fillRect(X, y, e, e); if (HI === 1) return; const f = x.fillStyle; x.fillStyle = 'rgba(255,248,230,.20)'; x.fillRect(X, y, e, 1.6); x.fillRect(X, y, 1.6, e); x.fillStyle = 'rgba(50,32,54,.20)'; x.fillRect(X, y + e - 1.8, e, 1.8); x.fillRect(X + e - 1.8, y, 1.8, e); x.fillStyle = f; };
+    plyta(X); if (X + w > GS) plyta(X - GS); }
+  if (HI > 1) { for (let i = 0; i < GS * GS / 26; i++) { x.fillStyle = R() < .5 ? 'rgba(60,42,60,.07)' : 'rgba(255,246,226,.09)'; const q = 1 + R() * 3; x.fillRect(R() * GS, R() * GS, q, q); } for (let i = 0; i < 7; i++) { x.strokeStyle = 'rgba(58,40,56,.30)'; x.lineWidth = .9; x.beginPath(); let a = R() * GS, b = R() * GS, d = R() * 6.28; x.moveTo(a, b); for (let k = 0; k < 5; k++) { d += (R() - .5) * 1.3; a += Math.cos(d) * 6; b += Math.sin(d) * 6; x.lineTo(a, b); } x.stroke(); } }
+  return c; };
+const soil = (base, cols, f, big, bigCol, zdz) => { const [c, x] = flat(GS, base); if (big) grain(x, GS, bigCol || cols, big, 4 * HI); if (HI > 1) { grain(x, GS, cols, f * .55, 8); grain(x, GS, cols, f * .8, 4); grain(x, GS, cols, f, 2); grain(x, GS, cols, f * .8, 1); if (zdz) for (let i = 0; i < 5200; i++) { const X = R() * GS, Y = R() * GS, l = 4 + R() * 8, a = -1.57 + (R() - .5) * 1.5; x.strokeStyle = pick(zdz); x.globalAlpha = .5; x.lineWidth = 1 + R(); x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); x.stroke(); } x.globalAlpha = 1; return c; }
+  grain(x, GS, cols, f, 2); grain(x, GS, cols, f * .7, 1); return c; };
+export function groundTextures(an, hi) {
+  HI = hi ? 4 : 1; GS = 64 * HI;
   const asphalt = soil('#77737a', ['#6f6b73', '#7e7a80', '#736f76', '#837e82'], .3), side = soil('#928c8b', ['#8a8484', '#9a9492', '#96908d'], .3);
   const kerb = soil('#b9b2a8', ['#aea79e', '#c4bdb2'], .22);
   const water = soil('#3d6f84', ['#427890', '#386678'], .12, .1);
-  return arrayTex([asphalt, side,
+  const t = arrayTex([asphalt, side,
     slabs(8, ['#a19b98', '#a8a29d', '#9a9492', '#aea7a1'], '#827c7b'), kerb,
     slabs(8, ['#b9a996', '#c1b19d', '#b1a18f', '#c7b8a4'], '#94867a', true), slabs(16, ['#a65d4d', '#b06656', '#9b5548'], '#80463d', true), slabs(4, ['#b3aca4', '#bab3aa', '#aca59d'], '#8f8881'),
     soil('#9c9183', ['#887e72', '#b0a596', '#92877a', '#beb3a4'], .5), water, soil('#dcc18d', ['#d3b782', '#e5cc9b'], .25, .1), soil('#bb6646', ['#b25f41', '#c56f4e'], .22, .1),
-    soil('#94754f', ['#8a6c48', '#9f7f58', '#7f8246'], .28, .12), soil('#6a6b3a', ['#5f6234', '#7b6a3c', '#737742', '#86683a'], .3, .16), soil('#7f9a48', ['#78943f', '#8aa550', '#738d42', '#94ab56'], .26, .14, ['#7b9644', '#84a04c'])], false, an);
+    soil('#94754f', ['#8a6c48', '#9f7f58', '#7f8246'], .28, .12), soil('#6a6b3a', ['#5f6234', '#7b6a3c', '#737742', '#86683a'], .3, .16), soil('#7f9a48', ['#78943f', '#8aa550', '#738d42', '#94ab56'], .26, .14, ['#7b9644', '#84a04c'], ['#6d8c3a', '#8dab52', '#9ab45c', '#648236'])], false, an); if (hi) { t.magFilter = T.LinearFilter; t.needsUpdate = true; } return t;
 }
 
 /* ---------- elewacje: jedna płytka = segment × piętro; alfa: 255 tynk (barwiony), 128 detal, 0 szyba (świeci nocą) ---------- */
@@ -27,11 +32,12 @@ export function facadeTextures(S, an) {
     const a = { x,
       rect(X, Y, W, H, c, al = 128) { x.fillStyle = c; x.fillRect(X, Y, W, H); mx.fillStyle = `rgb(${al},0,0)`; mx.fillRect(X, Y, W, H); },
       glass(X, Y, W, H, cur = 0, fr = '#f3ead9') { // rama, szyba w dwóch płaskich tonach, zasłona
-        this.rect(X, Y, W, H, fr); X += 14; Y += 14; W -= 28; H -= 28; this.rect(X, Y, W, H, '#35525f', 0); x.fillStyle = '#4f7683'; x.beginPath(); x.moveTo(X, Y + H * .62); x.lineTo(X, Y); x.lineTo(X + W, Y); x.lineTo(X + W, Y + H * .12); x.fill();
-        if (cur === 1) { x.fillStyle = '#d8d2c0'; x.fillRect(X, Y, W, H * .8); x.fillStyle = '#c3bba8'; for (let q = 0; q < W; q += 32) x.fillRect(X + q, Y, 12, H * .8); } if (cur === 2) { x.fillStyle = '#c98f58'; x.fillRect(X, Y, W * .28, H); x.fillRect(X + W * .74, Y, W * .26, H); } if (cur === 3) { x.fillStyle = '#d9cfb4'; x.fillRect(X, Y, W, H * .46); }
+        this.rect(X, Y, W, H, fr); X += 14; Y += 14; W -= 28; H -= 28; this.rect(X, Y, W, H, '#35525f', 0); x.fillStyle = '#4f7683'; x.beginPath(); x.moveTo(X, Y + H * .62); x.lineTo(X, Y); x.lineTo(X + W, Y); x.lineTo(X + W, Y + H * .12); x.fill(); if (S > 64) { const g = x.createLinearGradient(X, Y, X + W * .4, Y + H); g.addColorStop(0, 'rgba(190,222,224,.55)'); g.addColorStop(.45, 'rgba(120,165,176,.12)'); g.addColorStop(1, 'rgba(10,24,34,.38)'); x.fillStyle = g; x.fillRect(X, Y, W, H); }
+        if (cur === 1) { x.fillStyle = '#d8d2c0'; x.fillRect(X, Y, W, H * .8); x.fillStyle = '#c3bba8'; for (let q = 0; q < W; q += 32) x.fillRect(X + q, Y, 12, H * .8); if (S > 64) { x.fillStyle = 'rgba(255,255,255,.3)'; for (let q = 16; q < W; q += 32) x.fillRect(X + q, Y, 5, H * .8); } } if (cur === 2) { x.fillStyle = '#c98f58'; x.fillRect(X, Y, W * .28, H); x.fillRect(X + W * .74, Y, W * .26, H); } if (cur === 3) { x.fillStyle = '#d9cfb4'; x.fillRect(X, Y, W, H * .46); if (S > 64) { x.fillStyle = 'rgba(90,70,60,.22)'; for (let q = 0; q < H * .46; q += 13) x.fillRect(X, Y + q, W, 3); } }
+        if (S > 64) { /* cień ramy na szybie, refleks na krawędzi */ x.fillStyle = 'rgba(20,16,34,.36)'; x.fillRect(X, Y, W, 9); x.fillRect(X, Y, 7, H); x.fillStyle = 'rgba(255,250,235,.55)'; x.fillRect(X - 14, Y + H + 11, W + 28, 3); x.fillRect(X - 14, Y - 14, 3, H + 28); }
       },
       hole(X, Y, W, H, sill = true) { x.fillStyle = 'rgba(70,45,70,.45)'; x.fillRect(X - 10, Y - 12, W + 20, H + 14); if (sill) { this.rect(X - 18, Y + H, W + 36, 20, '#e4dac6'); x.fillStyle = 'rgba(70,45,70,.25)'; x.fillRect(X - 14, Y + H + 20, W + 28, 14); } },
-    }; fn(a, x); const d = x.getImageData(0, 0, S, S), q = mx.getImageData(0, 0, S, S).data; for (let i = 0; i < q.length; i += 4) d.data[i + 3] = q[i]; out.push(d.data);
+    }; if (S > 64) for (let i = 0; i < 1500; i++) { x.fillStyle = R() < .5 ? 'rgba(80,58,78,.055)' : 'rgba(255,255,255,.4)'; const q = 2 + R() * 9; x.fillRect(R() * 512, R() * 512, q * (1 + R()), q * .6); } fn(a, x); const d = x.getImageData(0, 0, S, S), q = mx.getImageData(0, 0, S, S).data; for (let i = 0; i < q.length; i += 4) d.data[i + 3] = q[i]; out.push(d.data);
   };
   const seam = x => { x.fillStyle = 'rgba(70,45,70,.16)'; x.fillRect(0, 0, 512, 8); }, dk = '#4b4652';
   mk((a, x) => { seam(x); a.hole(110, 120, 292, 232); a.glass(110, 120, 150, 232, 1); a.glass(252, 120, 150, 232, 2); });
@@ -62,5 +68,5 @@ export function facadeTextures(S, an) {
   mk(a => { a.hole(150, 96, 212, 416, false); a.glass(150, 96, 106, 416, 1); a.glass(250, 96, 112, 416, 0); a.rect(96, 400, 320, 14, '#6b6670'); for (let i = 0; i < 9; i++) a.rect(100 + i * 38, 400, 8, 100, '#6b6670'); }); // 25: drzwi balkonowe z balustradą
   mk(a => { a.hole(96, 150, 320, 190); a.glass(96, 150, 110, 190, 1); a.glass(200, 150, 112, 190, 0); a.glass(306, 150, 110, 190, 1); }); // 26: szerokie okno trójdzielne
   mk((a, x) => { a.hole(166, 140, 180, 210); a.glass(166, 140, 180, 210, 3); for (const X of [92, 352]) { a.rect(X, 136, 68, 218, '#7b5236'); x.fillStyle = '#5f3d28'; for (let i = 0; i < 9; i++) x.fillRect(X + 8, 146 + i * 23, 52, 8); } }); // 27: okiennice
-  const t = arrayTex([canvas(S)], false, an), d = new Uint8Array(S * S * 4 * out.length); out.forEach((o, i) => d.set(o, i * S * S * 4)); t.image = { data: d, width: S, height: S, depth: out.length }; t.needsUpdate = true; return t;
+  const t = arrayTex([canvas(S)], false, an), d = new Uint8Array(S * S * 4 * out.length); out.forEach((o, i) => d.set(o, i * S * S * 4)); t.image = { data: d, width: S, height: S, depth: out.length }; if (S > 64) t.magFilter = T.LinearFilter; t.needsUpdate = true; return t;
 }

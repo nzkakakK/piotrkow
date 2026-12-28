@@ -102,3 +102,5 @@ details{margin-top:16px;color:var(--dim);font-size:14px}summary{cursor:pointer;c
 
 #bnur{display:none}.touch.plywa #bnur{display:block;position:absolute;right:calc(18px + var(--sr));bottom:calc(118px + var(--sb));width:88px;height:56px}
 .duch #bnur{display:block}.touch.duch #bnur{position:absolute;right:calc(18px + var(--sr));bottom:calc(118px + var(--sb));width:88px;height:56px}#row #bduch{border-color:#ffb02e;color:#ffce7a}#row #bduch.on{background:#b36b00;color:#fff}.duch #dash,.duch #bact,.duch #bres,.duch #bfix{display:none!important}
+
+.zpadem button:focus,.zpadem input:focus,.zpadem summary:focus{outline:3px solid #ffd27a;outline-offset:3px}.zpadem #ctl{display:none}

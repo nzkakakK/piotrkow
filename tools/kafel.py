@@ -655,6 +655,7 @@ for x, z, n in SZYLDY: # szyldy sklepów, szkół, stacji: na ścianie najbliżs
     c = sorted((p.distance(Point(x, z)), i) for i, (p, r) in enumerate(bl) if p.area > 45 and r['class'] != 'roof' and p.distance(Point(x, z)) < 25)
     if c and bl[c[0][1]][0].buffer(.5).intersects(unary_union(MOD)) and any(bl[c[0][1]][0].representative_point().within(m_.buffer(.5)) for m_ in MOD): continue
     if c: p, r = bl[c[0][1]]; ko = code(r['g'].centroid); s_ = opis(p, ko)[1] if ko else classify(p, r)[1]; labels.append([n, R2(p.representative_point().x), R2(p.representative_point().y), R2(s_), 's'])
+trees += [[R2(x), R2(z), k, round(s, 2)] for x, z, k, s in OSI.KRZEWY if inC(x, z)]
 W = dict(graves=graves, marks=cl2(marks), slots=slots, street=street, fences=fences, trees=trees, lamps=lamps, stops=cl2(stops), buildings=colliders, balconies=[b for b in balc], doors=doors, fronts=fronts, labels=labels,
     rails=[[a, XY(l, .03)] for g, a in railc for l in lines(g.intersection(CELL))], benches=[[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] == 'bench' and r['g'].geom_type == 'Point' and ctr(r['g'])],
     pylons=[[R2(r['g'].centroid.x), R2(r['g'].centroid.y)] for r in infra if r['class'] == 'power_tower' and ctr(r['g'])], power=power,

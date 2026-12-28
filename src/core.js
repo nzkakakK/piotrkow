@@ -21,9 +21,15 @@ export const canvas = (w, h = w) => { const c = document.createElement('canvas')
 export function tex(img, o = {}) { const t = new T.Texture(img); t.colorSpace = o.linear ? T.NoColorSpace : T.SRGBColorSpace; t.wrapS = t.wrapT = o.clamp ? T.ClampToEdgeWrapping : T.RepeatWrapping; t.anisotropy = o.an || 4; if (o.noFlip) t.flipY = false; if (o.nearest) { t.minFilter = t.magFilter = T.NearestFilter; t.generateMipmaps = false; } t.needsUpdate = true; return t; }
 export function arrayTex(cs, linear, an = 8) { const s = cs[0].width, d = new Uint8Array(s * s * 4 * cs.length); cs.forEach((c, i) => d.set(c.getContext('2d').getImageData(0, 0, s, s).data, s * s * 4 * i)); const t = new T.DataArrayTexture(d, s, s, cs.length); t.format = T.RGBAFormat; t.colorSpace = linear ? T.NoColorSpace : T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.NearestFilter; t.generateMipmaps = true; t.anisotropy = an; t.needsUpdate = true; return t; }
 
+/* za skrajem bliskiego cienia (światło 0) przejmuje cień daleki (światło 1) */
+{ const C = T.ShaderChunk, a = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]'; if (!C.lights_fragment_begin.includes(a)) console.warn('cień daleki: zmienił się kod three.js');
+  C.lights_fragment_begin = C.lights_fragment_begin.replace(a, `#if UNROLLED_LOOP_INDEX == 0 && NUM_DIR_LIGHT_SHADOWS > 1
+      if ( receiveShadow ) { vec2 sq = abs( vDirectionalShadowCoord[ 0 ].xy - .5 ); float sw = smoothstep( .44, .495, max( sq.x, sq.y ) ); if ( sw > 0. ) directLight.color *= mix( 1., getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowIntensity, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] ), sw ); }
+    #endif
+    ` + a); }
 export const U = { // wspólne dla wszystkich materiałów
   uTime: { value: 0 }, uUnd: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uLamp: { value: 0 }, uNight: { value: 0 }, uLight: { value: null }, uB: { value: new T.Vector4() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Color() }, uWind: { value: 1 }, uSurf: { value: null }, uCam: { value: new T.Vector3() }, uCamR: { value: new T.Vector3() }, uRel: { value: null }, uRelB: { value: new T.Vector4(0, 0, 1, 0) },
-  uHor: { value: new T.Color() }, uTop: { value: new T.Color() }, uHaze: { value: new T.Color() }, uGlow: { value: new T.Color() }, uFog: { value: new T.Vector2(.001, 1) },
+  uAuto: { value: new T.Vector4() }, uHor: { value: new T.Color() }, uTop: { value: new T.Color() }, uHaze: { value: new T.Color() }, uGlow: { value: new T.Color() }, uFog: { value: new T.Vector2(.001, 1) },
 };
 /* szum z małej tekstury zamiast liczenia w shaderze: jeden odczyt na próbkę (kratka 32 jednostki; R = kilka oktaw, G = jedna oktawa) */
 U.uNz = { value: (() => {

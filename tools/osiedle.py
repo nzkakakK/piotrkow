@@ -6,6 +6,8 @@ from shapely.geometry import Polygon
 from bryly import ciem
 H1, H2, H3, KD = 2.55, 5.4, 8.2, .56; BRAZ, CIEMNY, DACH, CEGLA, STOPIEN = '#6d3429', '#33261f', '#4b3a35', '#b5663c', '#b9b3a6'
 TYNK = ('#ebe8de', '#e6cda8', '#dec789', '#ebe8de', '#e2d3b2')
+KRZEWY = [] # żywe krzewy przy szeregówkach: x, z, gatunek, skala; dopisuje je kafel.py do drzew
+
 def dom(s, m, n, L, D, d, wsch, wys, i):
     """m, n: środek i normalna frontu, L: szerokość, D: głębokość, d: odległość do jezdni; zwraca (obrys, kolizje, taras do chodzenia)"""
     r = random.Random(i * 31 + 7); m, n = np.array(m, float), np.array(n, float); n /= np.linalg.norm(n); R = np.array([n[1], -n[0]]); an = math.atan2(R[1], R[0]); h = L / 2; t = TYNK[i % 5]; sid = t == TYNK[0]
@@ -88,8 +90,8 @@ def dom(s, m, n, L, D, d, wsch, wys, i):
         s.pud(*P(al + .5, G - .75), 0, 1.02, .55, .62, an, ('#33383a', '#3f5a3a')[i % 2]); s.pud(*P(al + .5, G - .75), 1.02, 1.1, .6, .68, an, '#25292b')
         for j in range(2 + i % 2): # krzewy przy granicy działki
             a, b = h - .55 - .1 * j, 1.2 + (G - 2.2) * (j + .5) / (2 + i % 2)
-            if r.random() < .4: s.walec(*P(a, b), .42, .06, .05, 2.1 + r.random() * 1.1, r.choice(('#3f6a34', '#4d7a4e')), 7, gora=False)
-            else: s.kopula(*P(a, b), .5 + r.random() * .2, .1, 1 + r.random() * .5, r.choice(('#5d8a34', '#7b9a3a', '#4a7a3c')), 7, 3)
+            if r.random() < .4: KRZEWY.append((*P(a, b), 6, .85 + r.random() * .45)); r.choice((0, 1))
+            else: KRZEWY.append((*P(a, b), 5, .6 + r.random() * .2)); r.random(); r.choice((0, 1, 2))
         lin((h - .02, .2, .55), (h - .02, G - .3, .55), .06, '#4a3a30'); lin((h - .02, .2, .9), (h - .02, G - .3, .9), .06, '#4a3a30')
         for j in range(5): b = .3 + (G - .7) * j / 4; lin((h - .02, b, 0), (h - .02, b, 1), .08, '#4a3a30')
         kol.append(([P(h - .06, .2), P(h + .02, .2), P(h + .02, G - .3), P(h - .06, G - .3)], 1))
