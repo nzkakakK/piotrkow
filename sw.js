@@ -6,5 +6,5 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promi
 // Kafle miasta (data/c) trafiają do pamięci dopiero wtedy, gdy gracz do nich dojedzie
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(caches.open(V).then(async c => { const r = await c.match(e.request, { ignoreSearch: true }); if (r) return r; const n = await fetch(e.request); if (n.ok && /\/data\/c\/|\/(auta|mat|ludzie|dzwieki)\//.test(u.pathname)) c.put(e.request, n.clone()).catch(() => 0); return n; }));
+  e.respondWith(caches.open(V).then(async c => { const r = await c.match(e.request, { ignoreSearch: true }); if (r) return r; const n = await fetch(e.request); if (n.ok && /\/data\/c\/|\/(auta|mat|ludzie|dzwieki|menu)\//.test(u.pathname)) c.put(e.request, n.clone()).catch(() => 0); return n; }));
 });

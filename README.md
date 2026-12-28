@@ -36,6 +36,10 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - `src/materialy.js`: materiały ze zdjęć (Poly Haven, licencja CC0) w `assets/mat/1024` (Wysoka) i `assets/mat/2048` (Ultra): asfalt, kostka, bruk, trawa, tynk, cegła, dachówka, kora, piasek plaży i śnieg; składa je `tools/materialy/zloz.py`
 - `src/laguna.js`, `src/zegary.js`, `src/panel.js`: Laguna z pełnym modelem (`data/laguna_pc.bin.gz`), zegary i ekran skrzyni dla każdego typu auta, panel auta (klawisz K)
 - `src/warsztat.js`: warsztat przy Kostromskiej 41: bramy, podnośniki, mechanicy, naprawy
+- Silnik: odpala sam po wejściu do auta i po wciśnięciu gazu, gaśnie po wyjściu; klawisz E (albo panel auta) gasi i odpala go ręcznie
+- `src/silniki.js`: dźwięk aut z nagrań (pętle przy stałych obrotach mieszane na bieżąco, turbo, elektryk, przejeżdżający ruch), `tools/dzwieki/petle.py` i `efekty.py`: wycinanie pętli z nagrań do `assets/dzwieki`. Nagrania: Freesound, licencja CC0, autorzy: escortmarius, goose278, keweldog, OBXJohn, producerdan, sound_catcher99, jackthemurray, YellowJacketStudios, Julien_Matthey, Breviceps, jessestephens, Dr. Macak, editboy23, chlund, rabbydaw, lucasfuchs, SamuelGremaud, rockittt, johnnydekk, TBolt930, Dmitry_mansurev64, Oscar_Patrick
+- `src/physics.js`, tabela `KAT`: osiągi, hamowanie, przyczepność, przechyły i zwrotność każdego auta; po jej zmianie `tools/kalibruj.mjs` przelicza tabelę `KAL`
+- `assets/menu`: zdjęcia miejsc i aut do menu i ekranu wczytywania, zrobione w samej grze
 - Ludzie na PC: `data/people_pc.bin.gz` (`node tools/people.cjs <katalog> pc`) i `assets/ludzie` (`python3 tools/ludzie_pc.py <katalog>`), 55 osób z Microsoft Rocketbox (MIT)
 - `src/neon.js`: kolorowe światło szyldów, witryn i świateł aut padające na ulicę i ściany
 - `src/mysz.js`: sterowanie myszą z przechwyconym kursorem
