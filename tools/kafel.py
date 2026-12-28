@@ -310,7 +310,7 @@ for l in Tlamp(CELL.buffer(45)):
     if not DOM.contains(q_) or hard25.contains(q_) or free.contains(q_) or any(abs(a[0] - l[0]) < 14 and math.hypot(a[0] - l[0], a[1] - l[1]) < 14 for a in lall): continue
     if DOWN.buffer(1).contains(q_) or UPC.contains(q_): continue
     if LISC_ and LISC_.distance(q_) < 9: l = [*l[:3], 4] # niskie latarnie parkowe
-    if 1512 < l[0] < 1935 and 880 < l[1] < 1010: l = [*l[:3], 7] # czarne pastorały z koszami kwiatów: Słowackiego od przejazdu i okolice
+    if 1030 < l[0] < 1935 and abs(l[1] - 903 - (l[0] - 1557) * (.085 if l[0] < 1557 else .06)) < 11 or 1512 < l[0] < 1935 and 880 < l[1] < 1010: l = [*l[:3], 7] # czarne pastorały z koszami kwiatów: Słowackiego od przejazdu i okolice
     elif 2050 < l[0] < 2730 and 870 < l[1] < 1165: l = [*l[:3], 4.5] # wieloramienne latarnie Starego Miasta i okolic zamku
     lall.append(l)
     if inC(l[0], l[1]): lamps.append(list(l))
@@ -667,10 +667,10 @@ for e in resid:
         street.append([R2(x), R2(z), round(a + (math.pi if sd < 0 else 0), 3)])
 
 for e in drive: # zatoka postojowa po południowej stronie Słowackiego
-    if e['n'] != 'Juliusza Słowackiego' or e['ow'] or not 1590 < e['g'].centroid.x < 1810: continue
+    if e['n'] != 'Juliusza Słowackiego' or e['ow'] or not (1250 < e['g'].centroid.x < 1500 or 1590 < e['g'].centroid.x < 1810): continue
     for s in np.arange(3.2, e['g'].length - 2.5, 6.1):
         p = e['g'].interpolate(s); a = dirat(e['g'], s); k_ = 1 if math.cos(a) > 0 else -1; x, z = p.x - math.sin(a) * k_ * (e['w'] / 2 + 1.15), p.y + math.cos(a) * k_ * (e['w'] / 2 + 1.15)
-        if random.random() < .8 and 1606 < x < 1785 and inC(x, z) and not zp.contains(Point(x, z)) and not jn.contains(Point(x, z)): street.append([R2(x), R2(z), round(a if k_ > 0 else a + math.pi, 3)])
+        if random.random() < .8 and (1262 < x < 1393 or 1436 < x < 1478 or 1606 < x < 1785) and inC(x, z) and not zp.contains(Point(x, z)) and not jn.contains(Point(x, z)): street.append([R2(x), R2(z), round(a if k_ > 0 else a + math.pi, 3)])
 
 
 # ---------------------------------------------------------------- ogrodzenia

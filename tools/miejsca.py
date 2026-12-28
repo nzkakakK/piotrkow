@@ -13,7 +13,7 @@ AMFI = Polygon([(1926, 998), (1962, 998), (1962, 1036), (1926, 1036)]); PLACJP =
 MLYN = Polygon([(1480.3, 905.3), (1501.6, 907.1), (1496.9, 962.9), (1476.5, 961.5)]); KAM54 = Polygon([(1203, 883), (1226, 886), (1224, 906), (1201, 903)]); RATUSZ = box(2320, 996, 2342, 1018)
 # trzciny w Słoneczku wzdłuż zachodniego brzegu, sięgające daleko w wodę
 TRZCINY = Polygon([(4720, 535), (4680, 530), (4620, 580), (4560, 630), (4505, 710), (4475, 760), (4452, 838), (4468, 836), (4487, 795), (4528, 772), (4545, 725), (4598, 668), (4640, 628), (4672, 578), (4716, 552)])
-PUSTE = [PLAZA, box(2119, 2105, 2143, 2141), WODNY.buffer(12), AMFI, PLACJP, MLYN, KAM54, RATUSZ, box(1955, 2495, 1977, 2640)] # tu nie sadzimy drzew
+PUSTE = [PLAZA, box(2119, 2105, 2143, 2141), WODNY.buffer(12), AMFI, PLACJP, KAM54, RATUSZ, box(1955, 2495, 1977, 2640)] # tu nie sadzimy drzew
 BEZ2 = [box(4425, 945, 4500, 1025), box(2110, 2095, 2155, 2150), box(2316, 992, 2344, 1020)] # boiska i murki, których nie ma albo mają własny model
 bez = lambda g, i=0: USUN.contains(g.centroid) or i and any(b.contains(g.centroid) and g.area < 3000 for b in BEZ2)
 
@@ -199,6 +199,16 @@ def budka(s): # posterunek dróżnika przy przejeździe na Słowackiego: żółt
     an = .08; s.pud(1533, 911, 0, .25, 5.4, 3.7, an, '#9a968e'); s.pud(1533, 911, .25, 2.75, 5, 3.3, an, '#d9b45f', kol=True); s.pud(1533, 911, 2.75, 3.2, 6, 4.3, an, '#3f7f9f')
     for x, w in ((-1.5, 1.2), (.1, 1.2)): s.pud(1533 + x, 909.33 + x * .08, 1.15, 2.3, w, .08, an, '#2c3a42')
     s.pud(1534.7, 909.46, .25, 2.3, .95, .08, an, '#7a4a2c'); s.pud(1530.5, 910.8, 1.15, 2.3, .08, 1.6, an, '#2c3a42')
+def ulica(s): # Słowackiego między McDonaldem a dworcem, z nagrania: słup ogłoszeniowy przy Staszica, płot z banerami przed torami, słupki przy krawężniku za przejazdem
+    s.walec(1413.5, 879, .62, .62, 0, .35, '#7d7a74', 14); s.walec(1413.5, 879, .56, .56, .35, 2.75, '#e4e0d6', 14); s.walec(1413.5, 879, .8, .8, 2.75, 2.95, '#3f86b8', 14); s.walec(1413.5, 879, .7, .1, 2.95, 3.45, '#3f86b8', 14)
+    for i, c in enumerate(('#d8b43a', '#b8433a', '#3f6fa3', '#e8e4da', '#4f8a5a', '#c9772f')): a = i * 1.047; s.pud(1413.5 + math.cos(a) * .57, 879 + math.sin(a) * .57, .8 + i % 2 * .5, 1.7 + i % 2 * .6, .48, .03, a + math.pi / 2, c)
+    A, Q = (1441, 885.6), (1484, 888.6); L = math.dist(A, Q); an = math.atan2(Q[1] - A[1], Q[0] - A[0]); n = round(L / 2.4)
+    for i in range(n):
+        t = (i + .5) / n; x, z = A[0] + (Q[0] - A[0]) * t, A[1] + (Q[1] - A[1]) * t
+        if i in (5, 11): continue # furtki
+        s.pud(x, z, 0, .35, 2.4, .2, an, '#a09a90'); s.pud(x, z, .35, 1.5, 2.36, .05, an, '#6b5a45' if i % 3 else '#54605a'); s.pud(x - 1.2 * math.cos(an), z - 1.2 * math.sin(an), 0, 1.65, .12, .12, an, '#5c5850')
+        if i % 3 == 1: s.pud(x + .04, z + .06, .5, 1.45, 2, .04, an, ('#e9e6dc', '#c23b32', '#f0ede4', '#3b7f5a')[i // 3 % 4])
+    for i in range(20): x = 1561 + i * 1.7; s.walec(x, 909.2 + (x - 1561) * .062, .05, .045, 0, 1, '#1f2224', 7)
 def kam54(s): # Słowackiego 54: ogrodzony plac budowy, wykop pod nowy budynek
     rn = random.Random(54); s.plyta(KAM54, .1, '#b39a74'); gruz(s, KAM54.buffer(-2), 30, rn); q = KAM54.exterior.coords; ogr(s, list(q)[:-1] + [q[0]], 2, '#4f86a8', True); s.kopula(1208, 898, 3.4, 0, 1.9, '#a5824f', 8, 3); koparka(s, 1216, 895, 2.6); tablica(s, 1214, 884, .13)
     for i in range(4): s.pud(1220, 899 + i * .02, .1 + i * .35, .4 + i * .35, 2.2, 1.2, .1, '#b0664a')
@@ -222,4 +232,4 @@ def ladowarka(x, z, dx, dz): # ładowarka pantografowa na pętli: biała szafa, 
         for i in range(3): s.pud(*W(1.6 + i * .001, -1.2 + i * .9), 0, .9, .12, .12, an, '#e8b62c')
     return x, z, f
 WOLNE = [ladowarka(-267.5, 717, -.51, .86), ladowarka(117.5, 1736.5, -.42, -.91), ladowarka(141, 1717, .07, 1), (4440, 925, bugaj), (5168, 835, przystan), (-935, 1525, wodny), (-1004, 1469, linowy), (1945, 1012, amfiteatr), (1982, 972, placjp), (2330, 1006, ratusz), (2150, 943, nieznany), (2128, 977, kolumna_m), (2122, 1002, katyn), postac(2386, 1163, 2.4, 2.2, '#5b5a52'),
-    glaz(2089, 1042), (2086.7, 2003, fontanna), (2131, 2123, slizgawka), (1969, 2570, trybuny), (1490, 925, mlyn), (1533, 911, budka), (1214, 894, kam54), maszt_k(-534, -1352), maszt_k(1509, 1520, 34), maszt_k(3969, -2602)]
+    glaz(2089, 1042), (2086.7, 2003, fontanna), (2131, 2123, slizgawka), (1969, 2570, trybuny), (1533, 911, budka), (1440, 885, ulica), (1214, 894, kam54), maszt_k(-534, -1352), maszt_k(1509, 1520, 34), maszt_k(3969, -2602)]

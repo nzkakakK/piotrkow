@@ -123,6 +123,7 @@ for p in polygonize([e['g'] for e in drive if e['ow']]):
 for e in drive:
     if e['rb']: e['w'] = 6.4
     elif (e['n'], e['ow']) in SZER and e['sub'] != 'link': e['w'] = SZER[e['n'], e['ow']]
+    if e['n'] == 'Juliusza Słowackiego' and not e['ow'] and 1545 < e['g'].centroid.x < 1597: e['w'] = 11.6; e['lewo'] = 1565 < e['g'].centroid.x < 1592 # przy dworcu trzy pasy: środkowy do skrętu w lewo w POW
 deg = {}
 for e in drive: deg.setdefault(e['a'], []).append(e); deg.setdefault(e['b'], []).append(e)
 print('krawędzie', len(drive), len(serv), len(foots), 'węzły', len(nodes), 'ronda', len({e['n'] for e in drive if e['rb']}))
@@ -311,8 +312,17 @@ for k, e in enumerate(main):
     if e['cl'] not in ('secondary', 'tertiary', 'primary', 'motorway', 'trunk') or (e['sub'] == 'link' and e['cl'] != 'motorway') or e['rb']: continue
     t0 = 9 if len(deg[e['a']]) > 2 and e['cl'] != 'motorway' else 0; t1 = 9 if len(deg[e['b']]) > 2 and e['cl'] != 'motorway' else 0; s = t0; mw = e['cl'] == 'motorway' and e['sub'] != 'link'
     zz = zby.get(k, []); zs = [z[5] for z in zz]
-    if not e['ow'] and e['w'] > 6.2: # podwójna ciągła: cała Słowackiego w śródmieściu, gdzie indziej dojazdy do skrzyżowań i okolice przejść
-        cal = e['n'] == 'Juliusza Słowackiego' and 1300 < g.centroid.x < 1930; sk = [d for d, n_ in ((0, e['a']), (L, e['b'])) if len(deg[n_]) > 2]; n_ = max(1, round((L - t0 - t1) / 3)); kr_ = (L - t0 - t1) / n_; prz = []
+    if e.get('lewo'): # znaki pasa do lewoskrętu: podwójna ciągła od północy, wyłączone z ruchu na początku, przerywana między pasami, strzałki
+        k_ = 1 if g.coords[-1][0] > g.coords[0][0] else -1; xs = lambda x: (x - g.coords[0][0]) / (g.coords[-1][0] - g.coords[0][0]) * L; kr = lambda x, o, l, w, da=0: (lambda p, a: marks.append([R2(p.x - math.sin(a) * o), R2(p.y + math.cos(a) * o), round(a + da, 3), l, w]))(g.interpolate(xs(x)), dirat(g, xs(x)) + (0 if k_ > 0 else math.pi))
+        for x in np.arange(1562, 1587, 3): kr(x, -1.85, 3.05, .12); kr(x, -1.6, 3.05, .12)
+        for i, x in enumerate((1561.4, 1563.2, 1565, 1566.8)): kr(x, -.1, 2.9 - i * .15, .32, 1.15) # skośne pasy
+        kr(1564.4, 1.4, 7, .14)
+        for x in (1570.5, 1575, 1579.5, 1584): kr(x, 1.4, 2.2, .14)
+        for x in (1572.5, 1582):
+            kr(x, -.2, 2.2, .16); kr(x + 1.1, -.65, 1, .16, math.pi / 2); kr(x + .85, -1.15, .75, .14, .8); kr(x + 1.35, -1.15, .75, .14, -.8)
+            kr(x, 3.6, 3, .16); kr(x + 1.3, 3.4, .8, .15, .5); kr(x + 1.3, 3.8, .8, .15, -.5)
+    elif not e['ow'] and e['w'] > 6.2: # podwójna ciągła: cała Słowackiego w śródmieściu, gdzie indziej dojazdy do skrzyżowań i okolice przejść
+        cal = e['n'] == 'Juliusza Słowackiego' and 1395 < g.centroid.x < 1930; sk = [d for d, n_ in ((0, e['a']), (L, e['b'])) if len(deg[n_]) > 2]; n_ = max(1, round((L - t0 - t1) / 3)); kr_ = (L - t0 - t1) / n_; prz = []
         for i in range(n_ if L > t0 + t1 + 2 else 0):
             m_ = t0 + (i + .5) * kr_; blisko = min([abs(m_ - q) for q in zs] or [99])
             if blisko < 3.9 or not (cal or blisko < 22 or any(abs(m_ - q) < 38 for q in sk)): continue
@@ -321,6 +331,7 @@ for k, e in enumerate(main):
         while s < L - t1 - 1:
             if not any(abs(s + 1 - q) < 5 for q in zs) and not any(abs(s + 1 - q) < 3.2 for q in prz): p = g.interpolate(s + 1); marks.append([R2(p.x), R2(p.y), round(dirat(g, s + 1), 3), 2.6, .13])
             s += 6
+    if e.get('lewo'): s = L
     while s < L - t1 - 1 and not (e['cl'] == 'motorway' and not mw):
         if not any(abs(s + 1 - q) < 5 for q in zs) and not (e['ow'] and e['cl'] == 'tertiary'):
             p = g.interpolate(s + 1); a = dirat(g, s + 1)
@@ -502,7 +513,7 @@ place_ = [[nm(r), R2(r['g'].centroid.x), R2(r['g'].centroid.y)] for r in bld if 
 XY = lambda g, t=.08: [[R2(v) for v in c] for c in g.simplify(t).coords]
 GW = dict(bounds=[B0, Z0, B1, Z1], cell=CS, i0=I0, j0=J0, ni=I1 - I0 + 1, nj=J1 - J0 + 1, brak=[[i, j] for i in range(I0, I1 + 1) for j in range(J0, J1 + 1) if not JEST(i, j)], names=nms, nodes=[[R2(v) for v in nodes[n]] for n in used],
     edges=[[mp[e['a']], mp[e['b']], XY(e['g']), R2(e['w']), int(e['ow']), ci_(e['cl']), int(e['rb']), nms.index(e['n'] or ''), 70 if e['cl'] == 'motorway' and e['sub'] == 'link' else 25 if e['rb'] or e['sub'] == 'link' else min(130, e['lim'] or sp.get(e['cl'], 50))] for e in drive],
-    proba=XY(PRB, .02) if PRB.length > 10 else [], peds=[len(pn), pe], zebra=zebra, znaki=[[float(q) for q in l.split()[:2]] + [int(q) for q in l.split()[2:]] for l in open(os.path.join(HERE, 'znaki.txt'), encoding='utf8') if l[0] != '#'], signals=signals, prio=prio, zakaz=zakaz, places=place_, tracks=[XY(t, .05) for t in trk], cross=cross, buses=buses, przyst=przyst,
+    proba=XY(PRB, .02) if PRB.length > 10 else [], peds=[len(pn), pe], zebra=zebra, znaki=[[float(q) for q in l.split()[:2]] + [int(q) for q in l.split()[2:]] for l in open(os.path.join(HERE, 'znaki.txt'), encoding='utf8') if l[0] != '#'], signals=signals, prio=prio, zakaz=zakaz, lewo=[[k, int(e['g'].coords[-1][0] < e['g'].coords[0][0])] for k, e in enumerate(main) if e.get('lewo')], places=place_, tracks=[XY(t, .05) for t in trk], cross=cross, buses=buses, przyst=przyst,
     cor=[dict(p=[[R2(x), R2(z)] for x, z in c['g'].simplify(.05).coords], f0=R2(c['f0']), f1=R2(c['f1']), H=R2(c['H']), h=R2(c['h']), w=R2(c['w']), mw=int(c['mw'])) for c in cor])
 if len(sys.argv) < 3 or sys.argv[2] == 'g':
     raw = json.dumps(GW, ensure_ascii=False, separators=(',', ':')).encode(); z = gzip.compress(raw, 9); open(OUT + 'miasto.json.gz', 'wb').write(z); print('miasto.json', len(raw) // 1024, 'KB', len(z) // 1024, 'KB gz', {k: len(json.dumps(v)) // 1024 for k, v in GW.items()})
