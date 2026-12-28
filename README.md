@@ -1,12 +1,12 @@
 # Piotrków: jazda po mieście
 
-Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, samolot i śmigłowiec oraz spacer pieszo. Działa w przeglądarce na komputerze i na iPhonie. Po dodaniu do ekranu początkowego odwiedzone już części miasta działają także bez internetu.
+Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, samolot i śmigłowiec oraz spacer pieszo. Działa w przeglądarce na komputerze, na klawiaturze z myszą albo na padzie. Odwiedzone już części miasta działają także bez internetu.
 
 - **Punkt startu**: gotowe miejsca w menu albo dowolny punkt na mapie miasta (wyszukiwarka ulic, pinezka, „Start tutaj”)
 - **Dworzec i wieża ciśnień**: można wejść do hali, na perony i na szczyt wieży (zwiedzanie 17:00–21:00). W hali: kasy z czekaniem na pociąg, kiosk, automat, skrytki, zapowiedzi, a przed dworcem postój taksówek
 - **Focus Mall**: dwa piętra sklepów z zakupami, ruchome schody, winda, strefa restauracji, sala kinowa i czteropoziomowy parking z rampami, myjnią i lakiernią
 - **McDonald's**: sala z kasami i kioskami oraz przejazd McDrive (tablica z menu, okienko odbioru)
-- **MZK**: trasy i przystanki linii 0–10; można prowadzić autobus albo wsiąść jako pasażer
+- **MZK**: trasy i kolejność przystanków linii 0–10 z rozkładu ważnego od 29.12.2026 (jeden wariant na kierunek), autobusy w barwach miasta z wyświetlaczem linii, wiaty i słupki z nazwą i numerami linii; można prowadzić autobus albo wsiąść jako pasażer
 - **Woda**: 27 zbiorników z dnem, roślinami i rybami. Da się pływać, nurkować (Q albo „Nurkuj”), wypłynąć kajakiem lub rowerem wodnym i odszukać przedmioty leżące na dnie
 - **Teren**: miasto ma prawdziwe wzniesienia i spadki
 - **Zniszczenia**: płoty, znaki, latarnie, sygnalizatory, hydranty, wiaty, murki i cieńsze drzewa łamią się zależnie od masy i prędkości auta; budynki i grube drzewa zostają
@@ -16,6 +16,8 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - `src/`: kod gry, `tools/publikuj.sh` buduje `app.js` i wersję w `sw.js` (wymaga `npm install` w `tools/`)
 - `data/c/`: kafle miasta 400 × 400 m, doczytywane w czasie jazdy
 - `src/drogi.js`: organizacja ruchu (skrzyżowania, fazy świateł, pierwszeństwo, linie zatrzymania), `src/traffic.js`: auta, `src/peds.js`: piesi, `sh tools/ruch.sh [miejsce] [1]`: test ruchu bez grafiki (czerwone światła, styki, zatory)
+- `src/mzk.js`: autobusy, `src/przystanki.js`: tabliczki i wyświetlacze, `sh tools/linie.sh`: przejazd wszystkich tras bez grafiki (obsłużone przystanki, przerwy w trasie)
+- Licznik FPS: klawisz F3 albo menu; tam też skala obrazu
 - `src/galeria.js`: galeria handlowa z parkingiem, `src/mcd.js`: McDonald's, `src/miejsca.js`: okno zakupów i skutki (ubrania, jedzenie, taksówka, pociągi). Rozmieszczenie sklepów jest przybliżone
 - `src/szkody.js`: zniszczenia aut (strefy wgnieceń, silnik, zawieszenie, opony, gięcie blach w shaderze, odpryski), `sh tools/szkody.sh`: pomiar wpływu uszkodzeń i zderzeń
 - `tools/world.py`: buduje miasto z danych mapy, `tools/daleki.py`: dalekie tło i mapa, `tools/fizyka.sh`: pomiary modelu jazdy

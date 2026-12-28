@@ -237,6 +237,15 @@ def targowa(s, p, h, fl): # Hala Targowa: wyższa nawa z doświetlem i rdzawym d
     w, k = '#e8dfc8', '#f7f2e2'; o = dict(rama='#5d4a3a', dziel=(3, 1), opaska=k); s.elewacja(p, 0, 5.6, w, [(.7, 3.6, 2.6, 'p', dict(rama='#5d4a3a', dziel=(2, 1), opaska=k, nocne=.8))], 4.2, ('#8b8478', .6), [(5.2, .4, .3, k)], pil=(1, .6, k, 5.2)); s.plaski(p, 5.6, '#686a6e', .4, k); x, z = 1779, 1348.5; n = rotate(sbox(x - 6, z - 27, x + 6, z + 27), 1.5); s.elewacja(n, 5.6, 9, w, [(6.4, 1.8, 3.2, 'p', dict(rama='#5d4a3a', dziel=(4, 0), nocne=.6))], 3.8, None, [(8.7, .3, .25, k)]); s.dwuspad(n, 9, 2.6, '#7e4a30', .4, w)
     for e, zz in ((-1, 1314.6), (1, 1382.6)): # wejścia pod łukiem
         xx = 1779 + (zz - 1348.5) * -.026; s.pud(xx, zz - e * 2, 0, 10.6, 13, 4, .026, w); s.pud(xx, zz - e * 2, 10.6, 11, 13.8, 4.8, .026, k); s.okno((xx, zz), (0, e), 6.4, .2, 7.6, 'a', '#5d4a3a', dziel=(5, 3), opaska=k, parapet=False, nocne=1); [s.pud(xx + q, zz + e * .1, 0, 10.6, .8, .4, .026, k) for q in (-6, -4.2, 4.2, 6)]; s.drzwi((xx, zz + e * .1), (0, e), 2.6, 2.6, '#5d4a3a', szklane=True); napis(s, 'HALA TARGOWA', (xx, zz), (0, e), 9.1, .85, '#7a2f22')
+        for q in (-3.4, 3.4): s.pud(xx + q, zz + e * .55, 3.5, 3.75, .22, .5, 0, '#2f3336'); s.pud(xx + q, zz + e * .72, 3.42, 3.5, .3, .3, 0, '#ffe2b0', 255) # kinkiety przy portalu
+        for i, q in enumerate((-10.5, -7.6, 7.6, 10.5)): # stragany z markizami w pasy, skrzynki z warzywami
+            z_ = zz + e * 3.2; kol = ('#a8322c', '#2f6a45', '#c08a2a', '#31577f')[i]
+            for a in (-1.15, 1.15):
+                for b_ in (-.8, .8): s.walec(xx + q + a, z_ + b_, .03, .03, 0, 2.35, '#8d9396', 5)
+            for j in range(6): s.pud(xx + q - 1.12 + j * .45, z_, 2.35, 2.42, .45, 2.1, 0, kol if j % 2 else '#ece5d4')
+            s.pud(xx + q, z_, .72, .8, 2.3, 1.1, 0, '#8a6a45'); s.pud(xx + q, z_, .1, .72, 2.2, 1., 0, '#6e543a')
+            for j, c_ in enumerate(('#b8432e', '#6f8f3a', '#d0a03a', '#7a4a7a')): s.pud(xx + q - .82 + j * .55, z_ + e * .1, .8, .95, .48, .7, 0, '#a5814f'); s.pud(xx + q - .82 + j * .55, z_ + e * .1, .95, 1.02, .4, .6, 0, c_)
+    for i in range(6): s.walec(1779 + (i % 2 * 2 - 1) * 9.5, 1328 + i * 8, .45, .45, 5.6, 6.5, '#a4a9ab', 10); s.walec(1779 + (i % 2 * 2 - 1) * 9.5, 1328 + i * 8, .6, .2, 6.5, 6.85, '#8d9396', 10)
 def relax(s, p, h, fl): # hala sportowa: blacha trapezowa, pas okien pod dachem, świetliki
     a = p.intersection(rotate(sbox(2218, 1300, 2280, 1362), 12, origin=(2240, 1334))); a = max(czesci(a), key=lambda q: q.area); b = p.difference(a.buffer(.05)); s.elewacja(a, 0, 10, '#d8d4c6', [(6.6, 1.7, 99, 'p', dict(rama='#4f5a50', dziel=(5, 0), nocne=.7))], 6, ('#8a857c', 1.2), [(9.6, .4, .15, '#3f7a4e'), (5.9, .3, .05, '#3f7a4e')], pil=(1, .5, '#bdb9ab', 9.6)); s.plaski(a, 10, '#6b6e73', .4, '#3f7a4e')
     for i in range(12): s.pud(2224 + i * 2.6, 1326 + i * .55, 10, 10.8, 1.9, 1.5, .2, '#cfdde2', 60)

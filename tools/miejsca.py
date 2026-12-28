@@ -209,5 +209,13 @@ def maszt_k(x, z, h=42): # kratownica telefonii
         s.kopula(x, z, .22, h, .4, '#ff4030', 6, 2); s.kol.append(([(x - 2, z - 2), (x + 2, z - 2), (x + 2, z + 2), (x - 2, z + 2)], h)); s.pud(x + 4, z, 0, 2.4, 3, 2.2, 0, '#d5d8d6', kol=True)
     return x, z, f
 
-WOLNE = [(4440, 925, bugaj), (5168, 835, przystan), (-935, 1525, wodny), (-1004, 1469, linowy), (1945, 1012, amfiteatr), (1982, 972, placjp), (2330, 1006, ratusz), (2150, 943, nieznany), (2128, 977, kolumna_m), (2122, 1002, katyn), postac(2386, 1163, 2.4, 2.2, '#5b5a52'),
+def ladowarka(x, z, dx, dz): # ładowarka pantografowa na pętli: biała szafa, maszt i ramię z kapturem nad jezdnią; (dx, dz) wskazuje jezdnię
+    l = math.hypot(dx, dz); dx /= l; dz /= l; an = math.atan2(dz, dx) + math.pi / 2; W = lambda a, b: (x + math.cos(an) * a + dx * b, z + math.sin(an) * a + dz * b)
+    def f(s):
+        s.pud(*W(0, 0), 0, .15, 1.9, 1.5, an, '#a9a9a4'); s.pud(*W(0, 0), .15, 2.75, 1.4, 1, an, BIEL, kol=True); s.pud(*W(0, .51), .5, 2.3, 1.1, .03, an, '#dfe3e4'); s.pud(*W(-.3, .53), 1.7, 2.1, .36, .03, an, '#23407c'); s.pud(*W(.35, .53), 1.3, 1.55, .3, .03, an, '#35b92f', 60)
+        for i in range(7): s.pud(*W(0, -.51), .5 + i * .28, .62 + i * .28, 1.1, .03, an, '#8d9396')
+        s.pud(*W(1.15, 0), 0, 5, .34, .34, an, BIEL, kol=True); s.pud(*W(1.15, 2.1), 4.75, 5.05, .4, 4.6, an, BIEL); s.pud(*W(1.15, 3.9), 4.45, 4.75, .9, 1.7, an, '#e4e7e7'); s.pud(*W(1.15, 3.9), 4.38, 4.45, .7, 1.4, an, '#2f3336')
+        for i in range(3): s.pud(*W(1.6 + i * .001, -1.2 + i * .9), 0, .9, .12, .12, an, '#e8b62c')
+    return x, z, f
+WOLNE = [ladowarka(-267.5, 717, -.51, .86), ladowarka(117.5, 1736.5, -.42, -.91), ladowarka(141, 1717, .07, 1), (4440, 925, bugaj), (5168, 835, przystan), (-935, 1525, wodny), (-1004, 1469, linowy), (1945, 1012, amfiteatr), (1982, 972, placjp), (2330, 1006, ratusz), (2150, 943, nieznany), (2128, 977, kolumna_m), (2122, 1002, katyn), postac(2386, 1163, 2.4, 2.2, '#5b5a52'),
     glaz(2089, 1042), (2086.7, 2003, fontanna), (2131, 2123, slizgawka), (1969, 2570, trybuny), (1490, 925, mlyn), (1214, 894, kam54), maszt_k(-534, -1352), maszt_k(1509, 1520, 34), maszt_k(3969, -2602)]

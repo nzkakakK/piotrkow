@@ -338,17 +338,19 @@ for r in infra:
         p = r['g'].centroid; k = int(mt.nearest(p)); g = main[k]['g']; q = g.interpolate(g.project(p)); a = math.atan2(q.y - p.y, q.x - p.x); w = main[k]['w'] / 2 + 2.6
         if q.distance(p) > 14 or q.distance(p) < 2.5 or main[k]['cl'] in ('motorway', 'living_street'): continue
         x, z = q.x - math.cos(a) * w, q.y - math.sin(a) * w; P_ = Point(x, z)
-        if any(bld[i]['g'].distance(P_) < 2 for i in btG.query(P_.buffer(2))) or any(math.hypot(s[0] - x, s[1] - z) < 20 for s in stops) or DOWN.buffer(2).contains(P_) or UPC.buffer(2).contains(P_): continue
+        if any(bld[i]['g'].distance(P_) < 2 for i in btG.query(P_.buffer(2))) or any(math.hypot(s[0] - x, s[1] - z) < 20 and math.cos(s[2] - a) > .2 for s in stops) or DOWN.buffer(2).contains(P_) or UPC.buffer(2).contains(P_): continue
         stops.append([R2(x), R2(z), round(a, 3), re.sub(r' 0\d$', '', nm(r) or '')])
 
 # ---------------------------------------------------------------- linie MZK: przystanki z rozkładu na grafie ulic
 def norm(s):
     s = s.lower().replace('ł', 'l'); s = unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode(); s = re.sub(r'granica strefy|\(.*?\)|/.*?/|/.*$', ' ', s); s = re.sub(r'[^a-z0-9]+', ' ', s)
-    for a, b in ((r'armii kraj\w*|a krajowej', 'akrajowej'), (r'wojska polskiego|woj polskiego|w polskiego', 'wpolskiego'), (r'krakowskie przedm\w*|krak przedm\w*', 'krakprzedm'), ('zrodlana', 'zrodlana'), ('centrum handl\\w*', 'centrum'), ('wyzwolenia leonarda', 'wyzwolenia os'), ('^daleka( 0\\d)?$', 'daleka wierzeje'), ('dworska belzacka', 'dworska park'), ('sikorskiego majkow', 'sikorskiego'), ('swierczowska zamiejska ii', 'swierczowska wlokiennicza'), ('bujny nr 73', 'bujny petla'), ('lesna', 'wolborska lesna'), ('wolborska wolborska|wolborska osiedle wolborska', 'wolborska'), ('belzacka park', 'dworska park')): s = re.sub(a, b, s)
+    for a, b in ((r'armii kraj\w*|a krajowej', 'akrajowej'), (r'wojska polskiego|woj polskiego|w polskiego', 'wpolskiego'), (r'krakowskie przedm\w*|krak przedm\w*', 'krakprzedm'), ('zrodlana', 'zrodlana'), ('centrum handl\\w*', 'centrum'), ('wyzwolenia leonarda', 'wyzwolenia os'), ('^daleka( 0\\d)?$', 'daleka wierzeje'), ('dworska belzacka', 'dworska park'), ('sikorskiego majkow', 'sikorskiego'), ('bujny nr 73', 'bujny petla'), ('lesna', 'wolborska lesna'), ('wolborska wolborska|wolborska osiedle wolborska', 'wolborska'), ('belzacka park', 'dworska park')): s = re.sub(a, b, s)
     return ' '.join(sorted(set(re.sub(r'\b(al|aleje|os|osiedle|koniec|petla|ul|pl|plac|0\d|nr|kier)\b', ' ', s).split())))
 SP = {}
 for r in infra:
     if r['class'] in ('bus_stop', 'stop_position') and nm(r) and r['g'].geom_type == 'Point': SP.setdefault(norm(nm(r)), []).append((r['g'], nm(r), r['class']))
+SP[norm('Michałów-Rodzinna')] = SP.get(norm('Michałowska - Rodzinna'), [])
+for n, x, z in (('Aleje Sikorskiego - Kostromska', 330, 1408), ('Twardosławicka-Diamentowa', -820, 64), ('Jeziorna - Regatowa', 5437, 128)): SP.setdefault(norm(n), []).append((Point(x, z), n, 'stop_position')) # brak w danych mapy: przy skrzyżowaniu z nazwy
 okb = [i for i, e in enumerate(drive) if e['cl'] not in ('motorway', 'trunk')]; okt = STRtree([drive[i]['g'] for i in okb])
 def cand(p, on):
     o = []
@@ -375,7 +377,7 @@ def dij(src, tg): # src/tg: (krawędź, zwrot, s, kara)
         if d > D[(k_, r_)] or d > 9000: continue
         n = drive[k_]['a'] if r_ else drive[k_]['b']; opts = [f for f in deg[n] if f['cl'] != 'motorway']
         for f in opts:
-            for rv in ([0] if f['ow'] else [0, 1]):
+            for rv in ([0] if f['ow'] or f['rb'] else [0, 1]): # rondo tylko zgodnie z ruchem
                 if (f['b'] if rv else f['a']) != n: continue
                 uturn = f['i'] == k_ and rv != r_; key = (f['i'], rv); nd = d + (700 if uturn and len(opts) > 1 else 40 if uturn else 0)
                 for t in want.get(key, []):
@@ -425,6 +427,19 @@ for l in json.load(open(HERE + '/mzk.json', encoding='utf8'))['linie']:
         idx.append(len(path) - 1)
     ln = sum(drive[k]['g'].length for k, _ in path); buses.append(dict(l=l['line'], d=l['dir'], n=l['name'], p=[k * 2 + r for k, r in path], s=[[i, R2(c[2]), n] for i, c, (n, _) in zip(idx, chosen, C)])); print('linia', l['line'], l['dir'], l['name'], 'przystanki', len(C), '/', len(l['stops']), 'km', round(ln / 1000, 1))
 print('nieznane przystanki', sorted(missing), round(time.time() - T0))
+# słupki: każdy przystanek z rozkładu dostaje swój, po prawej stronie jezdni; wiata tylko tam, gdzie jest naprawdę
+WIATY = [r['g'].centroid for r in infra if r['class'] in ('platform', 'bus_stop', 'shelter') and tag(r).get('shelter') == 'yes']; linie_p = {}; dod = 0
+for b in buses:
+    for i, s, n in b['s']:
+        k, rv = b['p'][i] >> 1, b['p'][i] & 1; e = drive[k]; q = e['g'].interpolate(s); d = dirat(e['g'], s) + (math.pi if rv else 0); rx, rz = -math.sin(d), math.cos(d); w = e['w'] / 2 + 2.6; x, z = q.x + rx * w, q.y + rz * w; a = math.atan2(-rz, -rx)
+        j = min((j for j in range(len(stops)) if math.cos(stops[j][2] - a) > .2), key=lambda j: math.hypot(stops[j][0] - x, stops[j][1] - z))
+        if math.hypot(stops[j][0] - x, stops[j][1] - z) > 32:
+            P_ = Point(x, z)
+            if any(bld[t]['g'].distance(P_) < 1 for t in btG.query(P_.buffer(1))) or not DOM.contains(P_): continue
+            stops.append([R2(x), R2(z), round(a, 3), n]); j = len(stops) - 1; dod += 1
+        stops[j][3] = stops[j][3] or n; linie_p.setdefault(j, set()).add(b['l'])
+for s in stops: s.append(int(any(math.hypot(g.x - s[0], g.y - s[1]) < 11 for g in WIATY)))
+przyst = [s + [' '.join(sorted(linie_p.get(j, ()), key=int))] for j, s in enumerate(stops)]; print('przystanki', len(stops), 'dodane', dod, 'z wiatą', sum(s[4] for s in stops), 'bez linii MZK', sum(not s[5] for s in przyst))
 
 # ---------------------------------------------------------------- graf pieszy i plik globalny
 def synth(e): return any(e['sd'])
@@ -448,7 +463,7 @@ place_ = [[nm(r), R2(r['g'].centroid.x), R2(r['g'].centroid.y)] for r in bld if 
 XY = lambda g, t=.08: [[R2(v) for v in c] for c in g.simplify(t).coords]
 GW = dict(bounds=[B0, Z0, B1, Z1], cell=CS, i0=I0, j0=J0, ni=I1 - I0 + 1, nj=J1 - J0 + 1, brak=[[i, j] for i in range(I0, I1 + 1) for j in range(J0, J1 + 1) if not JEST(i, j)], names=nms, nodes=[[R2(v) for v in nodes[n]] for n in used],
     edges=[[mp[e['a']], mp[e['b']], XY(e['g']), R2(e['w']), int(e['ow']), ci_(e['cl']), int(e['rb']), nms.index(e['n'] or ''), 70 if e['cl'] == 'motorway' and e['sub'] == 'link' else 25 if e['rb'] or e['sub'] == 'link' else min(130, e['lim'] or sp.get(e['cl'], 50))] for e in drive],
-    peds=[len(pn), pe], zebra=zebra, signals=signals, prio=prio, zakaz=zakaz, places=place_, tracks=[XY(t, .05) for t in trk], cross=cross, buses=buses,
+    peds=[len(pn), pe], zebra=zebra, signals=signals, prio=prio, zakaz=zakaz, places=place_, tracks=[XY(t, .05) for t in trk], cross=cross, buses=buses, przyst=przyst,
     cor=[dict(p=[[R2(x), R2(z)] for x, z in c['g'].simplify(.05).coords], f0=R2(c['f0']), f1=R2(c['f1']), H=R2(c['H']), h=R2(c['h']), w=R2(c['w']), mw=int(c['mw'])) for c in cor])
 if len(sys.argv) < 3 or sys.argv[2] == 'g':
     raw = json.dumps(GW, ensure_ascii=False, separators=(',', ':')).encode(); z = gzip.compress(raw, 9); open(OUT + 'miasto.json.gz', 'wb').write(z); print('miasto.json', len(raw) // 1024, 'KB', len(z) // 1024, 'KB gz', {k: len(json.dumps(v)) // 1024 for k, v in GW.items()})

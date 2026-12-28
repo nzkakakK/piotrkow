@@ -60,7 +60,11 @@ class S:
             r = w; q = math.pi / 3; g = [(-w / 2 + r * math.cos(i * q / 4), y + h - r * math.sin(q) + r * math.sin(i * q / 4)) for i in range(5)]; return [(-w / 2, y), (w / 2, y)] + g + [(-a, b) for a, b in g[-2::-1]]
         if opaska: s.tr([P(a, b, d * .55) for a, b in obrys(w + .5, y - (.18 if t != 'k' else .25), h + (.43 if t != 'k' else .5))], N, opaska)
         s.tr([P(a, b, d) for a, b in obrys(w + .14, y - .07, h + .14)], N, rama); s.tr([P(a, b, d * 1.7) for a, b in obrys(w - .1, y + .05, h - .1)], N, szyba, al)
-        e = d * 2.2
+        e = d * 2.2; mur = getattr(s, 'mur', None)
+        if mur and t in 'pa' and .6 < w < 4.2 and h > .7: # ościeże: obramienie wystaje przed szybę, więc rzuca na nią cień
+            k = ciem(opaska or mur, .96); an = math.atan2(u[1], u[0]); hh = h - (w / 2 if t == 'a' else 0)
+            for q in (-1, 1): s.pud(m[0] + u[0] * q * (w / 2 + .09) + n[0] * .17, m[1] + u[1] * q * (w / 2 + .09) + n[1] * .17, y - .05, y + hh, .12, .34, an, k)
+            if t == 'p': s.pud(m[0] + n[0] * .19, m[1] + n[1] * .19, y + h + .02, y + h + .15, w + .3, .38, an, k)
         for i in range(1, dziel[0] + 1): a = -w / 2 + w * i / (dziel[0] + 1); hh = h - (w / 2 if t in 'ao' and dziel[0] > 1 else .06); s.tr([P(a - .035, y, e), P(a + .035, y, e), P(a + .035, y + hh, e), P(a - .035, y + hh, e)], N, rama)
         for j in range(1, dziel[1] + 1): b = y + (h - (w / 2 if t == 'a' else 0)) * j / (dziel[1] + 1) if t != 'p' or dziel[1] > 1 else y + h * .68; s.tr([P(-w / 2, b - .035, e), P(w / 2, b - .035, e), P(w / 2, b + .035, e), P(-w / 2, b + .035, e)], N, rama)
         if parapet and t in 'pa': s.pud(m[0] + n[0] * .1, m[1] + n[1] * .1, y - .14, y - .05, w + .24, .24, math.atan2(u[1], u[0]), opaska or '#c9c5bc')
@@ -73,7 +77,7 @@ class S:
     # ---------- elewacja: piętra okien na każdej ścianie obrysu
     def elewacja(s, p, y0, y1, c, pietra=(), osie=3.2, cokol=None, gzymsy=(), pil=None, naroza=None, minL=2.2, wyb=None, wyjatki=None):
         """pietra: [(y, h, w, kształt, opcje)], gzymsy: [(y, wys, wysięg, barwa)], pil: (co ile osi, szer, barwa, y1); wyb(n, L, m) -> czy ściana ma okna; wyjatki(n, L, m) -> inne pietra/osie"""
-        s.sciany(p, y0, y1, c)
+        s.sciany(p, y0, y1, c); s.mur = c
         if cokol: 
             for q in czesci(p.buffer(.07, join_style='mitre')): s.bryla(Polygon(q.exterior), 0, cokol[1], cokol[0])
         for y, h, d, k in gzymsy:
@@ -90,6 +94,9 @@ class S:
                 if wyb and not wyb(n, L, m): continue
                 if wyjatki: w_ = wyjatki(n, L, m); pt, os_ = w_ if w_ else (pt, os_)
                 if L < minL: continue
+                if y0 < 1 and y1 > 4.5 and L > 9: # rury spustowe przy końcach długich ścian
+                    for e in ((a[0] + u[0] * .28, a[1] + u[1] * .28),) + (((b[0] - u[0] * .28, b[1] - u[1] * .28),) if L > 26 else ()):
+                        s.walec(e[0] + n[0] * .2, e[1] + n[1] * .2, .065, .065, .25, y1 - .1, '#7f8588', 6, gora=False); s.pud(e[0] + n[0] * .2, e[1] + n[1] * .2, y1 - .35, y1 - .05, .3, .24, an, '#767c80')
                 k = max(1, round((L - .6) / os_)); st = L / k
                 for i in range(k):
                     e = (a[0] + u[0] * st * (i + .5), a[1] + u[1] * st * (i + .5))
