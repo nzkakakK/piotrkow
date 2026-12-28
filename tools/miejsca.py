@@ -10,7 +10,7 @@ PLAZA = Polygon([(4417, 914), (4433, 893), (4452, 916), (4475, 952), (4494, 974)
 USUN = box(1925, 2645, 2105, 2768) # dawne baseny letnie przy stadionie: dziś łąka
 WODNY = Polygon([(-965.3, 1512), (-904.7, 1512), (-904.7, 1540.5), (-965.3, 1540.5)]) # wodny plac zabaw w Parku Belzackim
 AMFI = Polygon([(1926, 998), (1962, 998), (1962, 1036), (1926, 1036)]); PLACJP = Polygon([(1971.5, 957), (1993, 957), (1993, 988), (1971.5, 988)])
-MLYN = Polygon([(1484, 896), (1501.5, 898), (1496, 957), (1477, 955)]); KAM54 = Polygon([(1203, 883), (1226, 886), (1224, 906), (1201, 903)]); RATUSZ = box(2320, 996, 2342, 1018)
+MLYN = Polygon([(1480.3, 905.3), (1501.6, 907.1), (1496.9, 962.9), (1476.5, 961.5)]); KAM54 = Polygon([(1203, 883), (1226, 886), (1224, 906), (1201, 903)]); RATUSZ = box(2320, 996, 2342, 1018)
 # trzciny w Słoneczku wzdłuż zachodniego brzegu, sięgające daleko w wodę
 TRZCINY = Polygon([(4720, 535), (4680, 530), (4620, 580), (4560, 630), (4505, 710), (4475, 760), (4452, 838), (4468, 836), (4487, 795), (4528, 772), (4545, 725), (4598, 668), (4640, 628), (4672, 578), (4716, 552)])
 PUSTE = [PLAZA, box(2119, 2105, 2143, 2141), WODNY.buffer(12), AMFI, PLACJP, MLYN, KAM54, RATUSZ, box(1955, 2495, 1977, 2640)] # tu nie sadzimy drzew
@@ -194,7 +194,7 @@ def tablica(s, x, z, an): s.pud(x, z, 1, 2.2, 1.8, .06, an, '#f2cf1d'); s.pud(x,
 def mlyn(s): # po młynie przy Słowackiego: plac z gruzem, od torów zostawiony mur parteru na 2 m
     rn = random.Random(36); s.plyta(MLYN, .1, '#a8967c'); a, b = (1498.8, 912), (1495.6, 955); L = math.dist(a, b); an = math.atan2(b[1] - a[1], b[0] - a[0]); s.pud((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0, 2, L, .5, an, '#9a5a44', wierzch='#b98f7a', kol=True)
     for i in range(9): t = (i + .5) / 9; s.pud(a[0] + (b[0] - a[0]) * t - .26, a[1] + (b[1] - a[1]) * t, 1, 2.02, 1.2, .1, an, '#6e3f30')
-    gruz(s, MLYN.buffer(-2), 110, rn); s.kopula(1486, 943, 4, 0, 2.3, '#9c7d68', 8, 3); s.kopula(1490, 935, 3, 0, 1.6, '#a89b8c', 8, 3); koparka(s, 1488, 924, 1.2); ogr(s, [(1477, 955), (1484, 896), (1501, 898), (1500, 911)], 2, '#9aa3a7'); tablica(s, 1490, 896.4, .1)
+    gruz(s, MLYN.buffer(-2), 110, rn); s.kopula(1487, 951, 4, 0, 2.3, '#9c7d68', 8, 3); s.kopula(1490, 943, 3, 0, 1.6, '#a89b8c', 8, 3); koparka(s, 1489, 932, 1.2); ogr(s, [(1476.5, 961.5), (1480.3, 905.3), (1501.6, 907.1), (1500.6, 920)], 2, '#9aa3a7'); tablica(s, 1490, 905.2, .1)
 def kam54(s): # Słowackiego 54: ogrodzony plac budowy, wykop pod nowy budynek
     rn = random.Random(54); s.plyta(KAM54, .1, '#b39a74'); gruz(s, KAM54.buffer(-2), 30, rn); q = KAM54.exterior.coords; ogr(s, list(q)[:-1] + [q[0]], 2, '#4f86a8', True); s.kopula(1208, 898, 3.4, 0, 1.9, '#a5824f', 8, 3); koparka(s, 1216, 895, 2.6); tablica(s, 1214, 884, .13)
     for i in range(4): s.pud(1220, 899 + i * .02, .1 + i * .35, .4 + i * .35, 2.2, 1.2, .1, '#b0664a')

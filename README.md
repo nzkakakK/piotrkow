@@ -59,3 +59,9 @@ Obrysy budynków i układ ulic pochodzą z mapy. Elewacje, ogrodzenia i zieleń 
 - `src/plynnosc.js` mierzy osobno czas karty graficznej i procesora. Gdy nie nadąża karta, spada rozdzielczość obrazu (do 60%) i sama wraca, gdy jest zapas. Gdy nie nadąża procesor, rzednie ruch na ulicach. Parametr `?fix` wyłącza regulację. F3 pokazuje oba czasy.
 - Kafle miasta (`pump` w `src/world.js`), drzewa i modele przechodniów powstają porcjami po kilka milisekund na klatkę. Nowy obiekt wchodzi do sceny dopiero z gotową teksturą i shaderem.
 - `rozgrzej()` w `src/main.js` przygotowuje shadery i tekstury najbliższej okolicy za ekranem wczytywania.
+
+## Zdjęcia satelitarne i uliczne w budowaniu miasta
+
+- `tools/zdjecia.py <katalog>/kom` pobiera po jednym zdjęciu na kafel. `tools/kafel.py` sprawdza na nich zieleń, place utwardzone i rzędy miejsc postojowych wzdłuż dróg osiedlowych. Zdjęcia służą tylko do obliczeń i nie trafiają do gry.
+- Wysepki przy prawoskrętach powstają z łącznic w danych mapy, żaden płot nie przecina jezdni (`tools/czysc_jezdnie.py` pokazuje, co jeszcze na niej stoi).
+- Modele samolotu i śmigłowca: `src/samoloty.js`.
