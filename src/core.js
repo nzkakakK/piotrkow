@@ -27,7 +27,7 @@ export function arrayTex(cs, linear, an = 8) { const s = cs[0].width, d = new Ui
     #endif
     ` + a); }
 export const U = { // wspólne dla wszystkich materiałów
-  uTime: { value: 0 }, uUnd: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uLamp: { value: 0 }, uNight: { value: 0 }, uLight: { value: null }, uB: { value: new T.Vector4() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Color() }, uWind: { value: 1 }, uSurf: { value: null }, uCam: { value: new T.Vector3() }, uCamR: { value: new T.Vector3() }, uRel: { value: null }, uRelB: { value: new T.Vector4(0, 0, 1, 0) },
+  uTime: { value: 0 }, uPr: { value: 0 }, uUnd: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uLamp: { value: 0 }, uNight: { value: 0 }, uLight: { value: null }, uB: { value: new T.Vector4() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Color() }, uWind: { value: 1 }, uSurf: { value: null }, uCam: { value: new T.Vector3() }, uCamR: { value: new T.Vector3() }, uRel: { value: null }, uRelB: { value: new T.Vector4(0, 0, 1, 0) },
   uAuto: { value: new T.Vector4() }, uFh: { value: null }, uMd: { value: null }, uMn: { value: null }, uNeon: { value: null }, uNeB: { value: new T.Vector4(0, 0, 1, 0) }, uNeK: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uEnvP: { value: new T.Vector3() }, uHor: { value: new T.Color() }, uTop: { value: new T.Color() }, uHaze: { value: new T.Color() }, uGlow: { value: new T.Color() }, uFog: { value: new T.Vector2(.001, 1) },
 };
 /* szum z małej tekstury zamiast liczenia w shaderze: jeden odczyt na próbkę (kratka 32 jednostki; R = kilka oktaw, G = jedna oktawa) */

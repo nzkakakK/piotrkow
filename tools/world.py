@@ -124,6 +124,10 @@ def sides(e):
         o.append(not n or hit / n < .5)
     return o
 for e in drive: e['sd'] = sides(e) if e['cl'] in ('residential', 'unclassified') else [False, False]
+# odcinek próbny w stylu wiejskiej drogi: bez chodników, krawężników i latarni, z piaszczystym poboczem i pasem łąki
+PRB = next((e['g'] for e in drive if e['cl'] == 'unclassified' and e['g'].length > 700 and e['g'].distance(Point(-2178, -1807.1)) < .5), LineString([(1e6, 1e6), (1e6, 1e6 + 1)]))
+for e in drive:
+    if e['g'] is PRB: e['sd'] = [False, False]; e['prb'] = 1
 print('ulice z chodnikiem z danych', sum(e['cl'] == 'residential' and not any(e['sd']) for e in drive), 'dorysowane', sum(any(e['sd']) for e in drive))
 btG = STRtree([r['g'] for r in bld]); mt = STRtree([e['g'] for e in drive]); st_all = STRtree([e['g'] for e in edges + foots])
 def dirat(g, s):
@@ -313,7 +317,7 @@ for (n, cl, w), gs in sorted(names.items(), key=lambda t: -t[0][2]):
     for g in lines(linemerge(gs) if len(gs) > 1 else gs[0]): place(g, w, 33 if w > 6 else 36, 9 if cl in ('secondary', 'tertiary', 'primary') else 6.5)
 for g in lines(linemerge([e['g'] for e in foots if e['cl'] != 'path' and not e['tun']])):
     if g.length > 30: place(g, 2.2, 38, 4, off=.7)
-lampc = [l for l in lampc if len(urban.query(Point(l[0], l[1]).buffer(70), 'intersects'))] # za miastem ciemno
+lampc = [l for l in lampc if PRB.distance(Point(l[0], l[1])) > 14 and len(urban.query(Point(l[0], l[1]).buffer(70), 'intersects'))] # za miastem ciemno
 # organizacja ruchu z danych mapy: punkty sygnalizatorów, znaki „ustąp” i STOP, zakazy skrętu; resztę wylicza src/drogi.js
 signals = [[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] == 'traffic_signals' and DOM.contains(r['g'])]; prio = []
 for r in infra:
@@ -455,7 +459,7 @@ for e in foots:
             if p.geom_type == 'Point' and drive[k]['cl'] not in ('living_street', 'motorway'): cr.append([R2(e['g'].project(p)), R2(drive[k]['w'] / 2 + .6), int(k), R2(drive[k]['g'].project(p))])
     pe.append([pnode(e['a']), pnode(e['b']), [[R2(v) for v in c] for c in e['g'].simplify(.2).coords], cr, 0])
 for e in resid: # chodniki przy ulicach osiedlowych
-    if e['g'].length > 6: pe.append([pnode(e['a']), pnode(e['b']), [[R2(v) for v in c] for c in e['g'].simplify(.2).coords], [], R2(e['w'] / 2 + (1 if synth(e) else -.6))])
+    if e['g'].length > 6 and not e.get('prb'): pe.append([pnode(e['a']), pnode(e['b']), [[R2(v) for v in c] for c in e['g'].simplify(.2).coords], [], R2(e['w'] / 2 + (1 if synth(e) else -.6))])
 used = sorted({n for e in drive for n in (e['a'], e['b'])}); mp = {n: i for i, n in enumerate(used)}; nms = sorted({e['n'] or '' for e in drive})
 sp = {'motorway': 130, 'trunk': 100, 'primary': 60, 'secondary': 50, 'tertiary': 50, 'residential': 30, 'living_street': 20, 'unclassified': 40, 'unknown': 30}
 CLS = ['living_street', 'unknown', 'residential', 'unclassified', 'tertiary', 'secondary', 'motorway']; ci_ = lambda c: CLS.index({'primary': 'secondary', 'trunk': 'motorway'}.get(c, c))
@@ -463,7 +467,7 @@ place_ = [[nm(r), R2(r['g'].centroid.x), R2(r['g'].centroid.y)] for r in bld if 
 XY = lambda g, t=.08: [[R2(v) for v in c] for c in g.simplify(t).coords]
 GW = dict(bounds=[B0, Z0, B1, Z1], cell=CS, i0=I0, j0=J0, ni=I1 - I0 + 1, nj=J1 - J0 + 1, brak=[[i, j] for i in range(I0, I1 + 1) for j in range(J0, J1 + 1) if not JEST(i, j)], names=nms, nodes=[[R2(v) for v in nodes[n]] for n in used],
     edges=[[mp[e['a']], mp[e['b']], XY(e['g']), R2(e['w']), int(e['ow']), ci_(e['cl']), int(e['rb']), nms.index(e['n'] or ''), 70 if e['cl'] == 'motorway' and e['sub'] == 'link' else 25 if e['rb'] or e['sub'] == 'link' else min(130, e['lim'] or sp.get(e['cl'], 50))] for e in drive],
-    peds=[len(pn), pe], zebra=zebra, signals=signals, prio=prio, zakaz=zakaz, places=place_, tracks=[XY(t, .05) for t in trk], cross=cross, buses=buses, przyst=przyst,
+    proba=XY(PRB, .02) if PRB.length > 10 else [], peds=[len(pn), pe], zebra=zebra, signals=signals, prio=prio, zakaz=zakaz, places=place_, tracks=[XY(t, .05) for t in trk], cross=cross, buses=buses, przyst=przyst,
     cor=[dict(p=[[R2(x), R2(z)] for x, z in c['g'].simplify(.05).coords], f0=R2(c['f0']), f1=R2(c['f1']), H=R2(c['H']), h=R2(c['h']), w=R2(c['w']), mw=int(c['mw'])) for c in cor])
 if len(sys.argv) < 3 or sys.argv[2] == 'g':
     raw = json.dumps(GW, ensure_ascii=False, separators=(',', ':')).encode(); z = gzip.compress(raw, 9); open(OUT + 'miasto.json.gz', 'wb').write(z); print('miasto.json', len(raw) // 1024, 'KB', len(z) // 1024, 'KB gz', {k: len(json.dumps(v)) // 1024 for k, v in GW.items()})
