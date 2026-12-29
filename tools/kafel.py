@@ -468,7 +468,7 @@ def rects(p, depth=0): # podział obrysu na prostokąty
         o += k
     return o
 ELEW = [(float(q[0]), float(q[1]), int(q[2]), q[3]) for q in (l.split() for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'elewacje.txt'), encoding='utf8') if l[0] != '#')]; elew = lambda c: next((q for q in ELEW if abs(q[0] - c.x) < 1.5 and abs(q[1] - c.y) < 1.5), None)
-colliders = []; labels = []; balc = []; doors = []; fronts = []; cnt = {}
+elw = []; colliders = []; labels = []; balc = []; doors = []; fronts = []; cnt = {}
 roadlines = STRtree([e['g'] for e in edges] or [LineString([(CX, CZ), (CX + 1, CZ)])]); 
 btree2 = STRtree([p for p, _ in bl])
 import obiekty as OBJ, osiedle as OSI
@@ -568,6 +568,14 @@ for bi, (p, r) in enumerate(bl):
                 q_ = p.minimum_rotated_rectangle.exterior.coords; a_ = math.atan2(q_[1][1] - q_[0][1], q_[1][0] - q_[0][0]); g_ = rotate(box(x_ - b_ / 2, z_ - b_ / 2, x_ + b_ / 2, z_ + b_ / 2.001), a_, use_radians=True); walls(o, g_.exterior, 0, h_, 'church', wc, seed, 2 if h_ > 20 else 1)
                 boxm(o, x_, z_, h_, h_ + .4, b_ + .7, b_ + .7, a_, 'plain', 13); gable(o, g_, h_ + .4, k_, 'plain', wc, 0, c_ / (b_ / 2), True, .15); boxm(o, x_, z_, h_ + c_ - .2, h_ + c_ + 2, .12, .12, a_, 'plain', 23); boxm(o, x_, z_, h_ + c_ + 1.2, h_ + c_ + 1.35, .8, .12, a_, 'plain', 23)
     walls(o, p.exterior, 0, h, st, wc, seed, fl)
+    if st == 'kam' and fl > 1 and 1500 < ce.x < 2480 and 830 < ce.y < 1160: # plastyczne elewacje kamienic (na razie dworzec - Słowackiego - rynek): ściany od ulicy
+        q = list(p.exterior.coords); q = q[::-1] if p.exterior.is_ccw else q; bw_ = BAY['kam'][0]
+        for (x0, z0), (x1, z1) in zip(q, q[1:]):
+            L_ = math.hypot(x1 - x0, z1 - z0)
+            if L_ < 5: continue
+            nx, nz = -(z1 - z0) / L_, (x1 - x0) / L_; m_ = Point((x0 + x1) / 2 + nx * 1.5, (z0 + z1) / 2 + nz * 1.5)
+            if any(bl[j][0] is not p and bl[j][0].contains(m_) for j in btree2.query(m_)) or roadlines.geometries[roadlines.nearest(m_)].distance(m_) > 17 and any(bl[j][0] is not p and bl[j][0].area > 25 for j in btree2.query(LineString([m_, (m_.x + nx * 15, m_.y + nz * 15)]), 'intersects')): continue
+            elw.append([R2(x0), R2(z0), R2(x1), R2(z1), round(L_ / bw_), fl, R2(h), seed, wc])
     if bi in fr and st == 'house':
         m, n, L, s_ = fr[bi]; k = L / 6.5; R_ = np.array([n[1], -n[0]]); fronts.append([R2(m[0]), R2(m[1]), round(math.atan2(n[0], n[1]), 3), R2(L), s_, wc, seed % 5]); g = m - R_ * s_ * 1.45 * k
         colliders.append([[R2(v) for v in g + R_ * i * 1.55 * k + n * j] for i, j in ((-1, 0), (1, 0), (1, 1.1), (-1, 1.1))] + [[2.8]])
@@ -824,7 +832,7 @@ if not AERO.is_empty: w4 = np.where(in4(AERO.buffer(25)), 0, w4)
 w4 = gaussian_filter(w4.astype(np.float32), 1.0); w5 = np.array(Image.fromarray((w4 * 255).astype('u1')).resize((144 * 4, 144 * 4), Image.BILINEAR))[32:-32, 32:-32].astype(np.float32) / 255
 zi_ = ids[::2, ::2]; ziel = ((zi_ >= 11) & (zi_ <= 19)); od_ = distance_transform_edt(np.pad(ziel, 1, mode='edge'))[1:-1, 1:-1] * CS / 512; w5 *= np.clip((od_ - .4) / 4.2, .12, 1); w5 = np.where(Dr_ < 12.3, np.maximum(w5, np.clip((Dr_ - 1.2) / 5, 0, 1) * np.clip((np.array(Image.fromarray(dB_.astype('f4')).resize((576, 576), Image.BILINEAR))[32:-32, 32:-32] - 5) / 9, .15, 1)), w5)
 lk = gzip.compress((np.round((np.clip(Dr_, -3.5, 12.4) + 3.5) * 16).astype('u1')).tobytes() + (np.round(np.clip(w5, 0, 1) * 15) * 17).astype('u1').tobytes(), 6)
-W = dict(graves=graves, marks=[m for m in cl2(marks) if not PRok or PRB.distance(Point(m[0], m[1])) > 4], wies=wies, slots=slots, street=street, fences=fences, trees=trees, lamps=lamps, stops=cl2(stops), buildings=colliders, balconies=[b for b in balc], doors=doors, fronts=fronts, labels=labels,
+W = dict(elw=elw, graves=graves, marks=[m for m in cl2(marks) if not PRok or PRB.distance(Point(m[0], m[1])) > 4], wies=wies, slots=slots, street=street, fences=fences, trees=trees, lamps=lamps, stops=cl2(stops), buildings=colliders, balconies=[b for b in balc], doors=doors, fronts=fronts, labels=labels,
     rails=[[a, XY(l, .03)] for g, a in railc for l in lines(g.intersection(CELL))], benches=[[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] == 'bench' and r['g'].geom_type == 'Point' and ctr(r['g'])],
     pylons=[[R2(r['g'].centroid.x), R2(r['g'].centroid.y)] for r in infra if r['class'] == 'power_tower' and ctr(r['g'])], power=power,
     bins=[[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] in ('waste_basket', 'recycling', 'waste_disposal') and r['g'].geom_type == 'Point' and ctr(r['g'])],
