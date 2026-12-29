@@ -1,14 +1,6 @@
 # x z nazwa: szyldy na budynkach, których nazw nie ma w danych budynków (Overture places, BDOT10k)
-236 1374 AMIC
--1118 1026 AVIA
-1086 557 Action
-4193 1431 Action
-1783 1348 Biedronka
-2072 1094 Biedronka
-2236 881 Biedronka
 487 2517 Ciepłownia
 1562 -831 Ciepłownia
-2628 1489 Dino
 2164 1421 Dom kultury
 3701 1269 Dom kultury
 853 2549 Dom weselny
@@ -23,21 +15,8 @@
 5151 1744 Hotel
 258 1753 Hotel Altamira
 383 1832 Hotel Altamira
-1074 186 Kaufland
 1449 3635 Lotnisko Piotrków
-2946 698 MOL
-692 -1029 MOYA
-1017 1031 MOYA
-495 650 Media Expert
-3755 1242 Media Expert
 1642 2265 Młyn
--1109 1116 ORLEN
-784 -763 ORLEN
-1144 2891 ORLEN
-5113 1674 ORLEN
-332 686 Pepco
-814 33 Pepco
-3828 1457 Pepco
 -1831 1187 Przedszkole
 59 1746 Przedszkole
 495 1799 Przedszkole
@@ -58,9 +37,6 @@
 2894 661 Przychodnia
 2974 1059 Przychodnia
 3590 -1 Przychodnia
-1195 -2657 Shell
-1387 1212 Shell
-4278 1541 Shell
 1956 1262 Szkoła Podstawowa nr 10
 3233 1337 Szkoła Podstawowa nr 11
 152 1208 Szkoła Podstawowa nr 12
@@ -124,3 +100,101 @@
 3352 350 Żabka
 3522 744 Żabka
 3539 1488 Żabka
+652 1392 ALDI
+3092 536 ALDI
+1065 583 Action
+4214 1445 Action
+219 1109 Biedronka
+475 652 Biedronka
+725 1788 Biedronka
+776 131 Biedronka
+983 936 Biedronka
+1815 1347 Biedronka
+2069 1072 Biedronka
+2239 885 Biedronka
+3029 608 Biedronka
+4035 1474 Biedronka
+948 1568 Biedronka
+2088 1341 Burger King
+-1407 1150 Castorama
+1000 2740 ORLEN
+-1060 -718 Dino
+899 3180 Dino
+2640 1486 Dino
+2700 746 Dino
+-21 1530 Bricomarché
+567 1552 Bricomarché
+494 137 JYSK
+4302 1511 JYSK
+1082 205 Kaufland
+333 1350 Lidl
+3768 1440 Lidl
+4234 1518 McDonald's
+3754 1278 Media Expert
+495 650 Media Expert
+4384 1430 OBI
+258 -96 Pepco
+296 713 Pepco
+808 62 Pepco
+3815 1450 Pepco
+4218 1395 RTV Euro AGD
+-110 1409 RTV Euro AGD
+-110 1475 Rossmann
+795 53 Rossmann
+1773 982 Rossmann
+3828 1457 Rossmann
+237 1372 AMIC
+-1105 1003 AVIA
+1030 313 BP
+3980 -2369 BP
+1155 2868 ORLEN
+2929 689 MOL
+1022 1001 MOYA
+707 -1031 MOYA
+-1113 1116 ORLEN
+781 -784 ORLEN
+5093 1685 ORLEN
+1180 -2647 Shell
+1388 1225 Shell
+4277 1541 Shell
+-1881 -1107 NAFCOM
+675 1085 POLOmarket
+3461 -3412 Lewiatan
+-139 -372 Żabka
+-117 726 Żabka
+-45 1677 Żabka
+330 823 Żabka
+352 -2319 Żabka
+480 827 Żabka
+502 271 Żabka
+667 594 Żabka
+762 857 Żabka
+830 -528 Żabka
+997 1070 Żabka
+1000 618 Żabka
+1012 -480 Żabka
+1247 -94 Żabka
+1297 1396 Żabka
+1307 411 Żabka
+1363 900 Żabka
+1605 759 Żabka
+1645 917 Żabka
+1748 2199 Żabka
+1778 1315 Żabka
+1817 977 Żabka
+1832 -615 Żabka
+1939 1123 Żabka
+1959 1523 Żabka
+2042 729 Żabka
+2180 974 Żabka
+2330 1594 Żabka
+2357 1030 Żabka
+2865 2369 Żabka
+2934 1306 Żabka
+3082 1004 Żabka
+3134 811 Żabka
+3347 346 Żabka
+3535 752 Żabka
+3550 1485 Żabka
+5328 1305 Żabka
+698 1049 Żabka

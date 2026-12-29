@@ -1,0 +1,68 @@
+# Stacje, pylony i maszty odczytane ze zdjęć lotniczych. Współrzędne gry w metrach
+# W marka x z długość szerokość kąt_osi_długiej [t: dla ciężarówek, l: łącznik bez dystrybutorów]
+# C marka x z wysokość : pylon stacji z cenami;  T marka x z wysokość : tablica marketu na dwóch słupach;  M marka x z wysokość : wysoki maszt z logo
+W amic 254.8 1375.6 20.6 10.2 88
+W amic 246.2 1373.6 11 6.5 0 l
+C amic 259.5 1393.5 7
+W avia -1120 1027 17.5 14.5 15
+W avia -1112 1016 6.5 8 15 l
+C avia -1087 1046 8
+W bp 1049.5 308.5 17 15 -13
+W bp 1040.5 310.5 11 5 76 l
+C bp 1062.5 326 7.5
+W bp 4006 -2359.6 25.5 7.4 -75
+W bp 3993.6 -2389.4 14.6 7.4 -75 t
+C bp 4035.5 -2387 9
+W orlen 1011.5 2743.5 6 6 16
+C orlen 1023.5 2731.5 7
+W orlen 1142.6 2890 20 6.4 -72
+W orlen 1142.4 2880.6 12 6 17
+C orlen 1152.3 2896.5 7
+W mol 2946.6 687.6 13.6 7.2 -4
+C mol 2957.5 690.5 6.5
+W moya 1008 1003.5 34 8 92
+W moya 1013 1004 8.5 6 4 l
+C moya 987.8 1023 8
+W moya 691.5 -1030 13.4 7 -11
+C moya 666 -1022 7
+W nafcom -1876.5 -1123 15.2 10.2 13 t
+C nafcom -1857 -1145.5 7
+W as24 -2733 755 19.8 11 10 t
+C as24 -2714.5 752 7
+W orlen -1133.8 1115.5 29.5 10.4 -73
+C orlen -1123.5 1090.3 9
+W orlen 782 -763 28 9 -25
+W orlen 784.5 -773 10 7 -25 l
+C orlen 756 -764 8
+W orlen 5115.5 1674 27 11 -26
+W orlen 5069.5 1690 27 11 -26
+C orlen 5105.5 1658.5 9
+W shell 1194.6 -2655.5 25.5 9.6 89
+W shell 1191.4 -2673.2 10 8.6 1 t
+W shell 1192.4 -2685.4 12 7.6 89 t
+C shell 1220 -2689 9
+W shell 1386.6 1210.4 19.6 19.2 1
+C shell 1369.5 1196.5 8
+W shell 4291.6 1544 14 13 2
+W shell 4275 1525.4 18 7 4 t
+C shell 4307 1549 8
+W valdi 574 1407.5 16 7.6 77
+C valdi 551 1390 7
+M mcdonalds 4262 1493.5 32
+M mcdonalds 4256.3 1552.5 13
+M obi 4356 1489 22
+T kaufland 1086 251 9
+T lidl 357.5 1381 8
+T lidl 3771 1481 8
+T aldi 701 1373.5 8
+T aldi 3111 541 8
+T castorama -1398 1186 14
+T dino -1050 -756 7
+T dino 907 3155 7
+T dino 2661 1470 7
+T dino 2690 746 6
+T bricomarche 13 1501 8
+T biedronka 238 1120 7
+T biedronka 1796 1334 7
+T biedronka 2252 899 6
+T biedronka 4016 1488 7

@@ -132,6 +132,7 @@ PASY = pg(unary_union(pasy_).buffer(.4).buffer(-.4)) if pasy_ else Polygon()
 if not ZIEL.is_empty: yard = pg(yard.difference(ZIEL))
 if not SZARY.is_empty: yard = pg(unary_union([yard, SZARY.difference(unary_union([U(lambda r: r['class'] in ('pitch', 'playground', 'cemetery', 'farmland', 'allotments', 'railway')), unary_union([p for r in load('water') for p in polys(make_valid(r['g']))] or [Polygon()]).buffer(4), unary_union([g.buffer(6) for g, _ in railc]) if railc else Polygon()]))]).buffer(-.8).buffer(.8))
 if not PASY.is_empty: yard = pg(yard.union(PASY))
+yard = pg(yard.union(unary_union([w_.buffer(4) for w_ in WIATY if w_.intersects(CELL)] or [Polygon()]).difference(BU).difference(road)))
 if not cem.is_empty: yard = pg(yard.union(cem))
 yard = pg(yard.union(Polygon([(608.865 + u * .9824 - v * .1866, 293.505 + u * .1866 + v * .9824) for u, v in [(-22, -8.6), (1, -8.6), (1, 9.4), (-14, 9.4), (-22, 4)]]).difference(BU).difference(road))) # dojazd do warsztatu przy Kostromskiej
 svc = pg(svc).union(pg(BUSY.intersection(DOM)).difference(lawn).difference(BU.buffer(.6)).difference(plat)).difference(road)
@@ -862,7 +863,46 @@ for x, z, n in SZYLDY: # szyldy sklepów, szkół, stacji: na ścianie najbliżs
     if not inC(x, z): continue
     c = sorted((p.distance(Point(x, z)), i) for i, (p, r) in enumerate(bl) if p.area > 45 and r['class'] != 'roof' and p.distance(Point(x, z)) < 25)
     if c and bl[c[0][1]][0].buffer(.5).intersects(unary_union(MOD)) and any(bl[c[0][1]][0].representative_point().within(m_.buffer(.5)) for m_ in MOD): continue
-    if c: p, r = bl[c[0][1]]; ko = code(r['g'].centroid); s_ = opis(p, ko)[1] if ko else classify(p, r)[1]; labels.append([n, R2(p.representative_point().x), R2(p.representative_point().y), R2(s_), 's'])
+    if c: p, r = bl[c[0][1]]; ko = code(r['g'].centroid); s_ = opis(p, ko)[1] if ko else classify(p, r)[1]; labels.append([n, R2(p.representative_point().x), R2(p.representative_point().y), R2(s_), 's', x, z])
+firmy = [] # stacje i pylony: wiata z kątem, pylon zwrócony ku najbliższej większej ulicy, odsunięty od jezdni i ścian
+for q in FIRMY:
+    x, z = float(q[2]), float(q[3])
+    if not inC(x, z): continue
+    if q[0] == 'W': firmy.append(['W', q[1], x, z, float(q[4]), float(q[5]), round(math.radians(float(q[6])), 3), q[7] if len(q) > 7 else '']); continue
+    P0 = Point(x, z); e_ = min((e for e in drive if e['cl'] not in ('living_street',)), key=lambda e: e['g'].distance(P0) + (0 if e['cl'] in ('primary', 'secondary', 'tertiary', 'trunk', 'motorway') else 12), default=None)
+    for t in range(40):
+        if not (road.buffer(.9).contains(Point(x, z)) or BU.buffer(1).contains(Point(x, z)) or svc.contains(Point(x, z))): break
+        k_ = .7 + t * .35; x, z = float(q[2]) + math.cos(t * 2.4) * k_, float(q[3]) + math.sin(t * 2.4) * k_
+    a_ = dirat(e_['g'], e_['g'].project(P0)) if e_ else 0; firmy.append([q[0], q[1], R2(x), R2(z), float(q[4]), round(a_, 3)])
+    trees = [t_ for t_ in trees if math.hypot(t_[0] - x, t_[1] - z) > 4]
+lok = [] # szyldy lokali na ścianie parteru od ulicy, najbliżej adresu; kolejne na tej samej ścianie odsuwają się od siebie
+for x, z, k_, n in LOKALE:
+    if not inC(x, z): continue
+    P0 = Point(x, z); c = sorted((p.distance(P0), i) for i, (p, r) in enumerate(bl) if p.area > 30 and r['class'] not in ('roof', 'church') and p.distance(P0) < 18)
+    if not c: continue
+    p, r = bl[c[0][1]]
+    if any(p.representative_point().within(m_.buffer(.5)) for m_ in MOD): continue
+    ko = code(r['g'].centroid); os_ = opis(p, ko) if ko else classify(p, r); s_ = os_[1]; kam_ = os_[0] == 'kam'; naj = None;
+    if kam_ and k_ != 'g': continue # witryny kamienic mają już swoje szyldy; lokale dostają neon na wysięgniku
+    pc = list(p.simplify(.2).exterior.coords); zn = 1 if p.exterior.is_ccw else -1; w = min(4.2, 1 + len(n) * .24)
+    for a, b in zip(pc, pc[1:]):
+        L_ = math.dist(a, b)
+        if L_ < w + .6: continue
+        ux, uz = (b[0] - a[0]) / L_, (b[1] - a[1]) / L_; nx, nz = uz * zn, -ux * zn; s0 = min(L_ - w / 2 - .3, max(w / 2 + .3, (x - a[0]) * ux + (z - a[1]) * uz))
+        for d_ in (0, 3.4, -3.4, 6.8, -6.8):
+            s1 = s0 + d_; X, Z = a[0] + ux * s1 + nx * .1, a[1] + uz * s1 + nz * .1
+            if w / 2 <= s1 <= L_ - w / 2 and not any(math.hypot(X - q[0], Z - q[1]) < 3.6 for q in lok): break
+        else: continue
+        if BU.intersects(LineString([(X + nx, Z + nz), (X + nx * 7, Z + nz * 7)])): continue
+        ul = min([t for t in (3, 6, 9, 13, 18) if road.contains(Point(X + nx * t, Z + nz * t))] or [30]); oc = math.hypot(X - x, Z - z) + ul * .5
+        if naj is None or oc < naj[0]: naj = (oc, X, Z, math.atan2(nx, nz))
+    if naj: lok.append([R2(naj[1]), R2(naj[2]), round(naj[3], 3), k_, n, R2(s_), int(kam_)])
+swiat = [] # nocne podświetlenie kościołów: reflektory w ziemi wokół murów
+for p, r in bl:
+    if inC(p.centroid.x, p.centroid.y) and p.area > 120 and (r['class'] in ('church', 'chapel', 'cathedral') or 'Kości' in (nm(r) or '') or 'Cerkiew' in (nm(r) or '')):
+        for q_ in polys(p.buffer(2.2)):
+            e_ = q_.exterior; n_ = max(6, int(e_.length // 8)); swiat += [[R2(c_.x), R2(c_.y)] for c_ in (e_.interpolate(i / n_, normalized=True) for i in range(n_)) if not BU.contains(c_)]
+trees = [t_ for t_ in trees if not any(w_.buffer(1.5).contains(Point(t_[0], t_[1])) for w_ in WIATY)]
 trees += [[R2(x), R2(z), k, round(s, 2)] for x, z, k, s in OSI.KRZEWY if inC(x, z)]
 wies = [] # słupki drogowe (0) i słupy z drutami (1) przy drogach za miastem: x, z, kąt, rodzaj, numer w ciągu, numer drogi
 for ei, e in enumerate(RUR):
@@ -893,7 +933,7 @@ if not AERO.is_empty: w4 = np.where(in4(AERO.buffer(25)), 0, w4)
 w4 = gaussian_filter(w4.astype(np.float32), 1.0); w5 = np.array(Image.fromarray((w4 * 255).astype('u1')).resize((144 * 4, 144 * 4), Image.BILINEAR))[32:-32, 32:-32].astype(np.float32) / 255
 zi_ = ids[::2, ::2]; ziel = ((zi_ >= 11) & (zi_ <= 19)); od_ = distance_transform_edt(np.pad(ziel, 1, mode='edge'))[1:-1, 1:-1] * CS / 512; w5 *= np.clip((od_ - .4) / 4.2, .12, 1); w5 = np.where(Dr_ < 12.3, np.maximum(w5, np.clip((Dr_ - 1.2) / 5, 0, 1) * np.clip((np.array(Image.fromarray(dB_.astype('f4')).resize((576, 576), Image.BILINEAR))[32:-32, 32:-32] - 5) / 9, .15, 1)), w5)
 lk = gzip.compress((np.round((np.clip(Dr_, -3.5, 12.4) + 3.5) * 16).astype('u1')).tobytes() + (np.round(np.clip(w5, 0, 1) * 15) * 17).astype('u1').tobytes(), 6)
-W = dict(graves=graves, marks=[m for m in cl2(marks) if not PRok or PRB.distance(Point(m[0], m[1])) > 4], wies=wies, slots=slots, street=street, fences=fences, trees=trees, lamps=lamps, stops=cl2(stops), buildings=colliders, balconies=[b for b in balc], doors=doors, fronts=fronts, labels=labels,
+W = dict(firmy=firmy, lok=lok, swiat=swiat, graves=graves, marks=[m for m in cl2(marks) if not PRok or PRB.distance(Point(m[0], m[1])) > 4], wies=wies, slots=slots, street=street, fences=fences, trees=trees, lamps=lamps, stops=cl2(stops), buildings=colliders, balconies=[b for b in balc], doors=doors, fronts=fronts, labels=labels,
     rails=[[a, XY(l, .03)] for g, a in railc for l in lines(g.intersection(CELL))], benches=[[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] == 'bench' and r['g'].geom_type == 'Point' and ctr(r['g'])],
     pylons=[[R2(r['g'].centroid.x), R2(r['g'].centroid.y)] for r in infra if r['class'] == 'power_tower' and ctr(r['g'])], power=power,
     bins=[[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] in ('waste_basket', 'recycling', 'waste_disposal') and r['g'].geom_type == 'Point' and ctr(r['g'])],

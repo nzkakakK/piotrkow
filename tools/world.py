@@ -59,6 +59,12 @@ SRODEK = lambda c: True # reguły z przeglądu obowiązują w całym mieście
 def dachy(c, seed): return (1, 2, 1, 0, 1, 2, 3, 1, 4, 0, 1, 2, 6)[seed % 13] # domy bez opisu: rozkład barw jak na zdjęciu
 import miejsca as MJ
 seg = load('segment'); infra = load('infrastructure'); land = load('land'); use = load('land_use'); water = load('water'); bld = [r for r in load('building') if r['g'].area > 8 and code(r['g'].centroid) != 'x']
+# stacje paliw, pylony i maszty; budynek z danych leżący pod wiatą stacji to właśnie ta wiata, więc znika i rysuje ją src/firmy.js
+FIRMY = [l.split() for l in open(os.path.join(HERE, 'firmy.txt'), encoding='utf8') if l[0] in 'WCTM']; WIATY = []
+for q in FIRMY:
+    if q[0] == 'W': x_, z_, a_, b_ = map(float, q[2:6]); WIATY.append(rotate(box(x_ - a_ / 2, z_ - b_ / 2, x_ + a_ / 2, z_ + b_ / 2), float(q[6])))
+LOKALE = [(float(q[0]), float(q[1]), q[2], q[3].strip()) for q in (l.split(' ', 3) for l in open(os.path.join(HERE, 'lokale.txt'), encoding='utf8') if l[0] != '#')]
+wiaty_ = unary_union(WIATY).buffer(1.2); n_b = len(bld); bld = [r for r in bld if not (r['g'].centroid.within(wiaty_) and r['g'].intersection(wiaty_).area > .6 * r['g'].area)]; print('wiaty stacji zastąpiły budynki:', n_b - len(bld))
 seg = [r for r in seg if not MJ.bez(r['g']) or r['class'] not in ('service', 'footway', 'path', 'pedestrian', 'steps', 'cycleway')]; land, water = [[r for r in l if not MJ.bez(r['g'])] for l in (land, water)]; use, infra = [[r for r in l if not MJ.bez(r['g'], 1)] for l in (use, infra)] # miejsca, których już nie ma
 print('wczytano', len(bld), 'budynków', round(time.time() - T0))
 
