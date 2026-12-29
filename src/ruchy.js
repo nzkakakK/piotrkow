@@ -21,6 +21,8 @@ export const EXTRA = [
   { k: 'mech', n: 40, d: 2.4, f(t, X) { X.leg(1, 26, 14, 5); X.leg(-1, 14, 10, 6); X.spine(44 + S(t) * 2.5, 0, S(t, 1, .2) * 6); X.head(14, S(t, 1, .1) * 10); X.arm(1, 74 + S(t, 2) * 7, 8, 34 + S(t, 2, .2) * 14); X.arm(-1, 82 + S(t, 2, .4) * 9, 4, 28 + S(t, 2, .5) * 18, 12); X.y(-.03); } },
   { k: 'podwoz', n: 40, d: 1.8, f(t, X) { X.leg(1, 6, 10, 6); X.leg(-1, -4, 8, 7); X.spine(-9, S(t) * 1.6, S(t, 1, .3) * 5); X.head(-30, S(t, 1, .1) * 8); X.arm(1, 148 + S(t, 2) * 5, 10, 36 + S(t, 2, .1) * 12); X.arm(-1, 156 + S(t, 2, .5) * 8, 8, 24 + S(t, 2, .6) * 20, 14); } },
   { k: 'spawa', n: 40, d: 3.4, f(t, X) { X.leg(1, 12, 20, 6); X.leg(-1, -2, 14, 7); X.spine(20 + S(t) * 1.5); X.head(22, S(t, 1, .2) * 5); X.arm(1, 58, 10, 62); X.arm(-1, 64 + S(t, 3) * 2, 6, 52 + S(t, 3, .3) * 4, 10); X.y(-.05); } },
+  { k: 'rower', n: 32, d: .75, f(t, X) { for (const s of [1, -1]) { const p = s > 0 ? 0 : .5, a = S(t, 1, p), b = S(t, 1, p + .25); X.leg(s, 52 + a * 23, 62 + a * 25 - b * 16, 2); X.arm(s, 62, 5, 24, 8); } X.spine(30); X.head(-24, S(t, 1) * 1.5); X.y(.03); X.z(-.17); } },
+  { k: 'lezy', n: 24, d: 3.2, f(t, X) { X.leg(1, 14, 26, 12); X.leg(-1, 4 + S(t) * 3, 8, 8); X.arm(1, 26, 58, 40); X.arm(-1, 64 + S(t) * 5, 20, 96); X.head(S(t) * 5, 24); X.spine(2 + S(t) * 1.6); X.r(0, 'x', -87); X.y(-.8); } },
   { k: 'pedal', n: 32, d: 1.4, f(t, X) { for (const s of [1, -1]) { const p = s > 0 ? 0 : .5; X.leg(s, 74 + S(t, 1, p) * 15, 58 + S(t, 1, p + .22) * 24, 4); X.arm(s, 34, 8, 38, 10); } X.spine(-8 + S(t, 2) * 1.5); X.head(4, S(t) * 7); X.y(-.55); } },
 ];
 export const bakeTools = (wm, SUB, unit) => tools({
