@@ -40,30 +40,46 @@ function igla(x, cx, cy, r, st, f, dl = .84) {
 }
 const luk = (x, cx, cy, r, f, kol, w) => { x.lineCap = 'round'; x.strokeStyle = kol; x.lineWidth = w; x.beginPath(); x.arc(cx, cy, r, A0, A0 + (A1 - A0) * clamp(f, .001, 1)); x.stroke(); x.lineCap = 'butt'; };
 
-/* mały ekran skrzyni: kulisa z drążkiem albo pasek P R N D */
-export function ekranSkrzyni(x, X, Y, W, H, c, thr, st, dt) {
-  const b = biegAuta(c, thr), o = opisBiegu(c, thr); x.fillStyle = '#05080be8'; x.strokeStyle = st.jasny ? '#30363a' : st.ring[0] + '88'; x.lineWidth = W * .012; x.beginPath(); x.roundRect(X, Y, W, H, W * .07); x.fill(); x.stroke(); x.textAlign = 'center'; x.textBaseline = 'middle'; const akc = st.jasny ? '#6fd08a' : st.akc;
-  if (c.sp.aut) {
-    const L = ['P', 'R', 'N', 'D'], i = L.indexOf(o[0]); G.a = G.a === null ? i : damp(G.a, i, 14, dt); const px = k => X + W * (.17 + k * .22), py = Y + H * .28; x.fillStyle = akc; x.globalAlpha = .95; x.beginPath(); x.roundRect(px(G.a) - W * .1, py - H * .17, W * .2, H * .34, W * .04); x.fill(); x.globalAlpha = 1; L.forEach((t, k) => { const w = clamp(1 - Math.abs(G.a - k), 0, 1); x.fillStyle = w > .5 ? '#061014' : '#a9b6c0'; x.font = `700 ${H * .26}px ${F}`; x.fillText(t, px(k), py + H * .015); });
-    const n = c.sp.gears.length; if (n > 1) { const w = W * .8 / n; for (let k = 0; k < n; k++) { const on = b === k + 1; x.fillStyle = on ? akc : k + 1 < b ? akc + '66' : '#33404a'; const h = H * (.10 + .15 * (k + 1) / n) * (on && c.shift > 0 ? .75 : 1); x.beginPath(); x.roundRect(X + W * .1 + k * w + w * .1, Y + H * .86 - h, w * .8, h, 3); x.fill(); } x.fillStyle = '#cfd8de'; x.font = `600 ${H * .11}px ${F}`; x.fillText(b > 0 ? `bieg ${b} z ${n}` : 'automat', X + W / 2, Y + H * .55); } else { x.fillStyle = '#cfd8de'; x.font = `600 ${H * .13}px ${F}`; x.fillText('jeden bieg', X + W / 2, Y + H * .72); }
-    return;
+/* Wskaźniki na ekranie gry: jedna karta 340 × 172 w tym samym stylu dla każdego auta. Góra: pasek obrotów (w elektryku mocy i odzysku), środek: bieg, skrzynia i prędkość, dół: kontrolki i paliwo */
+let W1 = 0, W2 = 0; const POM = '#ffb52e', CZER = '#ff4b3a', ZIEL = '#46e07a', NIEB = '#5aa7ff', JAS = '#f4f6f8', SZA = '#9fabb4', TL = { c: null, k: '' }, N = 44, PX = 16, PW = 308;
+const slup = i => 9 + 15 * (i / (N - 1)) ** 1.6; // wysokość słupka rośnie z obrotami
+/* znaki kontrolek narysowane kreską, pole 24 × 24 wokół środka */
+const reflektor = (x, pr) => { x.beginPath(); x.moveTo(1, -6.5); x.bezierCurveTo(10, -6.5, 10, 6.5, 1, 6.5); x.closePath(); x.stroke(); for (const k of [-4.5, -1.5, 1.5, 4.5]) { x.moveTo(-2, k); x.lineTo(-9, k + (pr ? 0 : 2.4)); } x.stroke(); };
+const ZNAK = {
+  l: x => { x.beginPath(); x.moveTo(-10, 0); x.lineTo(-1, -8); x.lineTo(-1, -3.6); x.lineTo(9, -3.6); x.lineTo(9, 3.6); x.lineTo(-1, 3.6); x.lineTo(-1, 8); x.closePath(); x.fill(); }, r: x => { x.scale(-1, 1); ZNAK.l(x); },
+  mij: x => reflektor(x, 0), dro: x => reflektor(x, 1), mgl: x => { reflektor(x, 0); x.beginPath(); x.moveTo(-5, -8); x.bezierCurveTo(-8, -3, -2, 2, -5.5, 8); x.stroke(); },
+  recz: x => { x.beginPath(); x.arc(0, 0, 6.2, 0, PI2); x.stroke(); x.beginPath(); x.arc(0, 0, 9.4, 2.4, 3.9); x.stroke(); x.beginPath(); x.arc(0, 0, 9.4, -.75, .75); x.stroke(); x.font = `700 10px ${F}`; x.fillText('P', 0, .8); },
+  esp: x => { x.beginPath(); x.roundRect(-5, -8, 10, 6.5, 2); x.stroke(); x.beginPath(); x.moveTo(-4, 1); x.bezierCurveTo(-8, 4, 0, 5, -5, 9); x.moveTo(4, 1); x.bezierCurveTo(0, 4, 8, 5, 3, 9); x.stroke(); },
+};
+const KON = [['l', ZIEL], ['r', ZIEL], ['mij', ZIEL], ['dro', NIEB], ['mgl', POM], ['recz', CZER], ['esp', POM]];
+const kontrolka = (x, k, i, kol) => { x.save(); x.translate(28 + i * 26, 151); x.lineWidth = 1.7; x.strokeStyle = x.fillStyle = kol; x.textAlign = 'center'; x.textBaseline = 'middle'; ZNAK[k](x); x.restore(); };
+const dystrybutor = (x, kol) => { x.strokeStyle = x.fillStyle = kol; x.lineWidth = 1.6; x.beginPath(); x.roundRect(224, 143, 9, 16, 1.5); x.moveTo(222, 159); x.lineTo(235, 159); x.moveTo(233, 147); x.lineTo(237, 150); x.lineTo(237, 156); x.stroke(); x.fillRect(226, 145.5, 5, 4.5); }, piorun = (x, kol) => { x.fillStyle = kol; x.beginPath(); x.moveTo(231, 142); x.lineTo(223, 153); x.lineTo(228.5, 153); x.lineTo(226.5, 161); x.lineTo(235.5, 149); x.lineTo(229.8, 149); x.closePath(); x.fill(); };
+/* skrzynia: w manualu mała kulisa z drążkiem, w automacie P R N D i słupki biegów */
+function skrzynka(x, c, b, thr, dt, tlo) {
+  const X = 92, Y = 62, W = 92, H = 66;
+  if (c.sp.aut || c.sp.gears.length < 2) {
+    const L = ['P', 'R', 'N', 'D'], o = opisBiegu(c, thr)[0]; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `600 17px ${F}`;
+    if (tlo) { x.fillStyle = SZA; L.forEach((t, k) => x.fillText(t, X + 12 + k * 22, Y + 18)); return; } const i = Math.max(0, L.indexOf(o)); G.a = G.a === null ? i : damp(G.a, i, 14, dt); x.fillStyle = POM; x.beginPath(); x.roundRect(X + 1 + G.a * 22, Y + 5, 22, 25, 5); x.fill(); x.fillStyle = '#160d04'; x.fillText(o, X + 12 + i * 22, Y + 18);
+    const n = c.sp.gears.length; if (n > 1) for (let k = 0; k < n; k++) { x.fillStyle = k + 1 === b ? POM : k + 1 < b ? '#ffb52e70' : '#ffffff26'; x.fillRect(X + 1 + k * 88 / n, Y + 46, 88 / n - 3, 7); } return;
   }
-  drazek(c, c.shift > .06 ? 0 : b, dt); const u = G.u, n = u.kol, bw = W * .62, px = k => X + W * .08 + (n > 1 ? k / (n - 1) : .5) * bw * .92 + bw * .04, py = r => Y + H * .5 + r * H * .235;
-  x.strokeStyle = '#46525c'; x.lineWidth = W * .034; x.lineCap = 'round'; x.beginPath(); x.moveTo(px(0), py(0)); x.lineTo(px(n - 1), py(0)); for (const [k, q] of Object.entries(u)) if (Array.isArray(q)) { x.moveTo(px(q[0]), py(0)); x.lineTo(px(q[0]), py(q[1])); } x.stroke(); x.lineCap = 'butt';
-  x.font = `700 ${H * .15}px ${F}`; for (const k in u) { const q = u[k]; if (!Array.isArray(q)) continue; const on = +k === b; x.fillStyle = on ? akc : '#93a0aa'; x.fillText(+k < 0 ? 'R' : k, px(q[0]), py(q[1] * 1.63)); }
-  const gx = px(G.x), gy = py(G.y), g = x.createRadialGradient(gx - W * .012, gy - W * .015, 0, gx, gy, W * .055); g.addColorStop(0, '#ffffff'); g.addColorStop(.45, akc); g.addColorStop(1, '#20150c'); x.fillStyle = g; x.beginPath(); x.arc(gx, gy, W * .052, 0, PI2); x.fill();
-  x.fillStyle = akc; x.font = `700 ${H * .46}px ${F}`; x.fillText(o, X + W * .855, Y + H * .47); x.fillStyle = '#93a0aa'; x.font = `600 ${H * .10}px ${F}`; x.fillText('manual', X + W * .855, Y + H * .80);
+  const u = G.u || uklad(c.sp), n = u.kol, px = k => X + 10 + (n > 1 ? k / (n - 1) : .5) * (W - 20), py = r => Y + H / 2 + r * 15;
+  if (tlo) { const v = uklad(c.sp), m = v.kol, qx = k => X + 10 + (m > 1 ? k / (m - 1) : .5) * (W - 20); x.strokeStyle = '#ffffff33'; x.lineWidth = 4; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(qx(0), py(0)); x.lineTo(qx(m - 1), py(0)); for (const q of Object.values(v)) if (Array.isArray(q)) { x.moveTo(qx(q[0]), py(0)); x.lineTo(qx(q[0]), py(q[1])); } x.stroke(); x.lineCap = 'butt'; x.fillStyle = SZA; x.font = `600 12.5px ${F}`; x.textAlign = 'center'; x.textBaseline = 'middle'; for (const k in v) if (Array.isArray(v[k])) x.fillText(+k < 0 ? 'R' : k, qx(v[k][0]), py(v[k][1] * 1.75)); return; }
+  x.fillStyle = POM; x.beginPath(); x.arc(px(G.x), py(G.y), 6.5, 0, PI2); x.fill();
 }
-let W1 = 0, W2 = 0; // wygładzone wskazówki
-/* zegary na ekranie gry, układ 460 × 300: prędkościomierz z prawej, obrotomierz albo moc z lewej, pod nim skrzynia */
-const TL = { c: null, k: '' };
-export function zegary(x, c, thr, dt) {
-  const kt = stylAuta(c.sp), st = STYL[kt], W = x.canvas.width, S = W / 460, max = st.max, cx = 312, cy = 150, r = 140, r2 = 68, ax = 92, ay = 84, red = c.sp.red, m = Math.ceil(red / 1000 + .4) * 1000, k = [kt, red, W, document.fonts?.status].join(); W1 = damp(W1, c.kmh, 14, dt); W2 = damp(W2, c.rpm || 0, 16, dt);
-  if (TL.k !== k) { TL.k = k; TL.c ||= document.createElement('canvas'); TL.c.width = W; TL.c.height = x.canvas.height; const t = TL.c.getContext('2d'); t.scale(S, S); t.shadowColor = '#000a'; t.shadowBlur = 14 * S; kolo(t, cx, cy, r, st); t.shadowBlur = 10 * S; kolo(t, ax, ay, r2, st); t.shadowBlur = 0; if (st.luk) luk(t, cx, cy, r * .865, 1, '#ffffff14', 9); skala(t, cx, cy, r, st, max, st.krok, v => v, undefined, '', max > 200 ? .108 : .125); t.textAlign = 'center'; t.textBaseline = 'middle'; t.fillStyle = st.cyf; t.globalAlpha = .75; t.font = `500 ${r * .105}px ${F}`; t.fillText('km/h', cx, cy + r * .67); if (st.moc) { t.globalAlpha = 1; luk(t, ax, ay, r2 * .8, 1, '#ffffff18', 9); } else { t.globalAlpha = .7; t.font = `500 9px ${F}`; t.fillText('×1000', ax, ay + r2 * .5); t.globalAlpha = 1; skala(t, ax, ay, r2, st, m / 1000, 1, v => v, red / 1000 * .96, '#e8301f', m > 7000 ? .16 : .19); } }
-  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, x.canvas.height); x.drawImage(TL.c, 0, 0); x.setTransform(S, 0, 0, S, 0, 0);
-  if (st.luk) luk(x, cx, cy, r * .865, W1 / max, st.akc, 9); igla(x, cx, cy, r, st, W1 / max, st.luk ? .76 : .84); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = st.cyf; x.font = `700 ${r * .36}px ${F}`; x.fillText(Math.round(c.kmh), cx, cy + r * .44);
-  if (st.moc) { const p = clamp(c.thr > .02 ? c.moc || 0 : c.speed > 2 ? -Math.max(.18, c.brk || 0) : 0, -1, 1); luk(x, ax, ay, r2 * .8, Math.abs(p), p < 0 ? '#5dff8a' : st.akc, 9); x.fillStyle = st.cyf; x.font = `700 24px ${F}`; x.fillText(Math.round(Math.abs(p) * 100), ax, ay - 2); x.font = `500 11px ${F}`; x.fillText(p < 0 ? 'odzysk %' : 'moc %', ax, ay + 20); } else igla(x, ax, ay, r2, st, W2 / m);
-  ekranSkrzyni(x, 6, 170, 172, 112, c, thr, st, dt);
+/* s: stan kontrolek { l, r, mij, dro, mgl, recz, esp, pal: 0–1 } */
+export function zegary(x, c, thr, dt, s = {}) {
+  const S = c.sp, W = x.canvas.width, k0 = W / 340, el = !!S.elek, red = S.red, m = Math.ceil(red / 1000 + .4) * 1000, k = [S.type, S.d, red, W, el, document.fonts?.status].join(), b = biegAuta(c, thr), man = !S.aut && S.gears.length > 1; W1 = damp(W1, c.kmh, 18, dt); W2 = damp(W2, c.rpm || 0, 18, dt); if (man) drazek(c, c.shift > .06 ? 0 : b, dt);
+  const zero = Math.round(N * .28), hw = i => el ? 16 : slup(i), kr = i => PX + i * PW / N;
+  if (TL.k !== k) { TL.k = k; TL.c ||= document.createElement('canvas'); TL.c.width = W; TL.c.height = x.canvas.height; const t = TL.c.getContext('2d'); t.scale(k0, k0); t.fillStyle = '#0d1116c4'; t.beginPath(); t.roundRect(0, 0, 340, 172, 10); t.fill();
+    for (let i = 0; i < N; i++) { t.fillStyle = !el && (i + .5) / N * m >= red * .95 ? '#ff4b3a66' : '#ffffff24'; t.fillRect(kr(i), 38 - hw(i), PW / N - 2, hw(i)); }
+    t.fillStyle = SZA; t.font = `600 12px ${F}`; t.textBaseline = 'middle'; if (el) { t.textAlign = 'left'; t.fillText('odzysk', PX, 48); t.textAlign = 'right'; t.fillText('moc', PX + PW, 48); } else { const kk = m <= 3000 ? 500 : 1000; for (let v = 0; v <= m; v += kk) { t.textAlign = v === 0 ? 'left' : v === m ? 'right' : 'center'; t.fillStyle = v >= red * .95 ? '#ff8a7d' : SZA; t.fillText(String(v / 1000).replace('.', ','), PX + PW * v / m, 48); } }
+    t.fillStyle = '#ffffff14'; t.beginPath(); t.roundRect(16, 62, 62, 66, 8); t.fill(); skrzynka(t, c, b, thr, dt, 1); t.textAlign = 'right'; t.textBaseline = 'alphabetic'; t.fillStyle = SZA; t.font = `600 14px ${F}`; t.fillText('km/h', 324, 123); KON.forEach(([z], i) => kontrolka(t, z, i, '#ffffff2e')); t.fillStyle = '#ffffff24'; t.beginPath(); t.roundRect(244, 147, 80, 8, 4); t.fill(); }
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, x.canvas.height); x.drawImage(TL.c, 0, 0); x.setTransform(k0, 0, 0, k0, 0, 0);
+  if (el) { const p = clamp(c.thr > .02 ? c.moc || 0 : c.speed > 2 ? -Math.max(.3, c.brk || 0) : 0, -1, 1), do_ = p < 0 ? zero + p * zero : zero + p * (N - zero); for (let i = 0; i < N; i++) { const on = p < 0 ? i < zero && i >= do_ : i >= zero && i < do_; if (!on) continue; x.fillStyle = p < 0 ? ZIEL : i > N * .85 ? POM : JAS; x.fillRect(kr(i), 38 - hw(i), PW / N - 2, hw(i)); } x.fillStyle = JAS; x.fillRect(kr(zero) - 2, 18, 2, 22); }
+  else { const n = W2 / m * N; for (let i = 0; i < N && i < n; i++) { const o = (i + .5) / N * m; x.globalAlpha = Math.min(1, n - i); x.fillStyle = o >= red * .95 ? CZER : o >= red * .8 ? POM : JAS; x.fillRect(kr(i), 38 - hw(i), PW / N - 2, hw(i)); } x.globalAlpha = 1; }
+  const goni = !el && W2 > red * .93; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = goni ? CZER : b < 0 ? POM : JAS; x.font = `700 52px ${F}`; const op = S.aut && b > 0 && S.gears.length > 1 ? String(b) : opisBiegu(c, thr); x.fillText(op, 47, 98); skrzynka(x, c, b, thr, dt, 0);
+  x.textAlign = 'right'; x.textBaseline = 'alphabetic'; x.fillStyle = JAS; x.font = `700 62px ${F}`; x.fillText(Math.round(W1), 286, 124);
+  KON.forEach(([z, kol], i) => { if (s[z]) kontrolka(x, z, i, kol); }); const pal = clamp(s.pal ?? 1, 0, 1), ma = pal < .12, kp = ma ? CZER : JAS; el ? piorun(x, ma ? CZER : SZA) : dystrybutor(x, ma ? CZER : SZA); if (pal > .01) { x.fillStyle = kp; x.beginPath(); x.roundRect(244, 147, Math.max(8, 80 * pal), 8, 4); x.fill(); }
 }
 /* tarcze w desce Laguny */
 export function deskaLaguny(e, c, thr, dt) {

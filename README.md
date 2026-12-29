@@ -44,6 +44,7 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - `src/lot.js`: fizyka samolotu i śmigłowca, sprawdzian `sh tools/lot.sh`; `sh tools/stery.sh`: osiągi i prowadzenie wszystkich pojazdów; `sh tools/stery.sh kalibruj.mjs`: dobór silników i wersji (tabele KAT i WER w `src/physics.js`)
 - `src/smigla.js`: dźwięk wirnika śmigłowca
 - `src/tlo.js`, `assets/tlo`: dźwięki miasta (ptaki, świerszcze, tłum, dworzec, dzwony, psy) mieszane według miejsca, pory i pogody; `tools/dzwieki/tlo.py`
+- `sh tools/skrety.sh`: czy auta skręcają płynnie; `sh tools/stery.sh tempo.mjs` i `przeszkody.mjs`: rozpędzanie, wytracanie i zderzenia
 - `src/radiopanel.js`: radio na ekranie i panel stacji (O); `sh tools/ludzie.sh`: test, czy piesi trzymają się chodników
 - `src/radio.js`, `src/radio.json`, `assets/radio`: stacje w aucie, utwory CC0 z Freesound (autorzy w `radio.json`), własny adres strumienia w ustawieniach; `tools/dzwieki/radio.py`
 - `src/zapis.js`: zapisy gry (automatyczny, trzy miejsca, plik); `src/gospodarka.js`: pieniądze, paliwo, taryfikator mandatów, punkty karne, rozmowy; `src/wnetrza.js`: wnętrza lokali urządzane przy wejściu (pod miastem, y = -12)

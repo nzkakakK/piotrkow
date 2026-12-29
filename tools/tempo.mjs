@@ -1,0 +1,8 @@
+// Rozpędzanie i wytracanie prędkości: AUTA=laguna,maluch sh tools/stery.sh tempo.mjs
+import { Car, SPECS } from '../src/physics.js';
+const W = { surface: () => 0, height: () => 0, query: (x, z, r, q) => { q.length = 0; return q; }, grade: () => 0 }, dt = 1 / 60, I = { thr: 0, brk: 0, st: 0, hb: 0, analog: true };
+const mk = (k, v = 0) => { const c = new Car(SPECS[k], W); c.place(0, 0, 0, 0); if (v) { c.u = v / 3.6; for (const w of c.wh) w.om = c.u / c.sp.r; let g = c.sp.gears.length; while (g > 1 && c.u / c.sp.r * c.sp.gears[g - 1] * c.sp.fd * 9.549 < c.sp.idle * 1.6) g--; c.gear = g; } return c; };
+const do_ = (k, v0, v1, i, m = 90) => { const c = mk(k, v0), up = v1 > v0; let t = 0; for (; t < m; t += dt) { c.update(dt, { ...I, ...i }, 0, 0); if (up ? c.kmh >= v1 : c.kmh <= v1) break; } return t >= m ? '  -  ' : t.toFixed(1).padStart(5); };
+const L = process.env.AUTA ? process.env.AUTA.split(',') : ['laguna', 'kompakt', 'maluch', 'klasyk', 'miejski', 'suv', 'mondeo5', 'gc8', 'amggt', 'dostawczy', 'autobus', 'ciezarowka', 'traktor', 'elektryk'];
+console.log('auto          KM  masa cda  | 0-30  0-50 0-100 60-100 100-140 | puszczony gaz: 100-50 50-20 20-5 | hamulec 1/3: 100-0, pełny 100-0');
+for (const k of L) { const S = SPECS[k]; if (!S) continue; console.log(k.padEnd(12), String(S.km || S.d.match(/(\d+) KM/)?.[1] || '').padStart(4), String(S.m).padStart(6), S.cda.toFixed(2), '|', do_(k, 0, 30, { thr: 1 }), do_(k, 0, 50, { thr: 1 }), do_(k, 0, 100, { thr: 1 }), do_(k, 60, 100, { thr: 1 }), do_(k, 100, 140, { thr: 1 }), ' |', do_(k, 100, 50, {}), do_(k, 50, 20, {}), do_(k, 20, 5, {}), '|', do_(k, 100, 2, { brk: .33 }), do_(k, 100, 2, { brk: 1 })); }
