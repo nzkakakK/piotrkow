@@ -1,10 +1,10 @@
 // Zapis przycięć: gdy klatka trwa wyraźnie za długo, zapamiętuje gdzie, przy jakiej prędkości i co w tym czasie liczyła gra
-const PROG = 42, ILE = 40, N = { kafel: 'wczytywanie miasta', ludzie: 'postacie', tekstury: 'wgrywanie tekstur', shadery: 'kompilacja materiałów', ruch: 'ruch i piesi', rysowanie: 'rysowanie' };
-export const CZAS = { kafel: 0, ludzie: 0, tekstury: 0, shadery: 0, ruch: 0, rysowanie: 0 };
+const PROG = 42, ILE = 40, N = { kafel: 'wczytywanie miasta', ludzie: 'postacie', tekstury: 'wgrywanie tekstur', shadery: 'kompilacja materiałów', ruch: 'ruch i piesi', rysowanie: 'rysowanie', flota: 'wczytywanie modeli aut', geometria: 'wgrywanie siatek', jazda: 'jazda i zderzenia', swiat: 'miasto', kadr: 'auta i ludzie w kadrze', inne: 'dźwięk, panel i reszta' };
+export const CZAS = { kafel: 0, ludzie: 0, tekstury: 0, shadery: 0, ruch: 0, rysowanie: 0, flota: 0, geometria: 0, jazda: 0, swiat: 0, kadr: 0, inne: 0 };
 /* mierzy funkcję i dolicza czas do wybranego składnika */
 export const mierz = (k, f) => { const t = performance.now(), r = f(); CZAS[k] += performance.now() - t; return r; };
 export function createPrzyciecia(gl, dane) {
-  for (const [k, l] of [['tekstury', ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'texStorage2D', 'texStorage3D', 'generateMipmap']], ['shadery', ['linkProgram', 'compileShader', 'getProgramParameter', 'getShaderInfoLog', 'getProgramInfoLog']]]) for (const n of l) { const f = gl[n]; gl[n] = function (...a) { const t = performance.now(), r = f.apply(this, a); CZAS[k] += performance.now() - t; return r; }; }
+  for (const [k, l] of [['tekstury', ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'texStorage2D', 'texStorage3D', 'generateMipmap']], ['shadery', ['linkProgram', 'compileShader', 'getProgramParameter', 'getShaderInfoLog', 'getProgramInfoLog', 'getUniformLocation']], ['geometria', ['bufferData', 'bufferSubData']]]) for (const n of l) { const f = gl[n]; gl[n] = function (...a) { const t = performance.now(), r = f.apply(this, a); CZAS[k] += performance.now() - t; return r; }; }
   const L = []; let cisza = 2, pam = 0, poprz = { ...CZAS }, praca0 = 0, minelo = 0;
   /* odstęp między klatkami obejmuje pracę z poprzedniej klatki, dlatego przyczyny bierze się z niej */
   return { lista: L, get minelo() { return minelo; }, cisza(s) { cisza = Math.max(cisza, s); }, czysc() { L.length = 0; minelo = 0; },

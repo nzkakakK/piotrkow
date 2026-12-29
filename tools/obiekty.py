@@ -167,6 +167,48 @@ def zamek(s, p, h, fl): # Zamek Królewski: ceglana wieża mieszkalna, kamienne 
         for _ in range(26): t, y = s.r.uniform(.6, b[4] - .6), s.r.uniform(1.4, h - 1); m = na(b, t, .015); s.pud(m[0], m[1], y, y + .09, s.r.uniform(.5, 1.6), .03, kat(b), ciem(c, s.r.uniform(.78, 1.16)))
         for e in (.4, b[4] - .4): m = na(b, e, .45); s.pud(m[0], m[1], 0, 6.5, .95, .9, kat(b), ciem(c, .92)); m = na(b, e, .25); s.pud(m[0], m[1], 6.5, 9.5, .9, .5, kat(b), ciem(c, .92), wierzch=k)
     s.namiot(p.minimum_rotated_rectangle, h, 7.2, '#6fb3a5', .8); c_ = p.centroid; s.pud(c_.x, c_.y, h + 5.2, h + 8.4, 1.3, .9, .1, '#8c4a34'); b = boki(p, (0, 1))[0]; s.drzwi(b[2], b[3], 1.5, 2.5, '#4a3324', portal=k, schody=3)
+def byki(s, p, h, fl): # Zamek Bykowskich w Bykach: długi, wąski korpus z trzema wyższymi pawilonami pod namiotowymi dachami; bryła ze zdjęcia lotniczego
+    c = '#ece6d6'; k = '#d3c7ad'; d_ = '#bf5f2c'; o = dict(rama='#5a4636', opaska=k, dziel=(1, 2)); O = np.array([-52.5, -2204.8]); d = np.array([-.1468, .9892]); n = np.array([.9892, .1468])
+    pas = lambda a, b, x0=-14., x1=26.: Polygon([tuple(O + d * a + n * x0), tuple(O + d * a + n * x1), tuple(O + d * b + n * x1), tuple(O + d * b + n * x0)])
+    H = 7.4; s.elewacja(p, 0, H, c, [(1.25, 1.75, 1.05, 'p', o), (4.7, 1.55, 1.05, 'p', o)], 3.5, ('#b3a78f', .75), [(3.75, .16, .08, k), (H - .4, .4, .22, k)])
+    s.dwuspad(Polygon([tuple(O + d * a + n * b) for a, b in ((2, -.1), (77.2, -.1), (77.2, 9.0), (2, 9.0))]), H, 3.9, d_, .45, c)
+    for a, b, h2, hd in ((-12, 2.6, 10.6, 4.2), (24.4, 36.4, 11.4, 4.6), (66.6, 90, 10.2, 4.0)): # pawilon północny, środkowy i południowy
+        g = max(czesci(p.intersection(pas(a, b))), key=lambda t: t.area); r = g.minimum_rotated_rectangle
+        if a > 60: r = max(czesci(p.intersection(pas(a, b, 6.2))), key=lambda t: t.area).minimum_rotated_rectangle.buffer(1.4, join_style='mitre').intersection(p.buffer(.3)).minimum_rotated_rectangle
+        s.elewacja(r, 0, h2, c, [(1.25, 1.75, 1.05, 'p', o), (4.7, 1.55, 1.05, 'p', o), (8.0, 1.2, .95, 'p', o)], 3.6, ('#b3a78f', .75), [(3.75, .16, .1, k), (7.1, .16, .1, k), (h2 - .45, .45, .3, k)], naroza=k); s.namiot(r, h2, hd, d_, .6); q = r.centroid; s.pud(q.x, q.y, h2 + hd - .2, h2 + hd + .9, .12, .12, 0, '#3a3634'); s.kopula(q.x, q.y, .2, h2 + hd + .5, .4, '#b08d3c', 7, 3)
+    for t in (9, 18, 41, 47, 54, 61): q = O + d * t + n * 4.5; s.pud(*q, H + 2.8, H + 4.9, .9, .6, math.atan2(d[1], d[0]), '#a9583a', wierzch='#8d8a83')
+    m = O + d * 30.4 - n * 5.3; s.drzwi(tuple(m), tuple(-n), 1.7, 2.7, '#4a3324', y=.45, portal=k, luk=True, schody=3)
+def stare(s, p, h, fl): # zapuszczone bloki przy pętli na Wierzejach: szary tynk z zaciekami, łatami i odsłoniętą cegłą, różne okna, papa na dachu
+    rn = random.Random(int(p.centroid.x * 7 + p.centroid.y)); c = rn.choice(('#a69d8c', '#a39a90', '#ab9f88')); H = 8.7; s.elewacja(p, 0, H, c, [], 3.3, ('#6d675f', .8), [(H - .3, .3, .22, '#7d776d')])
+    for b in boki(p):
+        an = kat(b); L = b[4]; n_ = max(1, round((L - .6) / 3.3)); st = L / n_
+        for _ in range(int(L * 1.7)): # łaty tynku, cegła, zacieki od rynny i spod parapetów
+            t, y, k = rn.uniform(.5, L - .5), rn.uniform(.9, H - .9), rn.random(); m = na(b, t, .012)
+            if k < .2: w, g = rn.uniform(.5, 1.7), rn.uniform(.35, 1.2); s.pud(*m, y, min(H - .35, y + g), min(w, 2 * t, 2 * (L - t)), .03, an, ciem('#8c4f3a', rn.uniform(.8, 1.05)))
+            elif k < .5: s.pud(*m, y, min(H - .35, y + rn.uniform(.5, 1.8)), min(rn.uniform(.6, 2.2), 2 * t, 2 * (L - t)), .024, an, ciem(c, rn.uniform(.84, 1.13)))
+            else: g = rn.uniform(.8, 3.4); s.pud(*m, H - .32 - g, H - .3, rn.uniform(.12, .5), .02, an, ciem(c, rn.uniform(.6, .8)))
+        if L < 3: continue
+        for f in range(3):
+            for i in range(n_):
+                t = st * (i + .5); bia = rn.random() < .55; w = 1.45 if (i + f) % 3 else 1.0; y = 1.0 + f * 2.75
+                s.okno(na(b, t), b[3], min(w, st - .5), y, 1.35, 'p', '#dcdad2' if bia else rn.choice(('#6b4a32', '#7d7468', '#8a5a3c')), SZYBA, (1, 0), None, True, .45)
+                s.pud(*na(b, t + rn.uniform(-.4, .4), .02), max(.8, y - rn.uniform(.5, 1.3)), y - .06, rn.uniform(.3, .9), .02, an, ciem(c, .7))
+                if rn.random() < .14 and f: q = na(b, t + .95, .35); s.walec(*q, .3, .3, y + .5, y + .56, '#c9c9c4', 10); s.pud(*na(b, t + .95, .18), y + .5, y + .56, .05, .4, an, '#5c5f62')
+        s.pud(*na(b, L / 2, .015), 0, .55, L - .1, .02, an, '#57534c')
+    b = boki(p)[0]; s.drzwi(na(b, b[4] * .32), b[3], 1.3, 2.1, '#5a4636', daszek='#6e6a62'); s.drzwi(na(b, b[4] * .72), b[3], 1.3, 2.1, '#6b4a34', daszek='#6e6a62')
+    s.plaski(p, H, '#4b4a49', .22, '#7a756c', .2); r = p.minimum_rotated_rectangle.centroid
+    for q in ((-3.2, .6), (.4, -1.4), (3, 1.2)): s.pud(r.x + q[0], r.y + q[1], H, H + 1.25, 1.5, .6, kat(b), '#7c4a38', wierzch='#2c2a29'); s.plyta(Point(r.x + q[0], r.y + q[1]).buffer(1.6, quad_segs=3), H + .035, '#2f2e2d'); s.belka((r.x + q[0] + .8, H, r.y + q[1]), (r.x + q[0] + .8, H + 2.6, r.y + q[1]), .05, '#8d9194')
+def karczma(s, p, h, fl): # Karczma Pod Dobrym Aniołem: niski budynek z użytkowym poddaszem, wysoki dach z pomarańczowej dachówki, wystawki od strony parkingu
+    c = '#ecdcb8'; bal = '#6e4526'; d_ = '#c8602e'; o = dict(rama='#5b3a22', opaska=bal, dziel=(1, 1)); r = p.minimum_rotated_rectangle; e = list(r.exterior.coords); H = 3.5; A = p.area < 230
+    s.elewacja(p, 0, H, c, [(.95, 1.45, 1.35, 'p', o)], 2.9, ('#8a7a68', .7), [(H - .28, .28, .12, bal)], naroza=bal)
+    u, v, L, W = s.dwuspad(r, H, min(math.dist(e[0], e[1]), math.dist(e[1], e[2])) / 2 * .92, d_, .75, bal, naczolek=.35); f = np.array([-.47, -.88]); v = v if v @ f > 0 else -v; q = np.array([r.centroid.x, r.centroid.y]); an = math.atan2(u[1], u[0])
+    for t in ((-.28,) if A else (-.33, 0, .33)): # wystawki z trójkątnym szczytem
+        m = q + u * L * t + v * (W / 2 - 1.2); g = Polygon([tuple(m + u * a + v * b) for a, b in ((-1.6, -2.4), (1.6, -2.4), (1.6, 1.25), (-1.6, 1.25))]); s.sciany(g, H - .4, H + 2.3, c); s.dwuspad(Polygon([tuple(m + u * a + v * b) for a, b in ((-1.6, 1.25), (-1.6, -3.6), (1.6, -3.6), (1.6, 1.25))]), H + 2.3, 1.5, d_, .35, bal); s.okno(tuple(m + v * 1.25), tuple(v), 1.3, H + .5, 1.35, 'p', '#5b3a22', SZYBA, (1, 0), bal)
+        for a in (-1.5, 1.5): s.pud(*(m + u * a + v * 1.28), H - .3, H + 2.3, .16, .12, an, bal)
+    if not A: # ganek z drewnianych słupów i wejście
+        m = q + v * (W / 2 + 1.1); s.pud(*m, 0, .18, 5.4, 2.4, an, '#9a8f80'); [s.pud(*(m + u * a + v * .95), .18, 2.7, .2, .2, an, bal, kol=True) for a in (-2.4, -.8, .8, 2.4)]; s.dwuspad(Polygon([tuple(m + u * a + v * b) for a, b in ((-2.7, -1.3), (2.7, -1.3), (2.7, 1.2), (-2.7, 1.2))]), 2.7, 1.1, d_, .3, bal, wzdluz=False); s.drzwi(tuple(q + v * W / 2), tuple(v), 1.5, 2.2, bal, y=.18); napis(s, 'KARCZMA POD DOBRYM ANIOŁEM', q + u * L * -.27 + v * W / 2, v, 2.75, .42, '#5b2f14', '#ead9ae', .3)
+    else: napis(s, 'HOTEL  BAR 24H', q + v * W / 2, v, 2.7, .5, '#f3e6c4', '#6e2f1c', .3)
+    s.pud(*(q + u * L * .22), H + 2.2, H + 6, 1, .7, an, '#a4553a', wierzch='#8d8a83')
 def wielka(s, p, h, fl): # Wielka Synagoga: biały tynk, trójkątne szczyty, wysokie okna łukowe parami pod wspólnym łukiem
     R = Rama(p, (.94, -.33)); w = '#eceae2'; g = '#d9d5c9'; h = 9.6; cg = '#f7f6f1'; s.elewacja(p, 0, h, w, [(.9, 1.5, 1.5, 'p', dict(rama='#3b3a38', dziel=(2, 1))), (4.1, 4.2, 1.5, 'a', dict(rama='#3b3a38', dziel=(2, 3)))], 3.4, ('#c9c5ba', .6), [(3.3, .18, .1, cg), (h - .35, .35, .22, cg)], naroza=cg, wyb=lambda n, L, m: not R.przod(n, .75) and not R.przod(-np.array(n), .75))
     a, b = R.D / 2, R.L / 2; s.dwuspad(Polygon([R.W(-b, -a), R.W(b, -a), R.W(b, a), R.W(-b, a)]).buffer(-.6, join_style='mitre'), h, 6.4, '#8fa6bb', .1, None, wzdluz=True) if R.D > R.L else None
@@ -292,7 +334,7 @@ def estrada(s, p, h, fl): # scena amfiteatru: podest, tylna ściana, słupy i ci
         if L < .5: continue
         if (mx - c.x) + (mz - c.y) * 1.2 > -1: s.pud(mx, mz, .9, 5.4, L, .3, math.atan2(b[1] - a[1], b[0] - a[0]), '#8a6f5c')
         else: s.walec(*a[:2], .16, .16, .9, 5.4, '#d5d8d6', 7)
-OB = [(1953.5, 1031, estrada), (1613, 732, przesiadkowe), (2813, 962, mediateka), (1863, 1394, urzad), (2195, 1534, straz), (2033, 897, sad), (2650, 915, zamek), (2709, 863, wielka), (2720, 881, mala), (2107, 994, bernardyni), (2068, 992, klasztor), (2191, 865, dominikanki_k), (2210, 920, dominikanki), (2444, 1069, fara), (2347, 1107, jezuici), (2285, 923, ewangelicy), (2261, 832, jacek), (1876, 893, cerkiew),
+OB = [(-53, -2170, byki), (5249.6, 1268.6, stare), (5256.6, 1295.7, stare), (5289.8, 1264.5, stare), (5137.5, 1752, karczma), (5151, 1745, karczma), (1953.5, 1031, estrada), (1613, 732, przesiadkowe), (2813, 962, mediateka), (1863, 1394, urzad), (2195, 1534, straz), (2033, 897, sad), (2650, 915, zamek), (2709, 863, wielka), (2720, 881, mala), (2107, 994, bernardyni), (2068, 992, klasztor), (2191, 865, dominikanki_k), (2210, 920, dominikanki), (2444, 1069, fara), (2347, 1107, jezuici), (2285, 923, ewangelicy), (2261, 832, jacek), (1876, 893, cerkiew),
     (-25, 1062, krolowa), (853, -698, milosierdzia), (2530, 1690, bolesna), (2397, 1698, nmp), (5379, 718, albert), (212, 405, budowa_jp2), (1783, 1348, targowa), (2237, 1334, relax), (78, 1202, plywalnia), (3563, -135, szpital), (1786, 905, poczta), (1717, 900, krol_straz),
     (1104, 670, lambda s, p, h, fl: policja(s, p, 13.2, 4, glowny=True)), (1134, 670, lambda s, p, h, fl: policja(s, p, 13.2, 4)), (1071, 688, lambda s, p, h, fl: policja(s, p, h, fl)), (1124, 700, lambda s, p, h, fl: policja(s, p, h, fl)), (1084, 727, lambda s, p, h, fl: policja(s, p, h, fl, (0, 1)))]
 # zespoły: wszystkie budynki o polu ponad 90 m² w promieniu r dostają wspólny charakter; napis trafia na największy albo najbliższy punktowi

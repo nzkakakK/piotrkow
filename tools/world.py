@@ -83,8 +83,11 @@ def width(r, oneway):
     if c == 'service': return {'parking_aisle': 5.4, 'driveway': 3.2, 'alley': 3}.get(s, 4)
     return 3
 # szerokości jezdni odczytane z porównania ze zdjęciem lotniczym (nazwa, jednokierunkowa): metry
-SZER = {(n, o): w for o, l in ((True, {'Miast Partnerskich': 8.6, 'Rakowska': 8.2, 'Łódzka': 10.4, 'Aleje Generała Władysława Sikorskiego': 8, 'Aleje Armii Krajowej': 8.4, 'Żelazna': 7.2, 'Sulejowska': 9, 'Aleje Mikołaja Kopernika': 11, 'Aleje Marszałka Józefa Piłsudskiego': 11, 'Aleja Concordii': 8, 'Wojska Polskiego': 9, 'Aleje 800-lecia Miasta Piotrkowa Trybunalskiego': 7.4, 'Śląska': 8, 'Kostromska': 6, 'Polskiej Organizacji Wojskowej': 5, 'Henryka Sienkiewicza': 6, 'Ludwika Zamenhofa': 6, 'Hugona Kołłątaja': 5, 'Leona Pereca': 5, 'Jarosława Dąbrowskiego': 5, 'Mikołaja Reja': 6.4, 'Mieczysława Kobyłeckiego': 6, 'Plac Stefana Czarnieckiego': 5, 'Plac Tadeusza Kościuszki': 8}),
-    (False, {'Łódzka': 9.4, 'Życzliwa': 6.4, 'Gliniana': 7, 'Wronia': 10, 'Podole': 7, 'Morsów': 7, '18 Stycznia': 6.4, 'Skrajna': 3.4, 'Szkolna': 7, 'Twardosławicka': 7, 'Stodolniana': 7, 'Świerczów': 5.2, 'Logistyczna': 6, 'Juliusza Słowackiego': 9.4, 'Michałowska': 6, 'Sulejowska': 9.4, 'Aleja 3 Maja': 10.5, 'Śląska': 10.4, 'Wyzwolenia': 8.6, 'Generała Stefana Grota-Roweckiego': 8, 'Polskiej Organizacji Wojskowej': 8.6, 'Wojska Polskiego': 9, 'Gabriela Narutowicza': 8, 'Adama Mickiewicza': 7.4, 'Partyzantów': 6, 'Budki': 3.8, 'Sadowa': 6.6, 'Joachima Lelewela': 6, 'Cmentarna': 7.4, 'Jerozolimska': 6.4, 'Jarosława Daniłowskiego': 6, 'Stanisława Wyspiańskiego': 8, 'Wysoka': 6.4, 'Biała': 7, 'Garncarska': 8.4, 'Zamkowa': 7.2, 'Starowarszawska': 7, 'Czysta': 7, 'Jana Matejki': 6.4, 'Marii Konopnickiej': 6.4, 'Jaworowa': 7.6})) for n, w in l.items()}
+SZER = {(n, o): w for o, l in ((True, {'Miast Partnerskich': 8.6, 'Rakowska': 8.2, 'Łódzka': 10.4, 'Aleje Generała Władysława Sikorskiego': 8, 'Aleje Armii Krajowej': 8.4, 'Żelazna': 7.2, 'Sulejowska': 9, 'Aleje Mikołaja Kopernika': 8.8, 'Aleje Marszałka Józefa Piłsudskiego': 10.2, 'Aleja Concordii': 8, 'Wojska Polskiego': 9, 'Aleje 800-lecia Miasta Piotrkowa Trybunalskiego': 7.4, 'Śląska': 8, 'Kostromska': 6, 'Polskiej Organizacji Wojskowej': 5, 'Henryka Sienkiewicza': 6, 'Ludwika Zamenhofa': 6, 'Hugona Kołłątaja': 5, 'Leona Pereca': 5, 'Jarosława Dąbrowskiego': 5, 'Mikołaja Reja': 6.4, 'Mieczysława Kobyłeckiego': 6, 'Plac Stefana Czarnieckiego': 5, 'Plac Tadeusza Kościuszki': 8}),
+    (False, {'Rakowska': 7.6, 'Wolborska': 7.6, 'Krakowskie Przedmieście': 7.4, 'Łódzka': 9.4, 'Życzliwa': 6.4, 'Gliniana': 7, 'Wronia': 10, 'Podole': 7, 'Morsów': 7, '18 Stycznia': 6.4, 'Skrajna': 3.4, 'Szkolna': 7, 'Twardosławicka': 7, 'Stodolniana': 7, 'Świerczów': 5.2, 'Logistyczna': 6, 'Juliusza Słowackiego': 9.4, 'Michałowska': 6, 'Sulejowska': 9.4, 'Aleja 3 Maja': 10.5, 'Śląska': 10.4, 'Wyzwolenia': 8.6, 'Generała Stefana Grota-Roweckiego': 8, 'Polskiej Organizacji Wojskowej': 8.6, 'Wojska Polskiego': 9, 'Gabriela Narutowicza': 8, 'Adama Mickiewicza': 7.4, 'Partyzantów': 6, 'Budki': 3.8, 'Sadowa': 6.6, 'Joachima Lelewela': 6, 'Cmentarna': 7.4, 'Jerozolimska': 6.4, 'Jarosława Daniłowskiego': 6, 'Stanisława Wyspiańskiego': 8, 'Wysoka': 6.4, 'Biała': 7, 'Garncarska': 8.4, 'Zamkowa': 7.2, 'Starowarszawska': 7, 'Czysta': 7, 'Jana Matejki': 6.4, 'Marii Konopnickiej': 6.4, 'Jaworowa': 7.6})) for n, w in l.items()}
+SZEROK = {}
+for l in open(os.path.join(HERE, 'szerokosci.txt'), encoding='utf8'):
+    if l[0] != '#': q = l.split(';'); SZEROK.setdefault(q[0], []).append(tuple(map(float, q[1:])))
 nodes, nid, edges, foots = [], {}, [], []
 def node(cid, p):
     if cid not in nid: nid[cid] = len(nodes); nodes.append([p.x, p.y])
@@ -140,6 +143,9 @@ for p in polygonize([e['g'] for e in drive if e['ow']]):
 for e in drive:
     if e['rb']: e['w'] = 6.4
     elif (e['n'], e['ow']) in SZER and e['sub'] != 'link': e['w'] = SZER[e['n'], e['ow']]
+    if e['n'] == 'Juliusza Słowackiego' and not e['ow'] and e['g'].centroid.x < -304 and not -470 < e['g'].centroid.x < -372: e['w'] = 7 # za pętlą autobusową zwykła jezdnia, dwa pasy
+    if e['n'] in SZEROK and not e['ow'] and e['cl'] in ('tertiary', 'residential', 'unclassified', 'unknown'):
+        c_ = e['g'].centroid; d_, w_ = min((math.dist((c_.x, c_.y), q[:2]), q[2]) for q in SZEROK[e['n']]); e['w'] = min(e['w'], w_) if d_ < 420 else e['w']
     if e['n'] == 'Juliusza Słowackiego' and not e['ow'] and 1545 < e['g'].centroid.x < 1597: e['w'] = 11.6; e['lewo'] = 1565 < e['g'].centroid.x < 1592 # przy dworcu trzy pasy: środkowy do skrętu w lewo w POW
 deg = {}
 for e in drive: deg.setdefault(e['a'], []).append(e); deg.setdefault(e['b'], []).append(e)
@@ -238,10 +244,11 @@ def chain(k, s, R): # linia ulicy po R metrów w obie strony od punktu na krawę
         return res
     a = go(k, False, max(0, R - s)); b = go(k, True, max(0, R - (g.length - s))); line = LineString(a[::-1] + pts + b); return line
 for i, e in enumerate(drive): e['i'] = i
+wzdl = lambda g, ln, p: max(ln.distance(g.interpolate(max(0, g.project(Point(p)) + o))) for o in (-12, 12)) < 2 # ta sama ulica, a nie poprzeczna
 def corridor(k, p, up, flat, why):
     e = drive[k]
     for c in cor:
-        if c['up'] == up and c['ln'].distance(Point(p)) < 1.5 and c['e'] != k or c['e'] == k and math.dist(c['p'], p) < 90:
+        if c['up'] == up and c['ln'].distance(Point(p)) < 1.5 and c['e'] != k and wzdl(e['g'], c['ln'], p) or c['e'] == k and math.dist(c['p'], p) < 90:
             s = c['ln'].project(Point(p)); c['s0'] = min(c['s0'], s - flat); c['s1'] = max(c['s1'], s + flat); return
     ln = chain(k, e['g'].project(Point(p)), 170); s = ln.project(Point(p)); cor.append(dict(e=k, p=p, up=up, ln=ln, s0=s - flat, s1=s + flat, w=e['w'], why=why, mw=e['cl'] in ('motorway', 'trunk')))
 for i, e in enumerate(drive): # tory nad ulicami oznaczonymi jako tunel
@@ -267,11 +274,15 @@ for i, e in enumerate(drive):
             if p.geom_type != 'Point' or not DOM.contains(p): continue
             q = (p.x, p.y); fl = [any(b[0].distance(p) < 6 and b[1] == d['cl'] and d['g'].distance(b[0].interpolate(.5, normalized=True)) < 40 for b in (BR[z] for z in bt.query(p.buffer(6)))) for d in (e, drive[j])]
             mw = [d['cl'] in ('motorway', 'trunk') for d in (e, drive[j])]
-            if mw[0] and mw[1]: k = i if fl[0] and (e['sub'] == 'link' or not fl[1]) else j; corridor(k, q, True, 9, 'łącznica')
+            if mw[0] and mw[1]: # górą idzie łącznica, nie autostrada; przy dwóch łącznicach ta węższa, czyli pętla
+                lk = [d['sub'] == 'link' or not d['n'] for d in (e, drive[j])]; k = (i if lk[0] else j) if lk[0] != lk[1] else (i if e['w'] < drive[j]['w'] else j) if abs(e['w'] - drive[j]['w']) > .5 else i if fl[0] and not fl[1] else j; corridor(k, q, True, 9, 'łącznica')
             elif mw[0] or mw[1]:
                 lo = j if mw[0] else i # droga miejska nad autostradą albo pod nią
                 corridor(lo, q, fl[1] if mw[0] else fl[0], 9 if drive[lo]['cl'] != 'residential' or fl[1] else 9, 'autostrada')
             else: k = i if fl[0] and not fl[1] else j; corridor(k, q, True, 7, 'wiadukt')
+gal = []
+def wzdl2(f, n, ln): # krawędź wychodząca z węzła biegnie po osi korytarza
+    g = f['g']; d = min(14, g.length * .8); return ln.distance(g.interpolate(d if f['a'] == n else g.length - d)) < 1.2
 for c in cor:
     L = c['ln'].length; H = (5.4 if c['why'] == 'autostrada' else 6.2) if c['up'] else -4.9; c['s0'] = max(4, c['s0']); c['s1'] = min(L - 4, c['s1']); grade = .085 if not c['mw'] else .055; R = []
     for sgn, s in ((-1, c['s0']), (1, c['s1'])):
@@ -280,7 +291,10 @@ for c in cor:
             if len(es) > 2:
                 p = Point(nodes[n])
                 if c['ln'].distance(p) < c['w'] / 2 + 2:
-                    t = c['ln'].project(p); d = (s - t) if sgn < 0 else (t - s)
+                    t = c['ln'].project(p); d = (s - t) if sgn < 0 else (t - s); od = [f for f in es if not wzdl2(f, n, c['ln'])]
+                    if d > 0 and c['up'] and len(es) == 3 and len(od) == 1 and (od[0]['n'] and od[0]['n'] == drive[c['e']]['n'] or od[0]['cl'] in ('motorway', 'trunk')): # jezdnia się rozdziela na rampie: druga gałąź schodzi razem z nią
+                        if d < mx - 1: gal.append((c, sgn, n, od[0], t))
+                        continue
                     if d > 0: lo_ = min(lo_, d - 3)
         R.append(max(24, min(lim, lo_)))
     a, b = max(0, c['s0'] - R[0]), min(L, c['s1'] + R[1]); g = substring(c['ln'], a, b); c['g'] = g; c['f0'], c['f1'] = c['s0'] - a, c['s1'] - a; c['H'] = H; c['h'] = c['w'] / 2 + (1.2 if c['mw'] else 2.6)
@@ -291,6 +305,19 @@ for c in cor:
                 d = max([f['g'].distance(Point(c['p']))]); 
                 if d < 8: c['h'] = max(c['h'], d + 1.6)
     c['poly'] = g.buffer(c['h'], cap_style='flat', join_style='mitre')
+for c, sgn, n, f, t in gal: # gałęzie: ten sam spadek co na głównej rampie, liczony od węzła
+    lr = c['f0'] if sgn < 0 else c['g'].length - c['f1']; d = (c['s0'] - t) if sgn < 0 else (t - c['s1']); zost = lr - d
+    if zost < 6: continue
+    co = list(f['g'].coords); co = co if f['a'] == n else co[::-1]; ln = LineString(co); m = f; kon = f['b'] if f['a'] == n else f['a']
+    while ln.length < zost: # dalszy ciąg po najprostszym przedłużeniu
+        u = np.subtract(co[-1], co[-2]) / (math.dist(co[-1], co[-2]) or 1); best = None
+        for q in deg[kon]:
+            if q is m: continue
+            k_ = list(q['g'].coords); k_ = k_ if q['a'] == kon else k_[::-1]; w_ = float((np.subtract(k_[1], k_[0]) / (math.dist(k_[1], k_[0]) or 1)) @ u)
+            if w_ > .6 and (best is None or w_ > best[0]): best = (w_, q, k_)
+        if not best: break
+        m = best[1]; co += best[2][1:]; kon = m['b'] if m['a'] == kon else m['a']; ln = LineString(co)
+    g = substring(ln, 0, min(zost, ln.length)); h = f['w'] / 2 + (1.2 if f['cl'] in ('motorway', 'trunk') else 2.6); cor.append(dict(e=f['i'], p=nodes[n], up=True, ln=ln, s0=0, s1=0, w=f['w'], why='gałąź', mw=f['cl'] in ('motorway', 'trunk'), g=g, f0=-d, f1=-d, H=c['H'], h=h, poly=g.buffer(h, cap_style='flat', join_style='mitre'), gal=1))
 def lift(x, z, up=None):
     for c in cor:
         if up is not None and c['up'] != up: continue
@@ -591,7 +618,7 @@ XY = lambda g, t=.08: [[R2(v) for v in c] for c in g.simplify(t).coords]
 GW = dict(bounds=[B0, Z0, B1, Z1], cell=CS, i0=I0, j0=J0, ni=I1 - I0 + 1, nj=J1 - J0 + 1, brak=[[i, j] for i in range(I0, I1 + 1) for j in range(J0, J1 + 1) if not JEST(i, j)], names=nms, nodes=[[R2(v) for v in nodes[n]] for n in used],
     edges=[[mp[e['a']], mp[e['b']], XY(e['g']), R2(e['w']), int(e['ow']), ci_(e['cl']), int(e['rb']), nms.index(e['n'] or ''), 70 if e['cl'] == 'motorway' and e['sub'] == 'link' else 25 if e['rb'] or e['sub'] == 'link' else min(130, e['lim'] or sp.get(e['cl'], 50))] for e in drive],
     proba=XY(PRB, .02) if PRB.length > 10 else [], peds=[len(pn), pe], zebra=zebra, znaki=[[float(q) for q in l.split()[:2]] + [int(q) for q in l.split()[2:]] for l in open(os.path.join(HERE, 'znaki.txt'), encoding='utf8') if l[0] != '#'], signals=signals, prio=prio, zakaz=zakaz, lewo=[[k, int(e['g'].coords[-1][0] < e['g'].coords[0][0])] for k, e in enumerate(main) if e.get('lewo')], places=place_, tracks=[XY(t, .05) for t in trk], cross=cross, buses=buses, przyst=przyst,
-    cor=[dict(p=[[R2(x), R2(z)] for x, z in c['g'].simplify(.05).coords], f0=R2(c['f0']), f1=R2(c['f1']), H=R2(c['H']), h=R2(c['h']), w=R2(c['w']), mw=int(c['mw'])) for c in cor])
+    cor=[dict(p=[[R2(x), R2(z)] for x, z in c['g'].simplify(.05).coords], f0=R2(c['f0']), f1=R2(c['f1']), H=R2(c['H']), h=R2(c['h']), w=R2(c['w']), mw=int(c['mw']), **({'gal': 1} if c.get('gal') else {})) for c in cor])
 if len(sys.argv) < 3 or sys.argv[2] == 'g':
     raw = json.dumps(GW, ensure_ascii=False, separators=(',', ':')).encode(); z = gzip.compress(raw, 9); open(OUT + 'miasto.json.gz', 'wb').write(z); print('miasto.json', len(raw) // 1024, 'KB', len(z) // 1024, 'KB gz', {k: len(json.dumps(v)) // 1024 for k, v in GW.items()})
     if len(sys.argv) > 2: sys.exit()

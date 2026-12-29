@@ -3,6 +3,7 @@ Położenie odczytane ze zdjęcia lotniczego; współrzędne w metrach (x na wsc
 import math, random
 from shapely.geometry import Polygon, Point, box, LineString
 from shapely.affinity import rotate
+from shapely.ops import unary_union
 from bryly import *
 
 # ---------- zmiany nawierzchni
@@ -244,5 +245,64 @@ def ladowarka(x, z, dx, dz): # ładowarka pantografowa na pętli: biała szafa, 
         s.pud(*W(1.15, 0), 0, 5, .34, .34, an, BIEL, kol=True); s.pud(*W(1.15, 2.1), 4.75, 5.05, .4, 4.6, an, BIEL); s.pud(*W(1.15, 3.9), 4.45, 4.75, .9, 1.7, an, '#e4e7e7'); s.pud(*W(1.15, 3.9), 4.38, 4.45, .7, 1.4, an, '#2f3336')
         for i in range(3): s.pud(*W(1.6 + i * .001, -1.2 + i * .9), 0, .9, .12, .12, an, '#e8b62c')
     return x, z, f
-WOLNE = [ladowarka(-267.5, 717, -.51, .86), ladowarka(117.5, 1736.5, -.42, -.91), ladowarka(141, 1717, .07, 1), (4440, 925, bugaj), (5168, 835, przystan), (-935, 1525, wodny), (-1004, 1469, linowy), (1945, 1012, amfiteatr), (1982, 972, placjp), (2330, 1006, ratusz), (2150, 943, nieznany), (2128, 977, kolumna_m), (2122, 1002, katyn), postac(2386, 1163, 2.4, 2.2, '#5b5a52'),
+# ---------- Bugaj: umocnienia brzegu odrysowane ze zdjęcia lotniczego; linie prowadzone po krawędzi wody, ląd po prawej stronie kierunku
+POCHYLNIA = [(4493.4, 1306.7), (4490.6, 1318), (4489.8, 1327), (4491.3, 1341), (4493.6, 1351), (4502, 1376), (4511.7, 1401), (4521, 1424), (4533.2, 1446), (4546, 1468.5), (4559.7, 1491), (4564, 1497.6), (4573.3, 1512), (4583.7, 1522.5), (4598.8, 1532), (4614, 1539.2), (4626, 1543.6), (4636, 1545)]
+STOPNIE = [(4636, 1545), (4642, 1545), (4648.2, 1543.4), (4657, 1538), (4666, 1531.6), (4691, 1514.8), (4716, 1498.2), (4741, 1481.8), (4766, 1465.3), (4797, 1445), (4830, 1423.4), (4857, 1406.5)]
+AZUR = [(4797, 592), (4776, 628), (4752, 668), (4729, 708), (4706, 752), (4690, 790), (4672, 832), (4654, 878), (4636, 925), (4618, 968), (4598, 1010), (4577, 1050), (4555.6, 1090), (4540, 1121), (4526, 1150), (4514, 1175), (4506, 1196), (4502.6, 1220), (4499.4, 1244), (4494.4, 1296), (4493.4, 1306)]
+BETONY = unary_union([LineString(P).buffer(9) for P in (POCHYLNIA, STOPNIE, AZUR)]) # tu bez drzew, trzcin i płotów
+PUSTE.append(BETONY)
+def odc(P, st): # punkty co st metrów: (x, z, kierunek x, kierunek z, długość)
+    g = LineString(P); n = max(1, round(g.length / st)); q = [g.interpolate(i / n, normalized=True) for i in range(n + 1)]
+    for a, b in zip(q, q[1:]): L = math.dist((a.x, a.y), (b.x, b.y)); yield a, b, (b.x - a.x) / L, (b.y - a.y) / L, L
+def poch(s): # gładka pochylnia z płyt betonowych, murek oporowy u góry
+    rn = random.Random(5)
+    for a, b, ux, uz, L in odc(POCHYLNIA, 3.1):
+        nx, nz = NL * -uz, NL * ux; k = .02; A = (a.x + ux * k, a.y + uz * k); B = (b.x - ux * k, b.y - uz * k); c = ciem('#8e8c85', rn.uniform(.86, 1.1)); T = lambda p, d, y: (p[0] + nx * d, y, p[1] + nz * d); w = (a.x, -9, a.y)
+        for d0, d1, y0, y1, q in ((0, .35, -.02, .02, 1.22), (.35, 2.4, .02, .17, 1), (2.4, 4.5, .17, .32, .96)): s.wiel([T(A, d0, y0), T(B, d0, y0), T(B, d1, y1), T(A, d1, y1)], ciem(c, q), w=w)
+        s.wiel([T(A, 0, -.7), T(B, 0, -.7), T(B, 0, -.02), T(A, 0, -.02)], ciem(c, .7), w=(a.x + nx * 5, -.3, a.y + nz * 5)); m = ((a.x + b.x) / 2 + nx * 4.62, (a.y + b.y) / 2 + nz * 4.62); s.pud(*m, 0, .82, L + .05, .24, math.atan2(uz, ux), ciem('#a7a49b', rn.uniform(.92, 1.06)), kol=True)
+    for t in (.12, .36, .61, .86): g = LineString(POCHYLNIA); a, b = g.interpolate(t, normalized=True), g.interpolate(t + .002, normalized=True); an = math.atan2(b.y - a.y, b.x - a.x); [s.pud(a.x - math.sin(an) * NL * d, a.y + math.cos(an) * NL * d, 0, .06 + d * .085, 1.5, .5, an, '#b9b6ad') for d in (.5, 1.1, 1.7, 2.3, 2.9, 3.5, 4.1)] # schodki do wody
+def stopnie(s): # korona zapory: szerokie betonowe stopnie do siedzenia, turkusowa barierka i jasna ścieżka
+    rn = random.Random(8)
+    for a, b, ux, uz, L in odc(STOPNIE, 4):
+        nx, nz = NL * -uz, NL * ux; an = math.atan2(uz, ux); mx, mz = (a.x + b.x) / 2, (a.y + b.y) / 2; c = ciem('#77756f', rn.uniform(.9, 1.08))
+        for i in range(4): d = .55 + i * 1.12; s.pud(mx + nx * d, mz + nz * d, -.6 if not i else 0, .04 + i * .15, L - .03, 1.12, an, ciem(c, 1.16 if not i else 1 - i * .02))
+        d = 4.75; s.pud(mx + nx * d, mz + nz * d, 0, .72, L + .04, .26, an, '#a19e95', kol=True)
+        for y in (1.05, 1.38): s.belka((a.x + nx * d, y, a.y + nz * d), (b.x + nx * d, y, b.y + nz * d), .05, '#5fa394')
+        for t in (.0, .5): s.pud(a.x + ux * L * t + nx * d, a.y + uz * L * t + nz * d, .72, 1.4, .06, .06, an, '#5fa394')
+def azur(P): # płyty ażurowe z trawą w szczelinach
+    def f(s):
+        rn = random.Random(int(P[0][1]))
+        for a, b, ux, uz, L in odc(P, 3):
+            nx, nz = NL * -uz, NL * ux; an = math.atan2(uz, ux)
+            for d in (.8, 2.35, 3.9):
+                if rn.random() < .07: continue # zarośnięte
+                s.pud((a.x + b.x) / 2 + nx * d, (a.y + b.y) / 2 + nz * d, -.4 if d < 1 else 0, .03 + d * .035, L - .16, 1.42, an + rn.uniform(-.012, .012), ciem(rn.choice(('#b5b09c', '#a9a78f', '#bdb8a6', '#9da081')), rn.uniform(.9, 1.05)))
+    return f
+def przelew(s): # sześciokątna budowla przelewowa z pomostem, kładką i turkusowymi poręczami
+    Q = Polygon([(4712, 1472.8), (4720.6, 1477.5), (4721.7, 1487.1), (4709.3, 1495.3), (4701, 1490.3), (4699.5, 1480.6)]); w = Q.buffer(-2.1, join_style='mitre'); r = Q.difference(w); s.bryla(r, -1.4, .55, '#8b8880', wierzch='#a5a299'); s.plyta(w, -.9, '#232a26')
+    for g in (Q.buffer(-.12, join_style='mitre'), w.buffer(.12, join_style='mitre')):
+        q = list(g.exterior.coords)
+        for a, b in zip(q, q[1:]):
+            if g.area > 200 and LineString([a, b]).distance(Point(4716.6, 1491.8)) < 1: # przerwa na kładkę
+                t = [(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k) for k in (.3, .52)]; cz = [(a, t[0]), (t[1], b)]
+            else: cz = [(a, b)]
+            for c, d in cz:
+                for y in (1.05, 1.5): lin(s, c[0], y, c[1], d[0], y, d[1], .05, '#5fa394')
+                n = max(1, round(math.dist(c, d) / 1.6))
+                for i in range(n + 1): s.pud(c[0] + (d[0] - c[0]) * i / n, c[1] + (d[1] - c[1]) * i / n, .55, 1.52, .05, .05, 0, '#5fa394')
+    lin(s, 4707, .1, 1478.5, 4714.4, .1, 1489, .35, '#a5a299'); a, b = (4715.4, 1490.6), (4722.2, 1501.4); an = math.atan2(b[1] - a[1], b[0] - a[0]); L = math.dist(a, b); s.pud((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, .3, .56, L, 2.1, an, '#9c9990')
+    for k in (-.98, .98):
+        ox, oz = -math.sin(an) * k, math.cos(an) * k
+        for y in (1.05, 1.5): lin(s, a[0] + ox, y, a[1] + oz, b[0] + ox, y, b[1] + oz, .05, '#5fa394')
+        for i in range(7): s.pud(a[0] + (b[0] - a[0]) * i / 6 + ox, a[1] + (b[1] - a[1]) * i / 6 + oz, .5, 1.52, .05, .05, an, '#5fa394')
+    s.pud(4732.6, 1510.4, 0, .5, 9, 4.6, an - math.pi / 2, '#9a978e'); s.pud(4732.6, 1510.4, .5, .52, 8, 3.6, an - math.pi / 2, '#1c1f1d') # komora za zaporą
+def plywajace(s): # drewniana zagroda na wodzie przy wędkarzach
+    P = [(4764, 606), (4748.6, 589.6), (4759, 575), (4767.6, 580)]
+    for (x0, z0), (x1, z1) in zip(P, P[1:]): lin(s, x0, .12, z0, x1, .12, z1, .3, '#a58d52')
+NL = 1 # normalna w stronę lądu
+def karczma_ogr(s): # parasole i ławy przed karczmą
+    for x, z in ((5136.7, 1736.7), (5140.8, 1733.8)):
+        parasol(s, x, z, '#eceae2', 1.9, 2.6); s.pud(x, z, .68, .75, 1.9, .8, -.5, DREW)
+        for q in (-.75, .75): s.pud(x + .48 * q, z + .88 * q, .4, .46, 1.9, .3, -.5, DREW)
+WOLNE = [(4500, 1370, poch), (4740, 1482, stopnie), (4711, 1484, przelew), (4760, 590, plywajace), (4748, 670, azur(AZUR[:7])), (4620, 960, azur(AZUR[6:13])), (4520, 1160, azur(AZUR[12:])), (5138, 1735, karczma_ogr), ladowarka(117.5, 1736.5, -.42, -.91), ladowarka(141, 1717, .07, 1), (4440, 925, bugaj), (5168, 835, przystan), (-935, 1525, wodny), (-1004, 1469, linowy), (1945, 1012, amfiteatr), (1982, 972, placjp), (2330, 1006, ratusz), (2150, 943, nieznany), (2128, 977, kolumna_m), (2122, 1002, katyn), postac(2386, 1163, 2.4, 2.2, '#5b5a52'),
     glaz(2089, 1042), (2086.7, 2003, fontanna), (2131, 2123, slizgawka), (1969, 2570, trybuny), (1533, 911, budka), (1440, 885, ulica), (2325, 1005, ogrodki), (1214, 894, kam54), maszt_k(-534, -1352), maszt_k(1509, 1520, 34), maszt_k(3969, -2602)]

@@ -25,6 +25,9 @@ med = unary_union([med, *wys_])
 road = road.union(closed.intersection(near).difference(med)).buffer(.02)
 road = unary_union([Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > 6]) for p in polys(road)])
 svc = unary_union([buf(e) for e in serv]); svc = svc.union(road).buffer(2, quad_segs=4).buffer(-2, quad_segs=4).difference(road).difference(med)
+PLACP = Polygon([(-320.7, 709.4), (-302.7, 711.0), (-287.8, 712.3), (-274.8, 713.0), (-259.9, 714.9), (-244.1, 717.0), (-239.6, 716.8), (-239.2, 712.3), (-233.3, 712.3), (-233.3, 717.9), (-231.5, 721.2), (-228.2, 722.7), (-224.5, 722.2), (-219.8, 717.9), (-219.8, 736.5), (-222.4, 734.5), (-225.0, 734.0), (-237.5, 733.4), (-248.3, 732.1), (-257.1, 731.2), (-271.1, 728.6), (-282.2, 728.0), (-293.4, 727.5), (-296.2, 728.6), (-297.9, 731.4), (-298.1, 735.6), (-297.0, 739.3), (-295.3, 742.1), (-309.3, 742.1), (-306.0, 738.4), (-304.1, 734.7), (-303.6, 726.3), (-304.1, 723.5), (-305.5, 721.8), (-313.0, 721.0), (-321.4, 720.3)]).buffer(0) # pętla autobusowa przy Słowackiego: cały plac z asfaltu, obrys ze zdjęcia lotniczego
+PLACZ = box(-322, 706, -221, 741).difference(PLACP.buffer(.3)) # wokół placu trawnik, bez utwardzeń
+if DOM.intersects(PLACP): svc = svc.difference(PLACZ).union(PLACP).difference(road).difference(med)
 trk = unary_union([buf(e) for e in track]) if track else Polygon()
 # ---------------------------------------------------------------- budynki
 B = [r for r in load('building') if r['g'].area > 8 and code(r['g'].centroid) != 'x']
@@ -34,6 +37,7 @@ for r in B:
         if p.area > 8 and BIG.contains(p.centroid): bl.append((p, r))
 # szopy i garaże, które mapa stawia na jezdni: małe budynki zachodzące na pas ruchu znikają
 SZL_ = unary_union([e['g'].buffer(e['w'] / 2 - .2, cap_style='flat') for e in drive if not e['tun'] and e['g'].intersects(BIG)] or [Polygon()]); bl = [t for t in bl if t[0].area > 190 or t[0].intersection(SZL_).area < max(1.2, .05 * t[0].area)]
+AUT_ = unary_union([e['g'].buffer(e['w'] / 2 + 9, cap_style='flat') for e in drive if e['cl'] == 'motorway' and not e['tun'] and e['g'].intersects(BIG)] or [Polygon()]); bl = [t for t in bl if t[0].area > 120 or not t[0].intersects(AUT_)] # w pasie autostrady nie ma budek ani altan
 bl.sort(key=lambda t: -t[0].area)
 btree = STRtree([p for p, _ in bl]); drop = set()
 for i, (p, r) in enumerate(bl): # obrysy powielone przez różne źródła
@@ -49,6 +53,8 @@ parkp = [p for r in infra if r['class'] == 'parking' for p in polys(make_valid(r
 mall = next((p for p, r in bl if nm(r) == 'Focus Mall'), Polygon())
 resid = [e for e in drive if e['cl'] in ('residential', 'living_street', 'unclassified') and not e['rb']]
 fw = [e for e in foots if not e['tun']]
+_las = unary_union([p for q in land if q['class'] in ('wood', 'forest') for p in polys(make_valid(q['g']))] + [p for q in use if q['class'] in ('forest',) for p in polys(make_valid(q['g']))] or [Polygon()]).intersection(BIG)
+DZIK = [e for e in fw if e['cl'] in ('path', 'footway', 'cycleway') and not e['n'] and not _las.is_empty and e['g'].intersection(_las).length > .5 * e['g'].length]; _dz = {id(e) for e in DZIK}; fw = [e for e in fw if id(e) not in _dz] # w lesie są wydeptane ścieżki, nie chodniki z kostki
 fpoly = unary_union([e['g'].buffer({'pedestrian': 2, 'path': .9, 'steps': 1}.get(e['cl'], 1.15), cap_style='round') for e in fw if e['cl'] != 'cycleway' and not (e['cl'] == 'path' and not e['surf'])])
 dirt = unary_union([e['g'].buffer(.6) for e in fw if e['cl'] == 'path' and not e['surf']])
 half = lambda e, sd: e['g'].buffer(sd * (e['w'] / 2 + 1.9), single_sided=True, join_style='round') # w układzie z osią z w dół lewa strona shapely to prawa strona jezdni
@@ -131,14 +137,20 @@ if TWARDE is not None and os.path.exists(FOTO):
                 for _, c_, an_ in [t for q in gr_ if len(q) >= (5 if pas_ else 3) for t in q]: mam.append((c_[0], c_[1], an_)); PSL.append(((float(c_[0]), float(c_[1])), an_)); pasy_.append(rotate(box(c_[0] - 2.75, c_[1] - 1.45, c_[0] + 2.5, c_[1] + 1.45), an_, use_radians=True))
 print('miejsca', CI, CJ, len(PSL)) if os.environ.get('DBG') else 0
 # auta rozpoznane na zdjęciu lotniczym liczą się tylko na parkingu z mapy albo na utwardzonym placu z dojazdem; trawnik, chodnik i pobocze to nie parking
-PETLA = Polygon([(-323, 706), (-222, 711), (-221, 743), (-323, 737)]) # pętla autobusowa przy Słowackiego
+PETLA = PLACP.buffer(3).union(PLACZ) # tu nie parkują osobówki
 parkp += [q for q in (Polygon([(1030, 645), (1154, 654.2), (1154, 659.3), (1029, 649.5)]), Polygon([(1036, 632.6), (1142, 641), (1142, 646), (1035, 637.5)])) if q.intersects(BIG)] # parking przed komendą ciągnie się bez przerw po obu stronach ulicy
 TWA_ = unary_union(parkp + [svc.difference(unary_union([buf(e, .5) for e in serv] or [Polygon()])).buffer(.4)]).difference(road.buffer(1.5)).difference(PETLA); __import__('shapely').prepare(TWA_)
-PSL = [q for q in PSL if TWA_.contains(rotate(box(q[0][0] - 2.0, q[0][1] - .8, q[0][0] + 2.0, q[0][1] + .8), q[1], use_radians=True))]; pasy_ = []; parkp = [q for q in parkp if not PETLA.buffer(3).contains(q.centroid)]
+SERW_ = unary_union([e['g'] for e in serv] or [Point(1e7, 1e7)]); PUB_ = unary_union([e['g'].buffer(e['w'] / 2) for e in drive if not e['tun']] or [Point(1e7, 1e7)])
+def rzad_(k): # prawdziwy rząd: co najmniej cztery auta obok siebie przy drodze wewnętrznej, z dala od jezdni publicznej
+    c, a = PSL[k]; P = Point(c)
+    if PETLA.contains(P) or P.distance(SERW_) > 7.8 or P.distance(PUB_) < 4.6: return False
+    return sum(1 for d, b in PSL if abs(d[0] - c[0]) < 11 and abs(d[1] - c[1]) < 11 and math.hypot(d[0] - c[0], d[1] - c[1]) < 10.5 and abs(math.sin(a - b)) < .35) >= 4
+rz_ = [k for k in range(len(PSL)) if rzad_(k)]; tw_ = [k for k, q in enumerate(PSL) if TWA_.contains(rotate(box(q[0][0] - 2.0, q[0][1] - .8, q[0][0] + 2.0, q[0][1] + .8), q[1], use_radians=True))]; pasy_ = [pasy_[k] for k in rz_]; PSL = [PSL[k] for k in sorted({*rz_, *tw_})]; parkp = [q for q in parkp if not PETLA.buffer(3).contains(q.centroid)]
 PASY = pg(unary_union(pasy_).buffer(.4).buffer(-.4)) if pasy_ else Polygon()
 if not ZIEL.is_empty: yard = pg(yard.difference(ZIEL))
 if not SZARY.is_empty: yard = pg(unary_union([yard, SZARY.difference(unary_union([U(lambda r: r['class'] in ('pitch', 'playground', 'cemetery', 'farmland', 'allotments', 'railway')), unary_union([p for r in load('water') for p in polys(make_valid(r['g']))] or [Polygon()]).buffer(4), unary_union([g.buffer(6) for g, _ in railc]) if railc else Polygon()]))]).buffer(-.8).buffer(.8))
 if not PASY.is_empty: yard = pg(yard.union(PASY))
+if DOM.intersects(PLACZ): yard = pg(yard.difference(PLACZ).union(Polygon([(-286.2, 712.4), (-286.0, 709.4), (-276.7, 709.4), (-274.8, 712.2), (-259.9, 714.4), (-259.9, 712.3), (-239.6, 714.7), (-239.6, 716.8), (-244.1, 717.0), (-259.9, 714.9), (-274.8, 713.0)]))); pasy_ = pasy_
 yard = pg(yard.union(unary_union([w_.buffer(4) for w_ in WIATY if w_.intersects(CELL)] or [Polygon()]).difference(BU).difference(road)))
 if not cem.is_empty: yard = pg(yard.union(cem))
 yard = pg(yard.union(Polygon([(608.865 + u * .9824 - v * .1866, 293.505 + u * .1866 + v * .9824) for u, v in [(-22, -8.6), (1, -8.6), (1, 9.4), (-14, 9.4), (-22, 4)]]).difference(BU).difference(road))) # dojazd do warsztatu przy Kostromskiej
@@ -165,7 +177,7 @@ pav = unary_union([fpoly, side, plat, plaza.difference(slab), unary_union([STN.d
 kerbA = road.union(svc).union(park).buffer(.14, quad_segs=3, join_style='mitre').difference(hard)
 if MWE_: kerbA = kerbA.difference(POBA.buffer(.4))
 PRk = PRB.intersection(CELL.buffer(60)); PRok = not PRk.is_empty
-RUR = [RURE[k] for k in RURT.query(CELL.buffer(60), 'intersects')]
+RUR = [RURE[k] for k in RURT.query(CELL.buffer(60), 'intersects') if RURE[k]['n'] != 'Kleszcz']
 if RUR: kerbA = kerbA.difference(unary_union([e['g'].buffer(e['w'] / 2 + 4.2, cap_style='flat') for e in RUR]))
 if PRok: pav = pav.difference(PRB.buffer(8, cap_style='flat'))
 pav = pav.difference(kerbA); cyc = cyc.difference(kerbA)
@@ -196,13 +208,15 @@ for bi, (p, r) in enumerate(bl):
 mpg = lambda g: unary_union(polys(g)) if polys(g) else Polygon()
 drvU = mpg(union(drv)).difference(mpg(unary_union([hard, kerbA, cyc, BU]))); pav = pav.union(drvU)
 RWY = union([r['g'].buffer(9 if r['class'] == 'runway' else 4.5, cap_style='flat' if r['class'] == 'runway' else 'round') for r in infra if r['class'] in ('runway', 'taxiway')]).difference(BU); APR = union([r['g'] for r in infra if r['class'] in ('apron', 'helipad')]).difference(BU).difference(RWY) # lotnisko i lądowisko szpitalne
-occ = mpg(unary_union([hard, kerbA, pav, cyc, RWY]))
+_szl = unary_union([buf(e) for e in drive if e['n'] == 'Kleszcz' and e['g'].centroid.y > 1712 and e['g'].centroid.x > 4000] or [Polygon()])
+if not _szl.is_empty: kerbA = kerbA.difference(_szl.buffer(.4))
+occ = mpg(unary_union([hard.difference(_szl), kerbA, pav, cyc, RWY]))
 apron = BU.buffer(.5, join_style='mitre').difference(BU).difference(occ)
 layers = {}
 def lay(name, g):
     global occ
     layers[name] = mpg(g).intersection(DOM)
-lay('asphalt', road); lay('svc', unary_union([svc, RWY]).difference(road)); lay('parking', park.difference(svc)); lay('kerb', kerbA); lay('paving', pav); lay('cycle', cyc)
+lay('asphalt', road.difference(_szl)); lay('svc', unary_union([svc, RWY]).difference(road)); lay('parking', park.difference(svc)); lay('kerb', kerbA); lay('paving', pav); lay('cycle', cyc)
 def rest(name, g):
     global occ
     g = mpg(mpg(g).difference(occ)); lay(name, g); occ = mpg(occ.union(g))
@@ -225,7 +239,7 @@ def trzcina(): # trzcinowiska: mokradła i pas wzdłuż brzegów Bugaju, bez pla
 def brzeg(p): # linia brzegu jezior i stawów: zaokrąglone załamania i drobne zatoczki zamiast prostych odcinków z mapy
     if p.area < 800: return p
     q = p.buffer(1.6).buffer(-3.2).buffer(1.6).segmentize(.9); f = lambda a: np.column_stack([a[:, 0] + .75 * np.sin(a[:, 0] * .21 + a[:, 1] * .33) + .34 * np.sin(a[:, 0] * .83 + a[:, 1] * .41) + .2 * np.sin(a[:, 1] * 1.63 + a[:, 0] * .5), a[:, 1] + .75 * np.sin(a[:, 1] * .24 - a[:, 0] * .29 + 1) + .34 * np.sin(a[:, 1] * .77 - a[:, 0] * .36 + 2) + .2 * np.sin(a[:, 0] * 1.71 - a[:, 1] * .6)]); return transform(q, f).buffer(0) if not q.is_empty else p
-TRZ = trzcina(); rest('concrete', apron.union(APR).union(slab)); rest('gravel', trk.union(union([g.buffer(1.75, cap_style='flat') for g, _ in railc])).union(U(lambda r: r['class'] in ('brownfield', 'construction')).buffer(0))); rest('trzcina', TRZ); rest('water', unary_union([brzeg(p) for r in load('water') for p in polys(r['g'])] + [r['g'].buffer(1.3) for r in load('water') if r['g'].geom_type.endswith('LineString') and not r.get('is_intermittent')]))
+TRZ = trzcina(); PLYTY_ = unary_union([e['g'].buffer(1.55) for e in track + serv if e['g'].centroid.y > 120 and 4440 < e['g'].centroid.x < 5000 and LineString(MJ.AZUR + MJ.POCHYLNIA[1:]).buffer(55).contains(e['g'])] or [Polygon()]); rest('concrete', apron.union(APR).union(slab).union(PLYTY_)); SZUT_ = unary_union([buf(e) for e in drive if e['n'] == 'Kleszcz' and e['g'].centroid.y > 1712 and e['g'].centroid.x > 4000] or [Polygon()]); rest('gravel', SZUT_.union(unary_union([e['g'].buffer(.75) for e in DZIK] or [Polygon()])).union(trk.union(union([g.buffer(1.75, cap_style='flat') for g, _ in railc])).union(U(lambda r: r['class'] in ('brownfield', 'construction')).buffer(0)))); TRZ = pg(TRZ.difference(MJ.BETONY)); rest('trzcina', TRZ); rest('water', unary_union([brzeg(p) for r in load('water') for p in polys(r['g'])] + [r['g'].buffer(1.3) for r in load('water') if r['g'].geom_type.endswith('LineString') and not r.get('is_intermittent')]))
 rest('concrete2', yard.difference(unary_union([p for r in use if r['class'] in ('playground', 'pitch') for p in polys(make_valid(r['g']))] or [Polygon()])).buffer(-.4).buffer(.4)); layers['concrete'] = mpg(layers['concrete'].union(layers.pop('concrete2')))
 def grzedy(): # ogródki działkowe: grządki w równych rzędach na każdej działce
     o = []; zr = random.Random(CI * 911 + CJ * 37)
@@ -686,6 +700,34 @@ for e in drive: # drogi szybkiego ruchu: stalowe bariery z odblaskami i słupki 
             if ob_dr.intersects(q_): continue
             OS.pud(x_, z_, .45, .78, L_, .07, an_, '#b4babd'); OS.pud(x_ + uz_ * sd * -.06, z_ + ux_ * sd * .06, 0, .7, .1, .12, an_, '#8f979b'); OS.kol.append((list(q_.buffer(.1, cap_style='flat').exterior.coords)[:4], .8))
             if i % 6 == 0: k_ = sd * .5; OS.pud(x_ - uz_ * k_, z_ + ux_ * k_, 0, 1.05, .12, .1, an_, '#f0f0ec'); OS.pud(x_ - uz_ * k_, z_ + ux_ * k_, .78, .92, .125, .105, an_, '#d8322c')
+# bariery w pasie między jezdniami tam, gdzie widać je na zdjęciach ulicznych: [ulica, x od, z od, x do, z do]
+BARY = [('Aleje Generała Władysława Sikorskiego', -2800, 400, -930, 1400), ('Miast Partnerskich', 3550, -560, 4420, 1185), ('Rakowska', 4000, -3100, 4400, -2530), ('Sulejowska', 4880, 1500, 7000, 2600)]
+def bar_(x_, z_, L_, an_, ux_, uz_): # stalowa prowadnica na słupkach, z obu stron
+    q_ = LineString([(x_ - ux_ * L_ / 2, z_ - uz_ * L_ / 2), (x_ + ux_ * L_ / 2, z_ + uz_ * L_ / 2)]); OS.pud(x_, z_, .45, .78, L_, .16, an_, '#b4babd'); OS.pud(x_, z_, 0, .7, .1, .1, an_, '#8f979b'); OS.kol.append((list(q_.buffer(.12, cap_style='flat').exterior.coords)[:4], .8))
+bard_ = pr0(unary_union([road, svc, BU]).buffer(.15))
+for nz_, ax_, az_, bx_, bz_ in BARY:
+    pas = [e for e in drive if e['n'] == nz_ and e['ow'] and not e['rb'] and e['w'] >= 5 and ax_ < e['g'].centroid.x < bx_ and az_ < e['g'].centroid.y < bz_]
+    for e in pas:
+        n_ = max(1, round(e['g'].length / 4)); P_ = [e['g'].interpolate(i / n_, normalized=True) for i in range(n_ + 1)]
+        for a, b in zip(P_, P_[1:]):
+            L_ = math.dist((a.x, a.y), (b.x, b.y)); mx, mz = (a.x + b.x) / 2, (a.y + b.y) / 2
+            if L_ < 1.5 or not inC(mx, mz): continue
+            ux_, uz_ = (b.x - a.x) / L_, (b.y - a.y) / L_; an_ = math.atan2(uz_, ux_); r_ = LineString([(mx, mz), (mx + uz_ * 24, mz - ux_ * 24)]); best = None
+            for f in pas: # jezdnia przeciwna po lewej stronie
+                if f is e or not f['g'].intersects(r_): continue
+                h_ = f['g'].intersection(r_); h_ = h_ if h_.geom_type == 'Point' else h_.centroid; k_ = f['g'].project(h_); c_, d_ = f['g'].interpolate(max(0, k_ - 2)), f['g'].interpolate(k_ + 2)
+                if (d_.x - c_.x) * ux_ + (d_.y - c_.y) * uz_ < 0: t_ = (h_.distance(Point(mx, mz)), f); best = t_ if best is None or t_[0] < best[0] else best
+            if not best: continue
+            pusto = best[0] - e['w'] / 2 - best[1]['w'] / 2
+            if pusto < .7: continue
+            if pusto < 6: # wąski pas: jedna bariera pośrodku, rysuje ją jezdnia o wyższym kierunku
+                if ux_ * .6 + uz_ * .8 < 0: continue
+                o_ = e['w'] / 2 + pusto / 2
+            else: o_ = e['w'] / 2 + 1.1
+            x_, z_ = mx + uz_ * o_, mz - ux_ * o_
+            q_ = LineString([(x_ - ux_ * L_ / 2, z_ - uz_ * L_ / 2), (x_ + ux_ * L_ / 2, z_ + uz_ * L_ / 2)]).buffer(.15)
+            if bard_.intersects(q_) or pav.intersects(q_): continue
+            bar_(x_, z_, L_ + .05, an_, ux_, uz_)
 for x_, z_, f_ in OBJ.WOLNE + MJ.WOLNE:
     if inC(x_, z_): f_(OS)
 for q_, h_ in OS.kol: colliders.append([[R2(v) for v in c[:2]] for c in q_] + [[R2(h_)]])
@@ -778,7 +820,7 @@ for e in drive: # zatoka postojowa po południowej stronie Słowackiego
 
 
 # ---------------------------------------------------------------- ogrodzenia
-fences = []; NAJ = hard.buffer(.4)
+fences = []; NAJ = unary_union([hard.buffer(.4), MJ.BETONY.buffer(3).intersection(DOM), box(5085, 1712, 5170, 1768).intersection(DOM)]) # brzeg Bugaju i plac przed karczmą są otwarte
 def addf(g, kind):
     for ln in lines(g.difference(NAJ)): # żaden płot nie przecina jezdni
         c = list(ln.simplify(.25).coords)
