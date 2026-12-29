@@ -39,6 +39,9 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - Silnik: odpala sam po wejściu do auta i po wciśnięciu gazu, gaśnie po wyjściu; klawisz E (albo panel auta) gasi i odpala go ręcznie
 - `src/lot.js`: fizyka samolotu i śmigłowca, sprawdzian `sh tools/lot.sh`; `sh tools/stery.sh`: osiągi i prowadzenie wszystkich pojazdów; `sh tools/stery.sh kalibruj.mjs`: dobór silników i wersji (tabele KAT i WER w `src/physics.js`)
 - `src/smigla.js`: dźwięk wirnika śmigłowca
+- `src/tlo.js`, `assets/tlo`: dźwięki miasta (ptaki, świerszcze, tłum, dworzec, dzwony, psy) mieszane według miejsca, pory i pogody; `tools/dzwieki/tlo.py`
+- `src/radio.js`, `src/radio.json`, `assets/radio`: stacje w aucie, utwory CC0 z Freesound (autorzy w `radio.json`), własny adres strumienia w ustawieniach; `tools/dzwieki/radio.py`
+- `src/natezenie.js`: ilu ludzi i ile aut według miejsca, godziny i pogody; `src/dymki.js`: wypowiedzi przechodniów
 - `src/silniki.js`: dźwięk aut z nagrań (pętle przy stałych obrotach mieszane na bieżąco, turbo, elektryk, przejeżdżający ruch), `tools/dzwieki/petle.py` i `efekty.py`: wycinanie pętli z nagrań do `assets/dzwieki`. Nagrania: Freesound, licencja CC0, autorzy: escortmarius, goose278, keweldog, OBXJohn, producerdan, sound_catcher99, jackthemurray, YellowJacketStudios, Julien_Matthey, Breviceps, jessestephens, Dr. Macak, editboy23, chlund, rabbydaw, lucasfuchs, SamuelGremaud, rockittt, johnnydekk, TBolt930, Dmitry_mansurev64, Oscar_Patrick
 - `src/physics.js`, tabela `KAT`: osiągi, hamowanie, przyczepność, przechyły i zwrotność każdego auta; po jej zmianie `tools/kalibruj.mjs` przelicza tabelę `KAL`
 - `assets/menu`: zdjęcia miejsc i aut do menu i ekranu wczytywania, zrobione w samej grze
