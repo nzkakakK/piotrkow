@@ -1,0 +1,13 @@
+// Zapis gry: automatyczny i trzy miejsca, w pamięci przeglądarki, z możliwością wyniesienia do pliku
+const KL = 'piotrkow-zapisy', WER = 1, POLA = ['cash', 'dlug', 'pkt', 'zakaz', 'hist', 'stat', 'pal', 'day', 'look', 'dno', 'shoes', 'umb', 'lamp', 'gifts', 'bank', 'wer', 'plate', 'dmg', 'start7'];
+export function createZapis(cfg, zbierz) { // zbierz(): stan świata albo null, gdy nie da się teraz zapisać
+  let w = {}; try { w = JSON.parse(localStorage.getItem(KL) || '{}') || {}; } catch { w = {}; } const utrwal = () => { try { localStorage.setItem(KL, JSON.stringify(w)); return true; } catch { return false; } }, kopia = o => JSON.parse(JSON.stringify(o));
+  const ok = z => z && z.w === WER && z.s && Number.isFinite(z.s.x) && Number.isFinite(z.s.z) && Math.abs(z.s.x) < 2e4 && Math.abs(z.s.z) < 2e4 && typeof z.s.veh === 'string' && z.c && typeof z.c === 'object' && Number.isFinite(z.c.cash);
+  const api = { MIEJSCA: [['auto', 'Automatyczny'], ['1', 'Zapis 1'], ['2', 'Zapis 2'], ['3', 'Zapis 3']], daj: k => ok(w[k]) ? w[k] : null, ma: () => api.MIEJSCA.some(([k]) => ok(w[k])), ostatni: () => api.MIEJSCA.map(([k]) => k).filter(k => ok(w[k])).sort((a, b) => w[b].t - w[a].t)[0],
+    zapisz(k) { const s = zbierz(); if (!s) return false; const c = {}; for (const p of POLA) if (cfg[p] !== undefined) c[p] = kopia(cfg[p]); w[k] = { w: WER, t: Date.now(), s, c }; return utrwal(); }, usun(k) { delete w[k]; utrwal(); },
+    przywroc(k) { const z = api.daj(k); if (!z) return null; for (const p of POLA) { if (z.c[p] !== undefined) cfg[p] = kopia(z.c[p]); else delete cfg[p]; } return z.s; },
+    plik(k) { const z = api.daj(k); if (!z) return; const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify({ gra: 'piotrkow', ...z })], { type: 'application/json' })); a.href = u; a.download = `piotrkow-zapis-${new Date(z.t).toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); },
+    async zPliku(f, k) { try { if (f.size > 4e5) return false; const z = JSON.parse(await f.text()); if (!ok(z)) return false; const c = {}; for (const p of POLA) if (z.c[p] !== undefined) c[p] = z.c[p]; w[k] = { w: WER, t: +z.t || Date.now(), s: z.s, c }; return utrwal(); } catch { return false; } },
+    opis(z) { const h = z.s.h, d = new Date(z.t); return [`${z.s.n || 'Piotrków'}, dzień ${(z.c.day || 0) + 1}, ${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}`, `${Math.round(z.c.cash).toLocaleString('pl-PL')} zł, zapisano ${d.toLocaleDateString('pl-PL')} o ${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`]; } };
+  return api;
+}

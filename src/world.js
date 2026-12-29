@@ -35,7 +35,7 @@ export function createWorld(D, Q) {
   const raster = (x, z) => { const c = cellAt(x, z); if (!c?.ids) return 13; const i = (x - c.x0) / CELL * TS | 0, j = (z - c.z0) / CELL * TS | 0; return c.ids[clamp(j, 0, TS - 1) * TS + clamp(i, 0, TS - 1)]; };
   const surface = (x, z, y) => { for (const d of decks) if (d(x, z, y) !== undefined) return 1; const c = cor(x, z, y); return c ? CO.lat < c.w / 2 ? 0 : 4 : raster(x, z); };
   const SH = [0, 0, 0, .08, .1, .1, .09, 0, -.1, .07, .08, .07, .07, .07, 0, .09], decks = [], owned = [], brzeg = (x, z, h) => { const d = woda?.dep(x, z); return d === undefined || h > .1 ? h : d >= 0 ? -.32 : h - (h + .36) * Math.pow(clamp(1 + d / .11, 0, 1), 1.3); }, height = (x, z, y) => { for (const d of decks) { const q = d(x, z, y); if (q !== undefined) return q; } const c = cor(x, z, y); return c ? CO.y + (CO.lat < c.w / 2 ? 0 : .12) : Q.post ? brzeg(x, z, lakH(cellAt(x, z), x, z, SH[raster(x, z)])) : SH[raster(x, z)]; };
-  const floors = [], floorAt = (x, z, y) => { let h = height(x, z, y); for (const f of floors) { const q = f(x, z, y); if (q !== undefined && q > h && q < y + .75) h = q; } return h; }; // podłogi, schody, perony
+  const floors = [], floorAt = (x, z, y) => { if (y < -9) return -12; /* wnętrza lokali */ let h = height(x, z, y); for (const f of floors) { const q = f(x, z, y); if (q !== undefined && q > h && q < y + .75) h = q; } return h; }; // podłogi, schody, perony
 
   /* ---------- ulice ---------- */
   const edges = GW.edges.map((e, i) => ({ i, a: e[0], b: e[1], p: e[2], w: e[3], ow: e[4], cl: e[5], rb: e[6], name: GW.names[e[7]], v: e[8] }));

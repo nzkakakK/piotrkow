@@ -41,6 +41,7 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - `src/smigla.js`: dźwięk wirnika śmigłowca
 - `src/tlo.js`, `assets/tlo`: dźwięki miasta (ptaki, świerszcze, tłum, dworzec, dzwony, psy) mieszane według miejsca, pory i pogody; `tools/dzwieki/tlo.py`
 - `src/radio.js`, `src/radio.json`, `assets/radio`: stacje w aucie, utwory CC0 z Freesound (autorzy w `radio.json`), własny adres strumienia w ustawieniach; `tools/dzwieki/radio.py`
+- `src/zapis.js`: zapisy gry (automatyczny, trzy miejsca, plik); `src/gospodarka.js`: pieniądze, paliwo, taryfikator mandatów, punkty karne, rozmowy; `src/wnetrza.js`: wnętrza lokali urządzane przy wejściu (pod miastem, y = -12)
 - `src/natezenie.js`: ilu ludzi i ile aut według miejsca, godziny i pogody; `src/dymki.js`: wypowiedzi przechodniów
 - `src/silniki.js`: dźwięk aut z nagrań (pętle przy stałych obrotach mieszane na bieżąco, turbo, elektryk, przejeżdżający ruch), `tools/dzwieki/petle.py` i `efekty.py`: wycinanie pętli z nagrań do `assets/dzwieki`. Nagrania: Freesound, licencja CC0, autorzy: escortmarius, goose278, keweldog, OBXJohn, producerdan, sound_catcher99, jackthemurray, YellowJacketStudios, Julien_Matthey, Breviceps, jessestephens, Dr. Macak, editboy23, chlund, rabbydaw, lucasfuchs, SamuelGremaud, rockittt, johnnydekk, TBolt930, Dmitry_mansurev64, Oscar_Patrick
 - `src/physics.js`, tabela `KAT`: osiągi, hamowanie, przyczepność, przechyły i zwrotność każdego auta; po jej zmianie `tools/kalibruj.mjs` przelicza tabelę `KAL`
