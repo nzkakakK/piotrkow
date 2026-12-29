@@ -2,7 +2,7 @@
 // Karta za wolna: spada rozdzielczość obrazu (i wraca, gdy jest zapas). Procesor za wolny: rzednie ruch na ulicach.
 const KLATKA = 1000 / 60, MIN = .6;
 export function createPlynnosc(gl, ustaw, tlum) {
-  const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'), wolne = [], leci = []; let gpu = 0, nr = 0, trwa = null, ft = KLATKA, cpu = 0, t = 0, n = 0, skala = 1, tl = 1, proba = null, blok = 0, zla = 0;
+  const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'), wolne = [], leci = []; let gpu = 0, nr = 0, trwa = null, ft = KLATKA, cpu = 0, t = 0, n = 0, skala = 1, tl = 1, proba = null, blok = 0, zla = 0, sprawdz = null, darmo = 0;
   const S = { probka: null,
     get skala() { return skala; }, get gpu() { return gpu; }, get cpu() { return cpu; }, get tlum() { return tl; },
     /* pomiar karty co czwartą klatkę; wynik przychodzi kilka klatek później, bez zatrzymywania gry */
@@ -13,14 +13,16 @@ export function createPlynnosc(gl, ustaw, tlum) {
       if (raw > .4) return; ft += (Math.min(raw * 1000, 120) - ft) * .05; cpu += (praca - cpu) * .05; t += raw; n++; if (blok > 0) blok -= raw; if (t < .8 || n < 20) return; t = n = 0;
       const wolno = ft > KLATKA * 1.18, daj = s => { s = Math.round(Math.min(1, Math.max(MIN, s)) * 20) / 20; if (s === skala) return false; skala = s; ustaw(s); return true; };
       if (gpu) { /* znamy czas karty */
-        if (gpu > KLATKA * .93 && wolno) { if (daj(Math.min(skala - .05, skala * Math.max(.8, Math.sqrt(KLATKA * .8 / gpu))))) { gpu *= .8; blok = 2; return; } }
+        /* krok w dół, który nic nie dał, jest cofany: hamuje procesor albo liczba obiektów, więc nie ma po co rozmywać obrazu */
+        if (darmo > 0) darmo -= .8; if (sprawdz && blok <= 0) { const q = sprawdz; sprawdz = null; if (gpu > q.gpu * (1 - (1 - (q.po / q.z) ** 2) * .3) && ft > q.ft * .94) { daj(q.z); darmo = 45; blok = 2; return; } }
+        if (gpu > KLATKA * .93 && wolno && darmo <= 0) { const z = skala, g0 = gpu, f0 = ft; if (daj(Math.min(skala - .05, skala * Math.max(.8, Math.sqrt(KLATKA * .8 / gpu))))) { sprawdz = { gpu: g0, ft: f0, z, po: skala }; blok = 2.4; return; } }
         else if (skala < 1 && blok <= 0 && gpu * ((skala + .05) / skala) ** 1.2 < KLATKA * .84 /* z pomiarów: większość czasu karty nie zależy od liczby pikseli */) { daj(skala + .05); blok = 3; return; }
       } else if (proba) { /* bez pomiaru karty: krok i sprawdzenie, czy pomógł */
         const p = proba; proba = null; if (p.dol ? ft > p.ft * .96 : wolno) { daj(p.z); blok = p.dol ? 25 : 40; if (p.dol) zla = 3; } return;
       } else if (wolno && blok <= 0) { const z = skala; if (daj(skala - .25)) { /* duży krok, bo przy synchronizacji z ekranem mały nic nie pokazuje */ proba = { dol: true, ft, z }; return; } }
       else if (!wolno && skala < 1 && blok <= 0) { proba = { dol: false, ft, z: skala }; daj(skala + .05); blok = 6; return; }
       /* procesor nie wyrabia */
-      if (wolno && cpu > KLATKA * .8) { if (++zla > 3 && tl > .55) { tl = Math.max(.55, tl - .15); tlum(tl); zla = 0; } } else zla = Math.max(0, zla - 1);
+      if (wolno && cpu > KLATKA * .7) { if (++zla > 3 && tl > .55) { tl = Math.max(.55, tl - .15); tlum(tl); zla = 0; } } else zla = Math.max(0, zla - 1);
     },
   };
   return S;

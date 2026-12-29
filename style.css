@@ -16,7 +16,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 #map{width:100%;height:100%;display:block}
 #stat{position:absolute;right:calc(24px + var(--sr));top:calc(16px + var(--st));text-align:right;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
 #time{font-size:30px}#cash{font-size:27px;color:#a5cf8a}
-#stars{font-size:30px;height:34px;letter-spacing:2px}#stars i{font-style:normal}#stars.cool{animation:bl .7s steps(2) infinite}
+#stars{font-size:30px;height:34px;letter-spacing:2px}#stars:empty{display:none}#stars i{font-style:normal}#stars.cool{animation:bl .7s steps(2) infinite}
 @keyframes bl{50%{opacity:.25}}
 #job{position:absolute;left:50%;top:calc(16px + var(--st));transform:translateX(-50%);text-align:center;max-width:62vw}
 #jobt{display:block;font-size:34px;font-variant-numeric:tabular-nums;line-height:1}#jobt.low{color:#ff6a55}#jobd{font-size:17px;color:#ffe9a8}
@@ -103,3 +103,12 @@ details{border-bottom:1px solid var(--line);color:var(--dim);font-size:15px;padd
 #kont{flex:1.4;min-height:56px;border-radius:6px;font-weight:700;font-size:18px;border:0;background:#fff;color:#14181b}#kont:hover{background:#dfe5e8}#kont[hidden]{display:none}
 .lak{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.lak button{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;color:#fff;text-shadow:0 0 4px #000;font-weight:600}.lak button[aria-pressed=true]{outline:3px solid var(--hot);outline-offset:2px}
 .kat{margin:0 0 12px}.kat #mkat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.kat select,.kat input{width:100%;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:#1b2024;color:inherit;font:inherit;font-size:14px}.kat p{display:flex;align-items:center;gap:12px;min-height:44px;margin:4px 0 0;color:var(--dim);font-size:14px}.kat p button{border:1px solid var(--line);border-radius:6px;background:#ffffff0f;padding:0 14px;min-height:36px;color:inherit}@media(max-width:560px){.kat #mkat{grid-template-columns:1fr 1fr}}
+
+#radio{margin:10px 0 0 auto;width:fit-content;min-width:190px;max-width:290px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:7px 10px 8px 12px;border-radius:8px;background:#0d1116a8;color:#eef2f5;text-align:left;font-weight:500;text-shadow:none}#radio[hidden],.duch #radio,.warsz #radio{display:none}
+#radio .rg{min-width:0}#radio .rn{display:flex;gap:8px;align-items:baseline}#radio .rn b{font-size:16px;font-weight:700;white-space:nowrap}#radio .rf{font-size:14px;color:var(--hot);font-variant-numeric:tabular-nums}#radio .ru{font-size:13.5px;color:#b9c4cc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+#radio kbd{font:600 13px/1 Saira,sans-serif;padding:4px 7px;border:1px solid #ffffff4d;border-radius:5px;color:#dfe5e8}
+#radio.on{display:block;width:290px;max-width:none;padding:12px;background:#0d1116f2;pointer-events:auto;box-shadow:0 8px 28px #0008}#radio.on .ru{white-space:normal}
+#radio button{min-height:40px;border:1px solid #ffffff2b;border-radius:7px;background:#ffffff10;color:#eef2f5;font:600 15px/1.15 Saira,sans-serif;cursor:pointer}#radio button:hover{background:#ffffff22}#radio button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+#radio .rs,#radio .rv{display:grid;grid-template-columns:44px 1fr 44px;gap:6px;align-items:center;margin-top:10px;text-align:center}#radio .rs button:not(.rw),#radio .rv button{font-size:20px}#radio .rv span{font-size:14.5px}
+#radio .rl{display:grid;gap:5px;margin-top:10px}#radio .rl button{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;align-items:center;text-align:left;padding:6px 9px}#radio .rl kbd{grid-row:span 2}#radio .rl small{font-size:13px;font-weight:500;color:#aab6c0}#radio .rl .on{background:var(--hot);color:#160d04;border-color:var(--hot)}#radio .rl .on small,#radio .rl .on kbd{color:#3d2607;border-color:#3d260780}#radio .ro{margin:9px 0 0;font-size:13px;color:#aab6c0}
+#stat:has(#radio.on){z-index:3}@media (max-height:800px){#radio .rl small{display:none}#radio .rl kbd{grid-row:auto}#radio .rl button{min-height:34px;padding:3px 9px}#radio .ro{display:none}}

@@ -27,6 +27,8 @@ export const relU = s => { s.uniforms.uRel = U.uRel; s.uniforms.uRelB = U.uRelB;
 T.Material.prototype.onBeforeCompile = function (s) { relU(s); };
 /* odrzucanie niewidocznych siatek musi znać prawdziwą wysokość */
 const is = T.Frustum.prototype.intersectsSphere, S0 = new T.Sphere(); T.Frustum.prototype.intersectsSphere = function (s) { S0.center.copy(s.center); S0.center.y += relH(s.center.x, s.center.z); S0.radius = s.radius * 1.05 + (s.radius > 500 ? 45 : s.radius > 90 ? 9 : 1); return is.call(this, S0); };
+/* schowane gałęzie sceny nie są przeliczane; po odsłonięciu cała gałąź liczy się od nowa */
+{ const u = T.Object3D.prototype.updateMatrixWorld; T.Object3D.prototype.updateMatrixWorld = function (f) { if (!this.visible && this.parent) { this.zalegla = true; return; } if (this.zalegla) { this.zalegla = false; f = true; } u.call(this, f); }; }
 /* ---------- krojenie siatek wzdłuż oczek, żeby płaskie trójkąty leżały dokładnie na terenie ---------- */
 export function drape(g, ox = 0, oz = 0) {
   if (!g.index) { const n = g.attributes.position.count; g.setIndex(new T.BufferAttribute(new Uint32Array(n).map((_, i) => i), 1)); }

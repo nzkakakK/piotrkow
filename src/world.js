@@ -440,13 +440,13 @@ export function createWorld(D, Q) {
   }
   /* Nowe obiekty kafla wchodzą do sceny dopiero wtedy, gdy ich tekstury są już na karcie, a shader skompilowany w tle.
      Bez tego pierwsza klatka z nowym szyldem czekałaby na jedno i drugie. */
-  const czeka = [], gotM = new WeakSet(), wlasc = ren.properties, proba = new T.Group(); let cel = null;
-  const przygotuj = C => { const l = []; C.g.traverse(o => { if (o.userData.gt || !o.material) return; o.userData.gt = 1; const ms = Array.isArray(o.material) ? o.material : [o.material], tx = []; let nowy = false; for (const m of ms) { for (const k of ['map', 'emissiveMap', 'alphaMap']) { const t = m[k]; if (t?.image && !t.isRenderTargetTexture && wlasc.get(t).__webglTexture === undefined) tx.push(t); } if (!gotM.has(m) && !wlasc.get(m).programs) nowy = true; gotM.add(m); } if (tx.length || nowy) l.push({ C, o, tx, nowy, p: o.parent }); }); for (const q of l) { q.p.remove(q.o); czeka.push(q); } };
+  const czeka = [], wlasc = ren.properties, proba = new T.Group(); let cel = null;
+  const przygotuj = C => { const l = []; C.g.traverse(o => { if (o.userData.gt || !o.material) return; o.userData.gt = 1; const ms = Array.isArray(o.material) ? o.material : [o.material], tx = []; let nowy = false; for (const m of ms) { for (const k of ['map', 'emissiveMap', 'alphaMap']) { const t = m[k]; if (t?.image && !t.isRenderTargetTexture && wlasc.get(t).__webglTexture === undefined) tx.push(t); } const pr = wlasc.get(m).programs; if (!pr || [...pr.values()].some(p => !p.isReady())) nowy = true; } if (tx.length || nowy) l.push({ C, o, ms, tx, nowy, p: o.parent }); }); for (const q of l) { q.p.remove(q.o); czeka.push(q); } };
   const pump = ms => { const t = performance.now(), pilne = ms > 1e6;
     while (czeka.length) { const q = czeka[0]; if (cells.get(q.C.k) !== q.C) { czeka.shift(); continue; } if (pilne) { q.p.add(q.o); czeka.shift(); continue; }
-      if (q.nowy) { q.nowy = false; const rt = ren.getRenderTarget(); ren.setRenderTarget(cel); proba.children = [q.o]; ren.compile(proba, D.cam, scene); proba.children = []; ren.setRenderTarget(rt); q.pr = [...wlasc.get(Array.isArray(q.o.material) ? q.o.material[0] : q.o.material).programs?.values() || []]; q.od = t; }
+      if (q.nowy) { q.nowy = false; if (q.ms.some(m => !wlasc.get(m).programs)) { const rt = ren.getRenderTarget(); ren.setRenderTarget(cel); proba.children = [q.o]; ren.compile(proba, D.cam, scene); proba.children = []; ren.setRenderTarget(rt); } /* czeka na wszystkie materiały obiektu, także te, które przed chwilą zaczął kompilować ktoś inny */ q.pr = q.ms.flatMap(m => [...wlasc.get(m).programs?.values() || []]); q.od = t; }
       else if (q.tx.length) { const x = q.tx.pop(); if (wlasc.get(x).__webglTexture === undefined) ren.initTexture(x); }
-      else if (q.pr?.some(p => !p.isReady()) && t - q.od < 1500) { czeka.push(czeka.shift()); break; }
+      else if (q.pr?.some(p => !p.isReady()) && t - q.od < 6000) { czeka.push(czeka.shift()); break; }
       else { q.p.add(q.o); czeka.shift(); }
       if (performance.now() - t > ms) return true; }
     while (queue.length) { const C = queue[0], kon = C.gen.next().done; if (!pilne) przygotuj(C); if (kon) { C.gen = null; C.st = 2; if (queue[0] === C) queue.shift(); } if (performance.now() - t > ms) return true; } return czeka.length > 0; };
