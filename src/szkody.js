@@ -12,7 +12,7 @@ export const BR = {
   sygnal: { E: 24e3, kg: 85, r: .5, iskry: 16, snd: 'metal' }, sygnalD: { E: 85e3, kg: 230, r: .5, iskry: 18, snd: 'metal' },
   plot: { E: 7e3, kg: 42, iskry: 5, snd: 'metal' }, zywoplot: { E: 9e3, kg: 60, seg: 2.4, zero: 1, odl: 'lisc', n: 22, sz: 1.3, snd: 'lisc' }, murek: { E: 62e3, kg: 500, seg: 2, zero: 1, odl: 'cegla', n: 26, sz: 2.2, pyl: 2, snd: 'mur' }, sztachety: { E: 6e3, kg: 40, odl: 'drewno', n: 14, sz: 1.5, snd: 'drewno' }, slupek: { E: 48e3, kg: 260, odl: 'cegla', n: 14, sz: 1.8, pyl: 2, snd: 'mur' },
   krzak: { E: 1.5e3, kg: 12, zero: 1, odl: 'lisc', n: 16, snd: 'lisc' }, drzewko: { E: 45e3, kg: 240, tree: 1, odl: 'lisc', n: 20, snd: 'drewno' }, drzewo: { E: 26e4, kg: 900, tree: 1, odl: 'lisc', n: 26, sz: 1.4, snd: 'drewno' } };
-const CORNER = .6, SIDE = .32;
+const CORNER = .92, SIDE = .5;
 
 export class Damage {
   /* a: [przód lewy, przód prawy, tył lewy, tył prawy], b: [lewy bok przód, lewy tył, prawy przód, prawy tył], wgniecenia w metrach */
@@ -20,12 +20,12 @@ export class Damage {
   reset() { this.a = [0, 0, 0, 0]; this.b = [0, 0, 0, 0]; this.eng = 1; this.bend = [0, 0, 0, 0]; this.flat = [0, 0, 0, 0]; this.n = 0; this.zal = 0; }
   /* punkt i normalna w układzie auta (x do przodu, y w prawo, normalna do wnętrza auta), dv: zmiana prędkości auta [m/s] */
   hit(x, y, nx, ny, dv) {
-    if (!DMG.mode || dv < 1.9) return 0; const { a, b, hl, hw } = this, k = (dv - 1.9) * .023, F = Math.max(0, -nx), R = Math.max(0, nx), L = Math.max(0, ny), P = Math.max(0, -ny), tx = x / hl, wr = clamp(.5 + y / hw * .55, .08, .92), wx = clamp(.5 + tx * .75, 0, 1); this.n++;
+    if (!DMG.mode || dv < 1.9) return 0; const { a, b, hl, hw } = this, k = (dv - 1.9) * .023 + Math.max(0, dv - 9) ** 1.25 * .0085 /* powyżej ok. 35 km/h zniszczenia rosną coraz szybciej, jak energia */, F = Math.max(0, -nx), R = Math.max(0, nx), L = Math.max(0, ny), P = Math.max(0, -ny), tx = x / hl, wr = clamp(.5 + y / hw * .55, .08, .92), wx = clamp(.5 + tx * .75, 0, 1); this.n++;
     const A = (i, v) => { a[i] = Math.min(CORNER, a[i] + v); }, B = (i, v) => { b[i] = Math.min(SIDE, b[i] + v); };
     A(0, k * F * (1 - wr) * 1.5); A(1, k * F * wr * 1.5); A(2, k * R * (1 - wr) * 1.5); A(3, k * R * wr * 1.5); B(0, k * L * wx); B(1, k * L * (1 - wx)); B(2, k * P * wx); B(3, k * P * (1 - wx));
     if (Math.abs(tx) > .75) { const i = tx > 0 ? 0 : 2; A(i, k * L * .5); A(i + 1, k * P * .5); }
     if (dv > 5.5) this.eng = Math.max(0, this.eng - (dv - 5.5) * (F * (tx > .3 ? .03 : .012) + (L + P) * (tx > .3 ? .012 : .004) + R * .004));
-    if (dv > 6) { let bi = 0, bd = 1e9; for (let i = 0; i < 4; i++) { const d = Math.hypot((i < 2 ? hl * .57 : -hl * .57) - x, (i % 2 ? hw : -hw) - y); if (d < bd) { bd = d; bi = i; } } /* zawieszenie cierpi tylko od mocnych uderzeń blisko koła */ const s = (dv - 6) * .035 * clamp(1.45 - bd, 0, 1); this.bend[bi] = Math.min(1, this.bend[bi] + s); if (dv > 15 && bd < .8 && Math.random() < (dv - 15) * .04) this.flat[bi] = 1; /* opona pęka tylko przy ciężkim uderzeniu prosto w koło */ }
+    if (dv > 6) { let bi = 0, bd = 1e9; for (let i = 0; i < 4; i++) { const d = Math.hypot((i < 2 ? hl * .57 : -hl * .57) - x, (i % 2 ? hw : -hw) - y); if (d < bd) { bd = d; bi = i; } } /* zawieszenie cierpi tylko od mocnych uderzeń blisko koła */ const s = (dv - 6) * .035 * clamp(1.45 - bd, 0, 1); this.bend[bi] = Math.min(1, this.bend[bi] + s); if (dv > 11 && bd < .95 && Math.random() < (dv - 10) * .05) this.flat[bi] = 1; /* opona pęka tylko przy ciężkim uderzeniu prosto w koło */ }
     return dv;
   }
   /* koło uderzone o próg albo przy twardym lądowaniu; max: dalej ten rodzaj uderzenia już nie psuje, pek: szansa na przebicie */

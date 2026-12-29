@@ -11,11 +11,11 @@ export function createRadioPanel(g) { // g: { radio, cfg, auto(): siedzi w aucie
     const i = g.cfg.radio, s = STACJE[i], n = !gra() ? 'Radio' : wlasna() ? 'Własna stacja' : s.n; klucz = znak();
     const f = ui.on && el.contains(document.activeElement) ? [...el.querySelectorAll('button')].indexOf(document.activeElement) : -1;
     const gora = e('div', 'rg', undefined, e('div', 'rn', undefined, e('b', '', n), ...(s ? [e('span', 'rf', s.f)] : [])), e('div', 'ru', utwor()));
-    if (!ui.on) return el.replaceChildren(gora, e('kbd', '', 'O'));
+    if (!ui.on) return el.replaceChildren(gora, e('div', 'rk', undefined, e('span', '', undefined, e('kbd', '', 'PgUp'), '▲'), e('span', '', undefined, e('kbd', '', 'PgDn'), '▼')), e('div', 'ro2', undefined, e('kbd', '', 'O'), 'lista stacji'));
     const L = [...STACJE.map(q => [q.n, `${q.f}, ${q.o}`]), ...(r.wlasna() ? [['Własna stacja', 'adres z ustawień']] : [])];
     el.replaceChildren(gora, e('div', 'rs', undefined, guzik('', '‹', 'Poprzednia stacja', () => r.zmien(-1)), guzik('rw', gra() ? 'Wyłącz' : 'Włącz', '', () => r.wlacz()), guzik('', '›', 'Następna stacja', () => r.zmien(1))),
       e('div', 'rl', undefined, ...L.map(([a, b], k) => { const x = guzik(k === i ? 'on' : '', undefined, '', () => r.ustaw(k), e('kbd', '', String(k + 1)), e('b', '', a), e('small', '', b)); x.setAttribute('aria-pressed', k === i); return x; })),
-      e('div', 'rv', undefined, guzik('', '−', 'Ciszej', () => glos(-.1)), e('span', '', `Głośność ${Math.round(g.cfg.radioV * 100)}%`), guzik('', '+', 'Głośniej', () => glos(.1))), e('p', 'ro', 'O zamyka, cyfry wybierają stację'));
+      e('div', 'rv', undefined, guzik('', '−', 'Ciszej', () => glos(-.1)), e('span', '', `Głośność ${Math.round(g.cfg.radioV * 100)}%`), guzik('', '+', 'Głośniej', () => glos(.1))), e('p', 'ro', 'PgUp i PgDn zmieniają stację, O zamyka'));
     if (f >= 0) el.querySelectorAll('button')[f]?.focus();
   }
   const znak = () => [ui.on, g.cfg.radio, g.cfg.radioV, g.cfg.radioU, r.utwor?.p, r.gra, r.blad].join();

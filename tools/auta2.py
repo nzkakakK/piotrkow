@@ -7,7 +7,7 @@ AUTA2 = {
  'tucson': dict(R24, L=4.48, t=(.47, .70), tyl=(.80, 1.16, .30)), 'q7': dict(R24, L=5.05, t=(.52, .94)), 'countryman': dict(R24, L=4.3, kolo='@pas', rk=.081, t=(.44, .86)),
  'chr': dict(os='+z', L=4.36, kolo=r'\|tire|rim_second|\|material$|brakedisk', t=(.46, .92), r=[('black_lattice', 3)]),
  'civic22': dict(os='+z', L=4.62, kolo=r'\|rubber$|material_103|aluminium_clean4|simple_onyx', nl=1, t=(.42, .92), r=[('inflight|light_plastic|clean2|clean3|matte1', '-'), ('flakes', 0), ('distorted', 1), ('material_85', 14), ('rea_|rear_lights|material_84|red_anod', 6), ('front_lights', 5), ('material_121', '-'), ('silver', 4, '#8e9296')]),
- 'niro': dict(tyl=(.84, 1.22, .34), os='+z', L=4.36, kolo='@pas', rk=.077, nl=1, t=(.46, .90), r=[('paint_color', 0), ('index_0_3', 1), ('.', 2)]),
+ 'niro': dict(tyl=(.84, 1.06, .34), os='+z', L=4.36, kolo='@pas', rk=.077, nl=1, t=(.46, .90), r=[('paint_color', 0), ('index_0_3', 1), ('.', 2)]),
  'cx5': dict(os='+z', L=4.55, kolo='@pas', rk=.081, nl=1, t=(.50, .92), r=[('main', 0), (r'\|lights', 5), ('wheels', 4), ('protectors|dark|bottom', 3)]),
  'ioniq5': dict(os='+z', L=4.64, kolo='sm_wheel', szt=(.56, 60, -99), nl=1, t=(.40, .62), r=[('gold', 0), ('black_dark', 3), ('m_ioniq', 2)]),
  'passat': dict(kant=1, os='-x', L=4.77, kolo=r'^[23][._]', t=(.51, .52), r=[(r'\|material$', 0), ('material_3', 1), ('material_4', 14), ('material_7', 6), ('material_6', 5), ('material_[12]$', 4, '#b9bcbe')]),

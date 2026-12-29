@@ -2,6 +2,9 @@
 import { stylAuta } from './zegary.js';
 import { ZAWIAS } from './funkcje.js';
 const $ = q => document.querySelector(q), zl = n => n.toLocaleString('pl-PL') + ' zł';
+/* nazwy trybów i to, co naprawdę robią */
+export const nazwyTrybow = S => /^(elektryk|taxiE|model3|modelsp)$/.test(S.type) ? ['Chill', 'Standard', 'Sport'] : TRYBY;
+const OPIS = ['łagodny gaz, wcześniejsza zmiana biegów, mniejsze spalanie, mocniejszy odzysk', 'ustawienie fabryczne', 'ostry gaz, wyższe obroty, szybszy układ kierowniczy, twardsze zawieszenie, luźniejsze ESP'];
 export const SWIATLA = ['Auto', 'Wyłączone', 'Pozycyjne', 'Mijania'], TRYBY = ['Eko', 'Normalny', 'Sport'];
 export function createPanel(g) { // g: { car, lt, toast, warsztat(): cel na mapie, daleko(): m do warsztatu }
   const el = $('#auto'), ui = { on: false }; let t = 0, klucz = '', btn = [];
@@ -18,7 +21,7 @@ export function createPanel(g) { // g: { car, lt, toast, warsztat(): cel na mapi
     el.append(wybor('Lampka w kabinie', ['Wyłączona', 'Przy drzwiach', 'Włączona'], lt.kab, k => { lt.kab = k; }));
     { const F = g.funkcje(), st = c.fn || { c: {} }; if (F.length) el.append(e('h3', '', 'Funkcje auta'), e('div', 'gr', undefined, F.map(([id, n], i) => guzik(`${i + 1} ${n}${id === 'poziom' ? ': ' + ZAWIAS[st.c.poziom || 0].toLowerCase() : ''}`, id === 'pokaz' ? st.pokaz > 0 : st.c[id], () => g.funkcja(i))))); }
     { const r = g.radio; el.append(e('h3', '', 'Radio'), e('div', 'gr', undefined, [...r.STACJE.map((q, i) => guzik(`${q.n} ${q.f}`, g.cfg.radio === i, () => r.ustaw(i))), ...(r.wlasna() ? [guzik('Własna stacja', g.cfg.radio === r.STACJE.length, () => r.ustaw(r.STACJE.length))] : []), guzik('Wyłączone', g.cfg.radio < 0, () => r.ustaw(-1))])); const u = r.utwor; if (u && g.cfg.radio >= 0) el.append(e('p', 'gra', `Teraz: ${u.t}, ${u.a}`)); }
-    if (!S.bezEsp || S.tryby) { el.append(e('h3', '', 'Jazda')); if (S.tryby) el.append(wybor('Tryb jazdy', TRYBY, c.tryb, k => { c.tryb = k; g.toast('Tryb ' + TRYBY[k].toLowerCase()); })); if (!S.bezEsp) el.append(wybor('Kontrola toru jazdy', ['Włączona', 'Wyłączona'], c.bezEsp ? 1 : 0, k => { c.bezEsp = !!k; })); }
+    if (!S.bezEsp || S.tryby) { el.append(e('h3', '', 'Jazda')); if (S.tryby) { const N = nazwyTrybow(S), i = S.tryby.indexOf(c.tryb); el.append(wybor('Tryb jazdy', S.tryby.map(k => N[k]), i, k => { c.tryb = S.tryby[k]; g.toast('Tryb ' + N[c.tryb]); }), e('p', 'gra', `${N[c.tryb] ?? 'Normalny'}: ${OPIS[c.tryb]}`)); } if (!S.bezEsp) el.append(wybor('Kontrola toru jazdy', ['Włączona', 'Wyłączona'], c.bezEsp ? 1 : 0, k => { c.bezEsp = !!k; })); }
     el.append(e('h3', '', 'Stan auta'), pasek(S.elek ? 'Napęd' : 'Silnik', s.silnik, d.zal ? 'zalany' : undefined), pasek('Zawieszenie', s.zawieszenie), pasek('Opony', s.opony, d.flat.some(Boolean) ? `przebite: ${d.flat.filter(Boolean).length}` : undefined), pasek('Nadwozie', s.nadwozie));
     { const p = g.gos.pal, k = p.ile(S); el.append(pasek(S.elek ? 'Bateria' : 'Paliwo', k, `${Math.round(p.stan(S))} ${p.j(S)}`)); }
     const L = d.lista(); if (L.length) { el.append(e('ul', '', undefined, [...L.map(q => e('li', '', undefined, [e('span', '', q.n), e('b', '', zl(q.p))])), e('li', 'sum', undefined, [e('span', '', 'Razem w warsztacie'), e('b', '', zl(L.reduce((a, q) => a + q.p, 0)))])])); el.append(guzik('Prowadź do warsztatu', false, () => { g.warsztat(); zamknij(); }, 'duzy')); } else el.append(e('p', '', 'Nic nie wymaga naprawy.'));
