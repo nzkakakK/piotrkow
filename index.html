@@ -15,7 +15,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="ikona-180.png">
 <link rel="icon" href="ikona-192.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css"><link rel="preload" as="image" href="assets/menu/kolaz.webp">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -81,7 +81,7 @@
   <div id="mcard" hidden><b id="mct"></b><span id="mcs"></span><div><button id="mstart" type="button">Start tutaj</button><button id="mroute" type="button">Wyznacz trasę</button></div><div class="dev"><i>DEV</i><span id="mdev"></span><button id="mtele" type="button">Teleportuj</button></div></div>
   <div id="matt"><span id="mscale"></span>© OpenStreetMap contributors</div>
 </div>
-<div id="load"><b class="tablica">Piotrków Trybunalski</b><div id="bar"><i></i></div><span>Wczytywanie mapy</span></div>
+<div id="load"><div id="bar"><i></i></div><span>Wczytywanie mapy</span></div>
 <script type="module" src="app.js"></script>
 <div id="fps" hidden></div><div id="test" hidden></div>
 </body>
