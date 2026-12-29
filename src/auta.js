@@ -6,7 +6,7 @@ import { zbudujKolo, osadz, DOBOR } from './kola.js';
 /* wariant: bryła bazowa, malowanie i dodatkowe bryły [część, x, y, z, długość, wysokość, szerokość]; y jako napis liczy się od dachu. el: elektryk z zieloną tablicą, kolo: wzór felgi */
 export const EL = new Set(['elektryk', 'miejskiE', 'hatchE', 'suvE', 'kombiE', 'kurierE', 'taxiE']);
 export const TYPY = ['miejski', 'kompakt', 'liftback', 'sedan', 'kombi', 'limuzyna', 'kombi2', 'suv', 'hatch3', 'coupe', 'sedan2', 'elektryk', 'maluch', 'dostawczy', 'radiowoz', 'klasyk', 'van', 'pikap', 'mini', 'hatch5', 'kombi3'];
-TYPY.push(...NOWE_TYPY); for (const k in NOWE) if (NOWE[k][7][0][1] === 'E') EL.add(k);
+TYPY.push(...NOWE_TYPY, 'grandtour'); for (const k in NOWE) if (NOWE[k][7][0][1] === 'E') EL.add(k);
 /* pierwsza partia ma tekstury warte pełnej rozdzielczości na Ultra */
 export const STARE = new Set(TYPY.filter(k => !NOWE[k] && k !== 'grandtour'));
 export const WARIANTY = {
@@ -108,5 +108,5 @@ const PAL = {
 const DZIS = ['#e9e9e6', '#8e9398', '#1b1c1f', '#5a6067', '#7c1a1c', '#1f3f6e', '#2f5a86', '#b9bcbf', '#3b4a40', '#c9beab', '#a33a22', '#26303a'], OSTRE = ['#b3261e', '#d9a514', '#1f56a8', '#e9e9e6', '#1b1c1f', '#4c8a3f', '#c4501c', '#6d7278'], BIALE = ['#ecece9', '#ecece9', '#d8d9d8', '#8e9398', '#24497a', '#7c1a1c'];
 const WZOR = { gc8: ['#1a48a4', '#e9e9e6', '#1b1c1f', '#7c1a1c'], wrxsti: ['#0f3aa6', '#e9e9e6', '#1b1c1f', '#6d7278'], evox: ['#97101a', '#e9e9e6', '#1b1c1f', '#6d7278', '#1f56a8'], mondeo5: ['#ecece9', '#7c1a1c', '#1b1c1f', '#8e9398', '#5a6067', '#1f3f6e'] };
 Object.keys(NOWE).forEach((k, i) => { const l = NOWE[k][1] === 'V' || NOWE[k][1] === 'G' ? BIALE : 'RX'.includes(NOWE[k][1]) ? OSTRE : DZIS, j = i * 5 % l.length; PAL[k] = WZOR[k] || [...l.slice(j), ...l.slice(0, j)]; });
-PAL.grandtour = PAL.laguna = ['#0c0d15', L.srebro, L.szary, L.biel, '#152a4d', '#4d1016'];
+PAL.lagunac = ['#7c1a1c', '#e9e9e6', '#1b1c1f', '#8e9398', '#5a6067', '#152a4d']; PAL.grandtour = PAL.laguna = ['#0c0d15', L.srebro, L.szary, L.biel, '#152a4d', '#4d1016'];
 export const LAKIERY = Object.fromEntries(Object.entries(PAL).map(([k, l]) => [k, l.map(c => new T.Color(c))]));
