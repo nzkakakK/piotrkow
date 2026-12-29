@@ -25,11 +25,11 @@ export class Damage {
     A(0, k * F * (1 - wr) * 1.5); A(1, k * F * wr * 1.5); A(2, k * R * (1 - wr) * 1.5); A(3, k * R * wr * 1.5); B(0, k * L * wx); B(1, k * L * (1 - wx)); B(2, k * P * wx); B(3, k * P * (1 - wx));
     if (Math.abs(tx) > .75) { const i = tx > 0 ? 0 : 2; A(i, k * L * .5); A(i + 1, k * P * .5); }
     if (dv > 5.5) this.eng = Math.max(0, this.eng - (dv - 5.5) * (F * (tx > .3 ? .03 : .012) + (L + P) * (tx > .3 ? .012 : .004) + R * .004));
-    if (dv > 6) { let bi = 0, bd = 1e9; for (let i = 0; i < 4; i++) { const d = Math.hypot((i < 2 ? hl * .57 : -hl * .57) - x, (i % 2 ? hw : -hw) - y); if (d < bd) { bd = d; bi = i; } } /* zawieszenie cierpi tylko od mocnych uderzeń blisko koła */ const s = (dv - 6) * .05 * clamp(1.45 - bd, 0, 1); this.bend[bi] = Math.min(1, this.bend[bi] + s); if (dv > 11 && bd < 1.1 && Math.random() < (dv - 10) * .07 || this.bend[bi] > .9) this.flat[bi] = 1; }
+    if (dv > 6) { let bi = 0, bd = 1e9; for (let i = 0; i < 4; i++) { const d = Math.hypot((i < 2 ? hl * .57 : -hl * .57) - x, (i % 2 ? hw : -hw) - y); if (d < bd) { bd = d; bi = i; } } /* zawieszenie cierpi tylko od mocnych uderzeń blisko koła */ const s = (dv - 6) * .035 * clamp(1.45 - bd, 0, 1); this.bend[bi] = Math.min(1, this.bend[bi] + s); if (dv > 15 && bd < .8 && Math.random() < (dv - 15) * .04) this.flat[bi] = 1; /* opona pęka tylko przy ciężkim uderzeniu prosto w koło */ }
     return dv;
   }
-  /* koło uderzone o próg albo przy twardym lądowaniu */
-  kolo(i, s) { if (!DMG.mode) return; this.n++; this.bend[i] = Math.min(1, this.bend[i] + s * .5); if (this.bend[i] > .9 || s > .16 && Math.random() < s) this.flat[i] = 1; }
+  /* koło uderzone o próg albo przy twardym lądowaniu; max: dalej ten rodzaj uderzenia już nie psuje, pek: szansa na przebicie */
+  kolo(i, s, max = 1, pek = 0) { if (!DMG.mode || this.bend[i] >= max && !pek) return; this.n++; this.bend[i] = Math.max(this.bend[i], Math.min(max, this.bend[i] + s)); if (pek && Math.random() < pek) this.flat[i] = 1; }
   /* to samo dla punktu i normalnej w układzie świata */
   hitAt(o, px, pz, nx, nz, dv) { const c = Math.cos(o.yaw), s = Math.sin(o.yaw), X = px - o.x, Z = pz - o.z; return this.hit(clamp(c * X - s * Z, -this.hl, this.hl), clamp(s * X + c * Z, -this.hw, this.hw), c * nx - s * nz, s * nx + c * nz, dv); }
   /* ocieranie: tylko lakier */

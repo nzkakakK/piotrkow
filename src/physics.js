@@ -104,7 +104,7 @@ export class Car {
       this.vp += (w.front ? 1 : -1) * up * s * q * .042 * big; this.vr += side * up * s * q * .05 * big; this.vh += up * s * q * .028 * big;
       if (d > 0) { const br = s * .022 * Math.min(1, v / 9) * big; this.u *= 1 - br; if (w.front) this.w -= side * s * Math.min(v, 14) * .006 * big; }
       const sila = s * (d > 0 ? 1 : .5) * Math.min(1.4, v / 14); this.kraw = Math.max(this.kraw, sila); this.onKraw?.(sila, i);
-      if (d > .06 && v > 17 && this.dmg.on) { this.dmg.kolo(i, (v - 17) * .012 * s); } } }
+      if (d > .08 && v > 31 && this.dmg.on && !(this.t - (w.tk ?? -9) < 2)) { w.tk = this.t; this.dmg.kolo(i, Math.min(.05, (v - 31) * .005 * s), .2); } /* krawężnik najwyżej lekko rozreguluje zbieżność, i to dopiero powyżej 110 km/h; opony nie przebija */ } }
   /* odrywanie od ziemi: nadwozie ma własną prędkość pionową; gdy droga ucieka w dół szybciej, niż auto spada, koła tracą kontakt */
   skok(dt) {
     const W = this.wh, z0 = this.world.relief?.(this.x, this.z) || 0, h = Math.max(dt, 1e-3); let dg = z0 - (this.zg ?? z0); this.zg = z0; for (const w of W) if (!w.prog || w.dh < -.3) dg += (w.dh || 0) / 4; if (Math.abs(dg) > 1.2) { this.lot = 0; this.vz = 0; return; }
@@ -112,7 +112,7 @@ export class Car {
     if (!this.lot) { const vn = this.vz - G * dt, luz = (vn - vg) * dt; /* w stronę ziemi trzyma skok zawieszenia, dlatego drobne nierówności nie odrywają auta */
       this.luz = Math.max(0, (this.luz || 0) + luz); if (this.luz > .035 && this.speed > 7) { this.lot = this.luz; this.vz = vn; this.tlot = 0; } else if (luz <= 0) { this.luz = 0; this.vz = damp(this.vz, clamp(vg, -9, 5), 30, dt); } else this.vz = vn; if (this.speed < 5) { this.vz = 0; this.luz = 0; } return; }
     this.vz -= G * dt; this.lot += (this.vz - vg) * dt; this.tlot += dt; if (this.lot > 0) { this.vp -= (this.pitch + .02) * dt * .8; return; }
-    const ud = vg - this.vz; this.lot = 0; this.luz = 0; this.vz = vg; const s = Math.min(1.8, Math.max(0, ud) / 3); this.vh -= Math.min(2.4, ud * .55); this.vp -= s * .22; this.kraw = Math.max(this.kraw || 0, s); if (ud > .8) this.onKraw?.(s, -1, this.tlot); if (ud > 6.5 && this.dmg.on) for (let i = 0; i < 4; i++) this.dmg.kolo(i, (ud - 6.5) * .05); }
+    const ud = vg - this.vz; this.lot = 0; this.luz = 0; this.vz = vg; const s = Math.min(1.8, Math.max(0, ud) / 3); this.vh -= Math.min(2.4, ud * .55); this.vp -= s * .22; this.kraw = Math.max(this.kraw || 0, s); if (ud > .8) this.onKraw?.(s, -1, this.tlot); if (ud > 9 && this.dmg.on) for (let i = 0; i < 4; i++) this.dmg.kolo(i, (ud - 9) * .04, .6, ud > 13 ? .15 : 0); }
   /* silnik gaśnie i odpala: ręcznie (E), sam po wejściu do auta albo po wciśnięciu gazu; uszkodzony kręci dłużej, zalany nie odpali */
   odpal() { if (!this.zga || this.roz > 0) return; this.roz = this.sp.elek ? .15 : this.dmg.on && this.dmg.eng < .45 ? 1.9 : .85; }
   zgas() { this.zga = true; this.roz = 0; this.zgt = .7; }
