@@ -1,6 +1,6 @@
 // Warsztat w hali przy Kostromskiej: wjazd pod podnośnik, zamykana brama, mechanicy, lista napraw z cenami i kamera wokół auta.
 // Obrys hali według map; wystrój i nazwa są przyjęte. Układ lokalny: u w głąb hali (na wschód), v na południe, początek pośrodku zachodniej ściany
-import { WER, SPECS, wersja } from './physics.js';
+import { WER, SPECS, zDodatkami } from './physics.js';
 import { T, build, colMat, mat4, clamp, damp, lerp, rng } from './core.js';
 import { A } from './peds.js';
 const PI = Math.PI, OX = 608.865, OZ = 293.505, TA = .1877, CS = Math.cos(TA), SN = Math.sin(TA), D = 9.55, L0 = 54.9, UI = 24, H = 5.8, LU = 11, LV = -4.6, GW = 4.3, GH = 4.2;
@@ -92,7 +92,7 @@ export function createWarsztat(world, game) { // game: { scene, P, foot, car(), 
     S.t += dt; if (S.st === 'wjazd') { const k = ez(clamp(S.t / 1.6, 0, 1)); poza(c, k); if (S.t > 2.1) { S.pu = undefined; menu(); } }
     else if (S.st === 'menu') { S.h = damp(S.h, .35, 2, dt); poza(c, 1); if (S.zak) S.zak.length ? praca() : (S.st = 'dol', S.t = 0); else if (!game.oknoOtwarte()) { S.zak = []; } }
     else if (S.st === 'praca') { const g1 = ez(clamp(S.t / 1.8, 0, 1)), kon = S.T; S.h = lerp(.35, 1.95, g1); if (S.zak.some(q => q.k === 'silnik' || q.k === 'zal')) S.h = lerp(.35, .55, g1); poza(c, 1); const kr = (kon - 1.8) / S.n, i = Math.floor((S.t - 1.8) / kr); if (S.t > 1.8 && (S.iskry -= dt) < 0) { S.iskry = .12 + Math.random() * .5; const q = S.zak[clamp(i, 0, S.n - 1)], [du, dv] = { przod: [2.2, .7], tyl: [-2.2, .6], lewy: [0, -.95], prawy: [0, .95], zaw: [1.4, .75], opony: [-1.4, .8], silnik: [1.7, .1], zal: [1.6, 0] }[q.k] || [0, 0]; if (q.k === 'silnik' || q.k === 'zal' || q.k === 'opony') game.audio.klucz?.(); else { iskra(LU + du, LV + dv, S.h + .6, 7); game.audio.spaw?.(); } }
-      while (S.zrob < S.n && S.t > 1.8 + kr * (S.zrob + .8)) { const q = S.zak[S.zrob++]; if (q.wer !== undefined) { c.sp = wersja(c.sp.type, q.wer); game.cfg.wer = { ...game.cfg.wer, [c.sp.type]: q.wer }; game.save(); } else c.dmg.napraw(q.k); c.flN = c.dmg.flat.reduce((a, b) => a + b, 0); game.toast(q.n + ': gotowe'); game.audio.klucz?.(); } if (S.t > kon) { S.zrobione = 1; maska(0); idz(Z[1], LU - 3.4, LV + 2.1, .9 + PI / 2, 'idle'); idz(Z[2], Z[2].u0, Z[2].v0, 0, 'idle'); if (c.dmg.lista().length) menu(); else { S.st = 'dol'; S.t = 0; game.audio.podnosnik?.(); } } }
+      while (S.zrob < S.n && S.t > 1.8 + kr * (S.zrob + .8)) { const q = S.zak[S.zrob++]; if (q.wer !== undefined) { c.sp = zDodatkami(c.sp.type, q.wer, game.cfg.dod?.[c.sp.type]); game.cfg.wer = { ...game.cfg.wer, [c.sp.type]: q.wer }; game.save(); } else c.dmg.napraw(q.k); c.flN = c.dmg.flat.reduce((a, b) => a + b, 0); game.toast(q.n + ': gotowe'); game.audio.klucz?.(); } if (S.t > kon) { S.zrobione = 1; maska(0); idz(Z[1], LU - 3.4, LV + 2.1, .9 + PI / 2, 'idle'); idz(Z[2], Z[2].u0, Z[2].v0, 0, 'idle'); if (c.dmg.lista().length) menu(); else { S.st = 'dol'; S.t = 0; game.audio.podnosnik?.(); } } }
     else if (S.st === 'dol') { S.h = damp(S.h, 0, 3.2, dt); poza(c, 1); if (S.t > 1.7) wyjazd(); } else if (S.st === 'wyjazd') poza(c, 1);
   }
   /* kamera: powolny łuk wokół auta, w czasie pracy ujęcia na zmianę */

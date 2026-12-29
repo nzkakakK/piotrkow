@@ -285,6 +285,8 @@ def zrob(a):
     bh, ih = lod1(N, 48000, .0007); ih, bh = (ih, bh) if len(ih) < 95000 * 3 else lodn(N, 60000, .002)[::-1]; b0, i0 = lodn(N, 17000, .003) if o.get('n2p') else lod(N, BUD['n0'], .004); b1, i1 = lodn(N, 4300, .02) if o.get('n2p') else lod(N, BUD['n1'], .02); b2, i2 = (lodn if o.get('n2p') else lod)(N.maska(np.isin(N.A.reshape(-1, 3)[:, 0], (0, 1, 3, 5, 6, 2))), BUD['n2'], .03); (k0, j0), (k1, j1) = (kolo_wl(kolo, o['wl'])) if o.get('wl') else [(lambda r: (r[0], r[1][:1500]))(lod1(kolo, 500, .05, 1))] * 2 if o.get('n2p') else (lod(kolo, BUD['k0'], .01), lod(kolo, BUD['k1'], .05)); w0 = lod(Wn, BUD['w0'], .01) if wn.any() else None
     from widok import cien_szczelin
     (bh, ih), (b0, i0), (b1, i1), (b2, i2) = [cien_szczelin(*q_, N.maska(N.A[::3] != 4).P if o.get('chrombez') else N.P) for q_ in ((bh, ih), (b0, i0), (b1, i1), (b2, i2))]
+    if o.get('chrombez'): # listwy drzwi leżą na blasze: bez cienia szczeliny na samej listwie
+        for q_ in (bh, b0, b1, b2): x_ = q_.P[:, 0] + 1.38; q_.O[(abs(q_.P[:, 1] - (.6185 - .06 * x_)) < .032) & (abs(q_.P[:, 2]) > .8) & (x_ > .45) & (x_ < 2.28)] = 0
     # lampy, fotel kierowcy
     def lampa(ps, sg):
         q = N.P[np.isin(N.A, ps) & (N.P[:, 0] * sg > 0)]

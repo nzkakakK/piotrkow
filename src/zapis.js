@@ -1,5 +1,5 @@
 // Zapis gry: automatyczny i trzy miejsca, w pamięci przeglądarki, z możliwością wyniesienia do pliku
-const KL = 'piotrkow-zapisy', WER = 1, POLA = ['cash', 'dlug', 'pkt', 'zakaz', 'hist', 'stat', 'pal', 'day', 'look', 'dno', 'shoes', 'umb', 'lamp', 'gifts', 'bank', 'wer', 'plate', 'dmg', 'start7'];
+const KL = 'piotrkow-zapisy', WER = 1, POLA = ['cash', 'dlug', 'pkt', 'zakaz', 'hist', 'stat', 'pal', 'day', 'look', 'dno', 'shoes', 'umb', 'lamp', 'gifts', 'bank', 'wer', 'dod', 'plate', 'dmg', 'start7'];
 export function createZapis(cfg, zbierz) { // zbierz(): stan świata albo null, gdy nie da się teraz zapisać
   let w = {}; try { w = JSON.parse(localStorage.getItem(KL) || '{}') || {}; } catch { w = {}; } const utrwal = () => { try { localStorage.setItem(KL, JSON.stringify(w)); return true; } catch { return false; } }, kopia = o => JSON.parse(JSON.stringify(o));
   const ok = z => z && z.w === WER && z.s && Number.isFinite(z.s.x) && Number.isFinite(z.s.z) && Math.abs(z.s.x) < 2e4 && Math.abs(z.s.z) < 2e4 && typeof z.s.veh === 'string' && z.c && typeof z.c === 'object' && Number.isFinite(z.c.cash);
