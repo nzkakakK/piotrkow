@@ -40,6 +40,7 @@ U.uNz = { value: (() => {
 export const pustyKub = new T.WebGLCubeRenderTarget(2).texture; U.uEnv.value = pustyKub;
 export const NOISE = `
 uniform sampler2D uNz;
+float hcal(float x, float y, float s){ uint h=uint(int(x)+4096)*374761393u+uint(int(y)+64)*668265263u+uint(int(s))*2246822519u; h=(h^(h>>13u))*1274126177u; return (float((h^(h>>16u))&4095u)+.5)/4096.; } /* całkowity skrót: na każdej karcie i w JS ta sama liczba */
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ return texture2D(uNz,p/32.).g; }
 float fbm(vec2 p){ return texture2D(uNz,p/32.).r; }

@@ -84,25 +84,49 @@ def satelita():
         return unary_union(out).buffer(1.6).buffer(-3).buffer(1.5).simplify(.7) if out else Polygon()
     return obr(ziel, 45), obr(szary, 130), np.where((2 * g - r - b > .24 * np.maximum(L, 25)) & (g > b * 1.10), -1, np.where(L > 74, 1, 0)).astype(np.int8) # -1 zieleń, 1 jasny bruk lub asfalt, 0 cień albo ciemne auto
 ZIEL, SZARY, TWARDE = satelita()
-# rzędy aut prostopadle do dróg osiedlowych: miejsce powstaje tam, gdzie na zdjęciu wzdłuż drogi jest utwardzony pas głębokości auta
+# rzędy zaparkowanych aut widoczne na zdjęciu satelitarnym: wzdłuż ulic i dróg osiedlowych szuka się powtarzalnego wzoru auto - przerwa co ok. 2,5 m; miejsce powstaje tylko tam, gdzie naprawdę parkują
 PSL = []; pasy_ = []
-if TWARDE is not None:
-    zaj = unary_union([BU.buffer(.8), road.buffer(.6), svc.buffer(.05), unary_union(parkp) if parkp else Polygon(), plat]); from shapely import prepare as _p0; _p0(zaj); tw = lambda x, z: TWARDE[int(z - Y0_ + 10), int(x - X0_ + 10)] if 0 <= x - X0_ + 10 < 420 and 0 <= z - Y0_ + 10 < 420 else -1
-    for e in serv + [q for q in drive if q['cl'] == 'living_street']:
-        if e['tun'] or e['g'].length < 14: continue
-        Lg = e['g'].length; n_ = int((Lg - 5) // 2.55)
-        for sd in (-1, 1):
-            run = []
-            for i_ in range(n_ + 1):
-                ok_ = i_ < n_
-                if ok_:
-                    s0_ = 3.5 + i_ * 2.55; p0, p1 = e['g'].interpolate(s0_ - .5), e['g'].interpolate(s0_ + .5); tx, tz = p1.x - p0.x, p1.y - p0.y; l_ = math.hypot(tx, tz) or 1; tx /= l_; tz /= l_; nx, nz = -tz * sd, tx * sd; mx, mz = (p0.x + p1.x) / 2, (p0.y + p1.y) / 2; w2 = e['w'] / 2; c_ = (mx + nx * (w2 + 2.55), mz + nz * (w2 + 2.55)); an_ = math.atan2(nz, nx)
-                    v_ = [tw(mx + nx * (w2 + q), mz + nz * (w2 + q)) for q in (.8, 1.7, 2.6, 3.5, 4.4)]; ok_ = v_.count(-1) <= 1
-                    if ok_: r_ = rotate(box(c_[0] - 2.35, c_[1] - 1.1, c_[0] + 2.35, c_[1] + 1.1), an_, use_radians=True); ok_ = not zaj.intersects(r_)
-                if ok_: run.append((c_, an_, sum(q > 0 for q in v_), rotate(box(c_[0] - 2.7, c_[1] - 1.45, c_[0] + 2.5, c_[1] + 1.45), an_, use_radians=True)))
-                else:
-                    if len(run) >= 4 and sum(q[2] for q in run) >= len(run) * 1.6: PSL += [(q[0], q[1]) for q in run]; pasy_ += [q[3] for q in run]
-                    run = []
+FOTO = os.path.join(SRC, 'kom', f'{CI}_{CJ}.jpg')
+if TWARDE is not None and os.path.exists(FOTO):
+    from PIL import Image as _I; from scipy.ndimage import uniform_filter1d
+    _a = np.asarray(_I.open(FOTO).convert('RGB')).astype(np.float32); _L = _a.mean(2); _Z = ((2 * _a[..., 1] - _a[..., 0] - _a[..., 2] > .24 * np.maximum(_L, 25)) & (_a[..., 1] > _a[..., 2] * 1.10)).astype(np.float32); _H, _W = _L.shape
+    def pr(M, x, z): i = np.clip(((x - X0_ + 10) * 2).astype(int), 0, _W - 1); j = np.clip(((z - Y0_ + 10) * 2).astype(int), 0, _H - 1); return M[j, i]
+    zaj = unary_union([BU.buffer(1.2), road.buffer(-.5), unary_union(parkp) if parkp else Polygon(), plat, U(lambda r: r['class'] in ('pitch', 'playground', 'cemetery', 'track', 'swimming_pool')).buffer(1)]); domki = unary_union([p.buffer(8) for p, t_ in bl if 55 < p.area < 210]); from shapely import prepare as _p0; _p0(zaj); _p0(domki); lat_ = np.arange(-1.7, 1.75, .5); KR = .5; ob_ = box(X0_ - 8, Y0_ - 8, X0_ + 408, Y0_ + 408); mam = []
+    def plac(q): i_ = np.clip((q[:, 0] - X0_ + 10).astype(int), 0, 419); j_ = np.clip((q[:, 1] - Y0_ + 10).astype(int), 0, 419); return uniform_filter1d((TWARDE[j_, i_] > 0).astype(np.float32), 13) > .7
+    for e in serv + [q for q in drive if q['cl'] in ('living_street', 'residential', 'unclassified', 'tertiary') and not q['rb']]:
+        if e['tun'] or e['g'].length < 14 or not e['g'].intersects(ob_): continue
+        Lg = e['g'].length; ss = np.arange(1, Lg - 1, KR); pt = np.array([e['g'].interpolate(s).coords[0] for s in ss]); q1 = np.array([e['g'].interpolate(min(Lg, s + .6)).coords[0] for s in ss]) - np.array([e['g'].interpolate(max(0, s - .6)).coords[0] for s in ss]); q1 /= np.maximum(np.linalg.norm(q1, axis=1, keepdims=True), 1e-6)
+        if len(ss) < 24: continue
+        for sd, pas_ in [(q, t) for t in range(6 if e['cl'] != 'tertiary' else 1) for q in (-1, 1)]: # pas 0: przy samej jezdni; dalsze: kolejne rzędy na placu równoległym do drogi, tylko gdy przed rzędem jest utwardzony przejazd
+            n_ = np.column_stack([-q1[:, 1], q1[:, 0]]) * sd; naj = None
+            for o_ in np.arange(-1.2, 3.3, .5) + pas_ * 4.5:
+                D_ = e['w'] / 2 + o_ + 2.4; P_ = pt[:, None, :] + n_[:, None, :] * (D_ + lat_)[None, :, None]; m2 = pr(_L, P_[..., 0], P_[..., 1]); v = m2.mean(1); g_ = pr(_Z, P_[..., 0], P_[..., 1]).mean(1)
+                d_ = v - uniform_filter1d(v, 11); k_ = 5; a0 = uniform_filter1d(d_ * d_, 21); ak = uniform_filter1d(d_ * np.roll(d_, k_), 21) / np.maximum(a0, 1); al = uniform_filter1d(d_ * np.roll(d_, 3), 21) / np.maximum(a0, 1) # siła wzoru i powtarzalność co 2,5 m, bez powtarzalności co 1,5 m
+                dl = m2 - uniform_filter1d(m2, 11, axis=0); sp = a0 / np.maximum(uniform_filter1d((dl * dl).mean(1), 21), 1) # spójność w poprzek: auto stojące prostopadle jest jednolite na całej długości, cień drzewa nie
+                sc = np.sqrt(np.maximum(a0, 0)) * ((ak - al * .5 > .16) | (sp > .52) & (ak - al * .5 > -.12)) * (sp > .36) * (uniform_filter1d(g_, 17) < (.3 if pas_ else .43)); sc = sc if not pas_ else sc * np.maximum(plac(pt + n_ * (D_ - 4.6)), plac(pt + n_ * (D_ + 4.6))); w_ = np.where(sc > 9.5, sc, 0).sum()
+                if naj is None or w_ > naj[0]: naj = (w_, o_, sc, v, g_)
+            w_, o_, sc, v, g_ = naj
+            if os.environ.get('DBG') == '2' and pas_ == 0: print('dr', e['cl'], [round(t) for t in pt[len(pt) // 2]], sd, round(w_), o_, round(float(Lg)), 'sygn %.1f' % float(np.median(np.sqrt(np.maximum(a0, 0)))))
+            if w_ < 9.5 * 14: continue
+            on = sc > 9.5; i = 0
+            while i < len(on):
+                if not on[i]: i += 1; continue
+                j = i
+                while j < len(on) and (on[j] or on[j:j + 10].any()): j += 1
+                a_, b_ = max(0, i - 6), min(len(on), j + 6); i = j
+                if (b_ - a_) * KR < 10: continue
+                best = max(range(5), key=lambda f: abs(sum(v[q] - (v[max(a_, q - 2)] + v[min(b_ - 1, q + 2)]) / 2 for q in range(a_ + f, b_, 5)))); D_ = e['w'] / 2 + max(o_, .1) + 2.4
+                nowe = []
+                for q in range(a_ + best, b_, 5):
+                    if q >= len(ss): break
+                    c_ = pt[q] + n_[q] * D_; an_ = math.atan2(n_[q][1], n_[q][0]); r_ = rotate(box(c_[0] - 2.3, c_[1] - 1.05, c_[0] + 2.3, c_[1] + 1.05), an_, use_radians=True)
+                    if zaj.intersects(r_) or domki.intersects(r_) or any(abs(c_[0] - m[0]) + abs(c_[1] - m[1]) < 6 and math.hypot(c_[0] - m[0], c_[1] - m[1]) < (2.2 if abs(math.cos(an_ - m[2])) > .9 else 3.4) for m in mam): continue
+                    nowe.append((q, c_, an_))
+                gr_ = []; # tylko zwarte grupy: pojedyncze auto to nie parking
+                for t in nowe:
+                    if gr_ and t[0] - gr_[-1][-1][0] <= 5: gr_[-1].append(t)
+                    else: gr_.append([t])
+                for _, c_, an_ in [t for q in gr_ if len(q) >= (5 if pas_ else 3) for t in q]: mam.append((c_[0], c_[1], an_)); PSL.append(((float(c_[0]), float(c_[1])), an_)); pasy_.append(rotate(box(c_[0] - 2.75, c_[1] - 1.45, c_[0] + 2.5, c_[1] + 1.45), an_, use_radians=True))
 print('miejsca', CI, CJ, len(PSL)) if os.environ.get('DBG') else 0
 PASY = pg(unary_union(pasy_).buffer(.4).buffer(-.4)) if pasy_ else Polygon()
 if not ZIEL.is_empty: yard = pg(yard.difference(ZIEL))
@@ -468,7 +492,7 @@ def rects(p, depth=0): # podział obrysu na prostokąty
         o += k
     return o
 ELEW = [(float(q[0]), float(q[1]), int(q[2]), q[3]) for q in (l.split() for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'elewacje.txt'), encoding='utf8') if l[0] != '#')]; elew = lambda c: next((q for q in ELEW if abs(q[0] - c.x) < 1.5 and abs(q[1] - c.y) < 1.5), None)
-elw = []; colliders = []; labels = []; balc = []; doors = []; fronts = []; cnt = {}
+colliders = []; labels = []; balc = []; doors = []; fronts = []; cnt = {}
 roadlines = STRtree([e['g'] for e in edges] or [LineString([(CX, CZ), (CX + 1, CZ)])]); 
 btree2 = STRtree([p for p, _ in bl])
 import obiekty as OBJ, osiedle as OSI
@@ -494,7 +518,7 @@ for bi, (p, r) in enumerate(bl):
         m, n, L, s_ = fr[bi]; dd_, par_, nr_ = frd[bi]
         if ce.x <= (-ce.y * .27 + 3): _, k_, t_ = OSI.dom_zach(OS, m, n, L, p.area / L, dd_, par_ < 0, abs(nr_)); OS.kol += k_; MOD.append(p); continue
         _, k_, t_ = OSI.dom(OS, m, n, L, p.area / L, dd_, ce.x > (-ce.y * .27 + 3), par_ < 0, abs(nr_)); OS.kol += k_; TARASY.append(t_); MOD.append(p); continue
-    if bi in fr and not ko and not LIS(ce) and 5.4 < fr[bi][2] < 8.2 and 7.5 < p.area / fr[bi][2] < 14 and frd[bi][0] > 3.2 and int(abs(float(fr[bi][1] @ fr[bi][0])) // 40 * 7 + abs(float(fr[bi][1][0])) * 9) % 5 < 2 and not OBJ.znajdz(p): # ten sam typ segmentów w części innych szeregów
+    if bi in fr and not ko and not LIS(ce) and not (1150 < ce.x < 2950 and 700 < ce.y < 1720) and not hard.intersects(LineString([fr[bi][0], (fr[bi][0][0] + fr[bi][1][0] * min(frd[bi][0], 9), fr[bi][0][1] + fr[bi][1][1] * min(frd[bi][0], 9))]).buffer(fr[bi][2] / 2 - .2, cap_style='flat')) and 5.4 < fr[bi][2] < 8.2 and 7.5 < p.area / fr[bi][2] < 14 and frd[bi][0] > 3.2 and int(abs(float(fr[bi][1] @ fr[bi][0])) // 40 * 7 + abs(float(fr[bi][1][0])) * 9) % 5 < 2 and not OBJ.znajdz(p): # ten sam typ segmentów w części innych szeregów
         m, n, L, s_ = fr[bi]; dd_, par_, nr_ = frd[bi]; _, k_, t_ = OSI.dom_zach(OS, m, n, L, p.area / L, dd_, par_ < 0, abs(nr_), dd_ > 5.5); OS.kol += k_; MOD.append(p); continue
     ob_ = OBJ.znajdz(p)
     if ob_: # charakterystyczny budynek: własny model zamiast ogólnej elewacji
@@ -555,7 +579,7 @@ for bi, (p, r) in enumerate(bl):
                 if sh < .8: continue
                 yh, m, ux, uz = gable(o, q, h, rc, st, wc, seed, (.5 if along is not None else slope), hp and along is None, .2 if st == 'shed' else .45, along)
                 if k == 0 and st in ('house', 'kam'): c_ = m + ux * (seed % 5 - 2) * .6 + uz * .7; boxm(o, c_[0], c_[1], h, yh + .7, .9, .5, math.atan2(ux[1], ux[0]), 'plain', 22)
-                if k == 0 and st == 'kam' and 1500 < ce.x < 2480 and 830 < ce.y < 1160: # kominy ceglane z czapami, lukarny, wyłazy, anteny
+                if k == 0 and st == 'kam': # kominy ceglane z czapami, lukarny, wyłazy, anteny
                     lg_ = max(math.dist(*[q.exterior.coords[i] for i in (0, 1)]), math.dist(*[q.exterior.coords[i] for i in (1, 2)])); a_ = math.atan2(ux[1], ux[0]); nk_ = max(1, int(lg_ // 7)); sl_ = (yh - h) / (sh / 2)
                     for i_ in range(nk_):
                         t_ = ((i_ + .5) / nk_ - .5) * lg_ * .9 + (seed * (i_ + 3) % 7 - 3) * .25; sg_ = 1 if (seed + i_) % 2 else -1; c_ = m + ux * t_ + uz * sg_ * min(1.1, sh * .12); w_ = .8 + (seed * (i_ + 1) % 4) * .28; boxm(o, *c_, yh - .9, yh + .95, w_, .55, a_, 'plain', 25 if (seed + i_) % 3 else 27); boxm(o, *c_, yh + .95, yh + 1.05, w_ + .16, .71, a_, 'plain', 16)
@@ -581,21 +605,9 @@ for bi, (p, r) in enumerate(bl):
                 q_ = p.minimum_rotated_rectangle.exterior.coords; a_ = math.atan2(q_[1][1] - q_[0][1], q_[1][0] - q_[0][0]); g_ = rotate(box(x_ - b_ / 2, z_ - b_ / 2, x_ + b_ / 2, z_ + b_ / 2.001), a_, use_radians=True); walls(o, g_.exterior, 0, h_, 'church', wc, seed, 2 if h_ > 20 else 1)
                 boxm(o, x_, z_, h_, h_ + .4, b_ + .7, b_ + .7, a_, 'plain', 13); gable(o, g_, h_ + .4, k_, 'plain', wc, 0, c_ / (b_ / 2), True, .15); boxm(o, x_, z_, h_ + c_ - .2, h_ + c_ + 2, .12, .12, a_, 'plain', 23); boxm(o, x_, z_, h_ + c_ + 1.2, h_ + c_ + 1.35, .8, .12, a_, 'plain', 23)
     walls(o, p.exterior, 0, h, st, wc, seed, fl)
-    if st == 'kam' and fl > 1 and 1500 < ce.x < 2480 and 830 < ce.y < 1160: # plastyczne elewacje kamienic (na razie dworzec - Słowackiego - rynek): ściany od ulicy
-        q = list(p.exterior.coords); q = q[::-1] if p.exterior.is_ccw else q; bw_ = BAY['kam'][0]
-        for (x0, z0), (x1, z1) in zip(q, q[1:]):
-            L_ = math.hypot(x1 - x0, z1 - z0)
-            if L_ < 5: continue
-            nx, nz = -(z1 - z0) / L_, (x1 - x0) / L_; m_ = Point((x0 + x1) / 2 + nx * 1.5, (z0 + z1) / 2 + nz * 1.5)
-            if any(bl[j][0] is not p and bl[j][0].contains(m_) for j in btree2.query(m_)) or roadlines.geometries[roadlines.nearest(m_)].distance(m_) > 17 and any(bl[j][0] is not p and bl[j][0].area > 25 for j in btree2.query(LineString([m_, (m_.x + nx * 15, m_.y + nz * 15)]), 'intersects')): continue
-            elw.append([R2(x0), R2(z0), R2(x1), R2(z1), round(L_ / bw_), fl, R2(h), seed, wc])
     if bi in fr and st == 'house':
         m, n, L, s_ = fr[bi]; k = L / 6.5; R_ = np.array([n[1], -n[0]]); fronts.append([R2(m[0]), R2(m[1]), round(math.atan2(n[0], n[1]), 3), R2(L), s_, wc, seed % 5]); g = m - R_ * s_ * 1.45 * k
         colliders.append([[R2(v) for v in g + R_ * i * 1.55 * k + n * j] for i, j in ((-1, 0), (1, 0), (1, 1.1), (-1, 1.1))] + [[2.8]])
-    if st == 'kam': # gzymsy: nad parterem i pod dachem
-        for y_, d0_, h_ in ((3.45, .12, .18), (h - .35, .28, .35)):
-            e_ = p.buffer(d0_, join_style='mitre')
-            for q in polys(e_): walls(o, q.exterior, y_, y_ + h_, 'plain', 13, seed, 0, plain=True); flat(o, q.difference(p.buffer(-.02)) if q.difference(p.buffer(-.02)).geom_type == 'Polygon' else q, y_ + h_, 'plain', 13, seed)
     if pitched != 'ok':
         par = .5 if st in ('block', 'modern', 'office', 'retail') else .15; inn = p.buffer(-.3, join_style='mitre'); y = h + par
         walls(o, p.exterior, h, y, 'plain', wc if st != 'garage' else 23, seed, 0, plain=True); flat(o, p, h + .02, 'roofFlat', {None: 0, 9: 0, 0: 3}.get(dk, dk), seed)
@@ -606,7 +618,23 @@ for bi, (p, r) in enumerate(bl):
             g = p.minimum_rotated_rectangle; co = np.array(g.exterior.coords); L = [co[1] - co[0], co[2] - co[1]]; L = max(L, key=np.linalg.norm); an = math.atan2(L[1], L[0]); u = L / np.linalg.norm(L); n_ = max(1, int(np.linalg.norm(L) // 14))
             for k in range(n_):
                 c_ = np.array([ce.x, ce.y]) + u * ((k + .5) / n_ - .5) * np.linalg.norm(L)
-                if p.buffer(-1.5).contains(Point(*c_)): boxm(o, c_[0], c_[1], h, h + (2.6 if fl > 6 else 1.3), 3 if fl > 6 else 1.4, 2.4 if fl > 6 else .8, an, 'plain', 23)
+                if p.buffer(-1.5).contains(Point(*c_)): boxm(o, c_[0], c_[1], h, h + (2.6 if fl > 6 else 1.3), 3 if fl > 6 else 1.4, 2.4 if fl > 6 else .8, an, 'plain', 17); boxm(o, c_[0], c_[1], h + (2.6 if fl > 6 else 1.3), h + (2.75 if fl > 6 else 1.42), 3.3 if fl > 6 else 1.7, 2.7 if fl > 6 else 1.1, an, 'plain', 23)
+                v_ = np.array([-u[1], u[0]]); t_ = c_ + u * 3.4 # wywietrzniki, wyłaz i antena zbiorcza przy każdej klatce
+                if p.buffer(-1.5).contains(Point(*t_)):
+                    for e_ in range(3): boxm(o, *(t_ + u * e_ * .75), h, h + .85, .28, .28, an, 'plain', 19); boxm(o, *(t_ + u * e_ * .75), h + .85, h + .95, .42, .42, an, 'plain', 23)
+                    boxm(o, *(t_ + v_ * 2.2), h, h + .5, 1, .8, an, 'plain', 19)
+                    if (k + seed) % 2 == 0:
+                        b_ = t_ - v_ * 1.8; boxm(o, *b_, h, h + 3.4, .06, .06, an, 'plain', 23)
+                        for e_ in range(4): boxm(o, *b_, h + 2.1 + e_ * .34, h + 2.14 + e_ * .34, .04, 1.3 - e_ * .2, an, 'plain', 23)
+        if st in ('retail', 'office') and p.area > 260: # centrale, klimatyzatory i świetliki na halach i urzędach
+            g = p.minimum_rotated_rectangle; co = np.array(g.exterior.coords); L = [co[1] - co[0], co[2] - co[1]]; L = sorted(L, key=np.linalg.norm); an = math.atan2(L[1][1], L[1][0]); u = L[1] / np.linalg.norm(L[1]); v_ = L[0] / np.linalg.norm(L[0]); A_, B_ = np.linalg.norm(L[1]), np.linalg.norm(L[0]); in_ = p.buffer(-1.8)
+            for k in range(min(9, max(1, int(A_ // 11)))):
+                for q_ in range(min(4, max(1, int(B_ // 12)))):
+                    c_ = np.array([ce.x, ce.y]) + u * ((k + .5) / max(1, min(9, int(A_ // 11))) - .5) * A_ + v_ * ((q_ + .5) / max(1, min(4, int(B_ // 12))) - .5) * B_; t_ = (seed + k * 7 + q_ * 5) % 6
+                    if not in_.contains(Point(*c_)) or t_ == 5: continue
+                    if t_ < 2: boxm(o, *c_, h, h + 1.25, 2.1, 1.1, an, 'plain', 19); boxm(o, *c_, h + 1.25, h + 1.34, 1.7, .9, an, 'plain', 23); boxm(o, *(c_ + u * 1.6), h + .3, h + .7, 1.2, .5, an, 'plain', 20)
+                    elif t_ < 4 and st == 'retail': boxm(o, *c_, h, h + .38, 1.5, 1.5, an, 'plain', 16); boxm(o, *c_, h + .38, h + .56, 1.25, 1.25, an, 'glass', 0)
+                    else: boxm(o, *c_, h, h + .8, .9, .9, an, 'plain', 16); boxm(o, *c_, h + .8, h + .9, 1.05, 1.05, an, 'plain', 23)
     # balkony i wejścia: dłuższa ściana
     if st in ('block', 'modern') and fl > 1:
         q = list(p.exterior.coords); q = q[::-1] if p.exterior.is_ccw else q; W = sorted(((math.dist(a, b), a, b) for a, b in zip(q, q[1:])), key=lambda t: -t[0])
@@ -659,6 +687,26 @@ svl = unary_union([e['g'].buffer(2.3) for e in serv] + [road.buffer(.3)]); from 
 for p in parkp:
     if not DOM.contains(p) or p.area < 25: continue
     m = np.array(p.minimum_rotated_rectangle.exterior.coords); L = [m[1] - m[0], m[2] - m[1]]; k = int(np.linalg.norm(L[1]) > np.linalg.norm(L[0])); u = L[k] / np.linalg.norm(L[k]); v = np.array([-u[1], u[0]]); W, H = np.linalg.norm(L[k]), np.linalg.norm(L[1 - k]); c0 = np.array(p.minimum_rotated_rectangle.centroid.coords[0])
+    if p.buffer(-3.6).is_empty: # wąska zatoka przy drodze, często po łuku: miejsca układa się wzdłuż drogi, a nie w prostokącie
+        naj_ = []
+        for e in serv + drive:
+            if e['tun'] or e['cl'] in ('motorway', 'trunk') or e['g'].distance(p) > e['w'] / 2 + 3.5: continue
+            for sd in (-1, 1):
+                l_ = []; s_ = .6; Lg = e['g'].length
+                while s_ < Lg - .4:
+                    q = e['g'].interpolate(s_); d_ = dirat(e['g'], min(s_, Lg - .6)); nx, nz = -math.sin(d_) * sd, math.cos(d_) * sd; pr_ = LineString([(q.x + nx, q.y + nz), (q.x + nx * 13, q.y + nz * 13)]).intersection(p); k_ = 1.3
+                    if not pr_.is_empty and pr_.length > 1.7:
+                        r0 = Point(q).distance(pr_); dl_ = pr_.length; r0 = max(r0, e['w'] / 2 + .15); dl_ = min(dl_, Point(q).hausdorff_distance(pr_) - r0)
+                        if r0 < e['w'] / 2 + 4.5 and dl_ > 1.5:
+                            par = dl_ < 3.5; ds_ = r0 + (max(1.05, dl_ / 2) if par else max(2.35, dl_ / 2)); c = (q.x + nx * ds_, q.y + nz * ds_); a = d_ if par else d_ + math.pi / 2
+                            if not l_ or math.dist(c, l_[-1][:2]) >= (5.6 if par or l_[-1][3] else 2.45): l_.append((c[0], c[1], a, par))
+                            else: k_ = .2
+                    s_ += k_
+                if len(l_) > len(naj_): naj_ = l_
+        if len(naj_) >= 2:
+            for x_, z_, a, _ in naj_:
+                if inC(x_, z_) and not rotate(box(x_ - 2.1, z_ - .9, x_ + 2.1, z_ + .9), a, use_radians=True).intersects(BUb) and not any(math.hypot(x_ - q[0], z_ - q[1]) < 2.3 for q in slots): slots.append([R2(x_), R2(z_), round(a, 3)])
+            continue
     rows = []; 
     if H < 3.6: rows = [(0, 1)]
     elif H < 9: rows = [(0, 0)]
@@ -845,7 +893,7 @@ if not AERO.is_empty: w4 = np.where(in4(AERO.buffer(25)), 0, w4)
 w4 = gaussian_filter(w4.astype(np.float32), 1.0); w5 = np.array(Image.fromarray((w4 * 255).astype('u1')).resize((144 * 4, 144 * 4), Image.BILINEAR))[32:-32, 32:-32].astype(np.float32) / 255
 zi_ = ids[::2, ::2]; ziel = ((zi_ >= 11) & (zi_ <= 19)); od_ = distance_transform_edt(np.pad(ziel, 1, mode='edge'))[1:-1, 1:-1] * CS / 512; w5 *= np.clip((od_ - .4) / 4.2, .12, 1); w5 = np.where(Dr_ < 12.3, np.maximum(w5, np.clip((Dr_ - 1.2) / 5, 0, 1) * np.clip((np.array(Image.fromarray(dB_.astype('f4')).resize((576, 576), Image.BILINEAR))[32:-32, 32:-32] - 5) / 9, .15, 1)), w5)
 lk = gzip.compress((np.round((np.clip(Dr_, -3.5, 12.4) + 3.5) * 16).astype('u1')).tobytes() + (np.round(np.clip(w5, 0, 1) * 15) * 17).astype('u1').tobytes(), 6)
-W = dict(elw=elw, graves=graves, marks=[m for m in cl2(marks) if not PRok or PRB.distance(Point(m[0], m[1])) > 4], wies=wies, slots=slots, street=street, fences=fences, trees=trees, lamps=lamps, stops=cl2(stops), buildings=colliders, balconies=[b for b in balc], doors=doors, fronts=fronts, labels=labels,
+W = dict(graves=graves, marks=[m for m in cl2(marks) if not PRok or PRB.distance(Point(m[0], m[1])) > 4], wies=wies, slots=slots, street=street, fences=fences, trees=trees, lamps=lamps, stops=cl2(stops), buildings=colliders, balconies=[b for b in balc], doors=doors, fronts=fronts, labels=labels,
     rails=[[a, XY(l, .03)] for g, a in railc for l in lines(g.intersection(CELL))], benches=[[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] == 'bench' and r['g'].geom_type == 'Point' and ctr(r['g'])],
     pylons=[[R2(r['g'].centroid.x), R2(r['g'].centroid.y)] for r in infra if r['class'] == 'power_tower' and ctr(r['g'])], power=power,
     bins=[[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] in ('waste_basket', 'recycling', 'waste_disposal') and r['g'].geom_type == 'Point' and ctr(r['g'])],

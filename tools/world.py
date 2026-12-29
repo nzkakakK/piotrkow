@@ -307,11 +307,8 @@ for r in infra:
     zebra.append([R2(r['g'].x), R2(r['g'].y), round(dirat(e['g'], s), 3), R2(e['w']), k, R2(s), int(tag(r).get('crossing') == 'traffic_signals' or tag(r).get('crossing:signals') == 'yes')])
 zby = {}
 for z in zebra: zby.setdefault(z[4], []).append(z)
-for k, e in enumerate(main):
+for k, e in enumerate(main): # pas do lewoskrętu przy dworcu: znaki wpisane ręcznie z nagrania
     g = e['g']; L = g.length
-    if e['cl'] not in ('secondary', 'tertiary', 'primary', 'motorway', 'trunk') or (e['sub'] == 'link' and e['cl'] != 'motorway') or e['rb']: continue
-    t0 = 9 if len(deg[e['a']]) > 2 and e['cl'] != 'motorway' else 0; t1 = 9 if len(deg[e['b']]) > 2 and e['cl'] != 'motorway' else 0; s = t0; mw = e['cl'] == 'motorway' and e['sub'] != 'link'
-    zz = zby.get(k, []); zs = [z[5] for z in zz]
     if e.get('lewo'): # znaki pasa do lewoskrętu: podwójna ciągła od północy, wyłączone z ruchu na początku, przerywana między pasami, strzałki
         k_ = 1 if g.coords[-1][0] > g.coords[0][0] else -1; xs = lambda x: (x - g.coords[0][0]) / (g.coords[-1][0] - g.coords[0][0]) * L; kr = lambda x, o, l, w, da=0: (lambda p, a: marks.append([R2(p.x - math.sin(a) * o), R2(p.y + math.cos(a) * o), round(a + da, 3), l, w]))(g.interpolate(xs(x)), dirat(g, xs(x)) + (0 if k_ > 0 else math.pi))
         for x in np.arange(1562, 1587, 3): kr(x, -1.85, 3.05, .12); kr(x, -1.6, 3.05, .12)
@@ -321,31 +318,80 @@ for k, e in enumerate(main):
         for x in (1572.5, 1582):
             kr(x, -.2, 2.2, .16); kr(x + 1.1, -.65, 1, .16, math.pi / 2); kr(x + .85, -1.15, .75, .14, .8); kr(x + 1.35, -1.15, .75, .14, -.8)
             kr(x, 3.6, 3, .16); kr(x + 1.3, 3.4, .8, .15, .5); kr(x + 1.3, 3.8, .8, .15, -.5)
-    elif not e['ow'] and e['w'] > 6.2: # podwójna ciągła: cała Słowackiego w śródmieściu, gdzie indziej dojazdy do skrzyżowań i okolice przejść
-        cal = e['n'] == 'Juliusza Słowackiego' and 1395 < g.centroid.x < 1930; sk = [d for d, n_ in ((0, e['a']), (L, e['b'])) if len(deg[n_]) > 2]; n_ = max(1, round((L - t0 - t1) / 3)); kr_ = (L - t0 - t1) / n_; prz = []
-        for i in range(n_ if L > t0 + t1 + 2 else 0):
-            m_ = t0 + (i + .5) * kr_; blisko = min([abs(m_ - q) for q in zs] or [99])
-            if blisko < 3.9 or not (cal or blisko < 22 or any(abs(m_ - q) < 38 for q in sk)): continue
-            p = g.interpolate(m_); a = dirat(g, m_); prz.append(m_)
-            for o in (-.13, .13): marks.append([R2(p.x - math.sin(a) * o), R2(p.y + math.cos(a) * o), round(a, 3), R2(kr_ + .06), .12])
-        while s < L - t1 - 1:
-            if not any(abs(s + 1 - q) < 5 for q in zs) and not any(abs(s + 1 - q) < 3.2 for q in prz): p = g.interpolate(s + 1); marks.append([R2(p.x), R2(p.y), round(dirat(g, s + 1), 3), 2.6, .13])
-            s += 6
-    if e.get('lewo'): s = L
-    while s < L - t1 - 1 and not (e['cl'] == 'motorway' and not mw):
-        if not any(abs(s + 1 - q) < 5 for q in zs) and not (e['ow'] and e['cl'] == 'tertiary'):
-            p = g.interpolate(s + 1); a = dirat(g, s + 1)
-            for o in ((-1.85, 1.85) if mw or e['ow'] and e['w'] > 10 else (0,)): marks.append([R2(p.x - math.sin(a) * o), R2(p.y + math.cos(a) * o), round(a, 3), 4 if mw else 2.6, .13])
-        s += 12 if mw else 6
-    for sd in (1, -1):
-        for ln in lines(g.offset_curve(sd * (e['w'] / 2 - .25))):
-            for q in lines(substring(ln, t0, max(t0 + .1, ln.length - t1))):
-                c = list(q.simplify(.1).coords)
-                for a, b in zip(c, c[1:]):
-                    l = math.dist(a, b); n = max(1, int(l // 12))
-                    for i in range(n):
-                        m = (i + .5) / n; x, z = a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m
-                        if not any(math.hypot(x - q_[0], z - q_[1]) < 6 for q_ in zz): marks.append([R2(x), R2(z), round(math.atan2(b[1] - a[1], b[0] - a[0]), 3), R2(l / n + .03), .12])
+# linie rysuje się na całych ciągach ulic, a nie na odcinkach danych: bez przerw w przypadkowych miejscach i bez wchodzenia w skrzyżowania.
+# dwukierunkowe: oś przerywana, przed skrzyżowaniem i przejściem podwójna ciągła; jednokierunkowe o dwóch pasach: linia między pasami, przed skrzyżowaniem ciągła.
+# linie krawędziowe tylko poza zabudową i na drogach szybkich, bo w mieście jezdnię kończy krawężnik
+RANGA = {'motorway': 6, 'trunk': 5, 'primary': 4, 'secondary': 3, 'tertiary': 2}; mtree = STRtree([e['g'] for e in main]); ztree = STRtree([Point(z[0], z[1]) for z in zebra] or [Point(1e9, 1e9)]); btr = STRtree([r['g'] for r in bld]); swiatla = STRtree([r['g'] for r in infra if r['class'] == 'traffic_signals'] or [Point(1e9, 1e9)])
+grupy = {}
+for k, e in enumerate(main):
+    if e['cl'] in RANGA and not e['rb'] and not e.get('lewo') and not (e['sub'] == 'link' and e['cl'] != 'motorway'): grupy.setdefault((e['n'], e['cl'], round(e['w'], 1), bool(e['ow']), e['sub'] == 'link'), []).append(k)
+def linia(g, s0, s1, o, w=.12, krok=4): # ciągła wzdłuż osi, podzielona tak, by trzymała się łuku
+    n = max(1, int(math.ceil((s1 - s0) / krok))); d = (s1 - s0) / n
+    for i in range(n): m = s0 + (i + .5) * d; p, a = g.interpolate(m), dirat(g, min(m, g.length - .3)); marks.append([R2(p.x - math.sin(a) * o), R2(p.y + math.cos(a) * o), round(a, 3), R2(d + .05), w])
+for (n_, cl, w, ow, lk), ks in grupy.items():
+    zb = set(ks); gg = [main[k]['g'] for k in ks]; mw = cl == 'motorway'; srodek = [-1.85, 1.85] if mw and not lk and w > 9 else [0] if (ow and w > 6.5 or not ow and w > 5.8) and not lk else []
+    for g in lines(linemerge(gg) if len(gg) > 1 else gg[0]):
+        L = g.length
+        if L < 8: continue
+        ciecia = []; boczne = []
+        for q in mtree.query(g.buffer(.5), 'intersects'):
+            o = main[int(q)]
+            if int(q) in zb: continue
+            if o['rb']: ciecia.append(o['g'].buffer(o['w'] / 2 + 1)); continue
+            if o['sub'] == 'link' or mw: continue
+            # przedłużenie tej samej drogi pod inną nazwą albo o innej szerokości nie jest skrzyżowaniem
+            kon = [Point(c) for c in (g.coords[0], g.coords[-1])]; ok_ = False
+            for c, s_ in ((kon[0], 0), (kon[1], L)):
+                for c2, t_ in ((Point(o['g'].coords[0]), 0), (Point(o['g'].coords[-1]), o['g'].length)):
+                    if c.distance(c2) < .1:
+                        a1 = dirat(g, .5) + math.pi if s_ == 0 else dirat(g, L - .5); a2 = dirat(o['g'], .3) if t_ == 0 else dirat(o['g'], max(0, o['g'].length - .5)) + math.pi
+                        if math.cos(a1 - a2) > .8: ok_ = True
+            if ok_: continue
+            x = o['g'].intersection(g.buffer(.5)); rowne = RANGA.get(o['cl'], 1) >= RANGA[cl] or len(swiatla.query(x.buffer(28), 'intersects')); bf = o['g'].buffer(o['w'] / 2 + (2.2 if rowne else .5), cap_style='flat')
+            (ciecia if rowne else boczne).append(bf)
+        wol = g.difference(unary_union(ciecia)) if ciecia else g; bz = unary_union(boczne) if boczne else None
+        kier = None
+        if ow: e0 = main[ks[0]]; mid = e0['g'].interpolate(.5, normalized=True); kier = 1 if g.distance(mid) > 1 or math.cos(dirat(g, g.project(mid)) - dirat(e0['g'], e0['g'].length / 2)) > 0 else -1
+        zs = sorted(g.project(ztree.geometries[int(q)]) for q in ztree.query(g.buffer(1.5), 'intersects')); poza = mw or cl == 'trunk' or max(main[k]['lim'] for k in ks) >= 80
+        for f in lines(wol):
+            if f.length < 7: continue
+            s0, s1 = sorted((g.project(Point(f.coords[0])), g.project(Point(f.coords[-1])))); c0, c1 = s0 > .5, s1 < L - .5 # czy koniec kawałka to skrzyżowanie
+            z0 = not mw and c0 and (not ow or kier < 0); z1 = not mw and c1 and (not ow or kier > 0); D = 26 if ow else 30; bs = []
+            if bz is not None:
+                for h in lines(substring(g, s0, s1).intersection(bz)): u = sorted((g.project(Point(h.coords[0])), g.project(Point(h.coords[-1])))); bs.append((u[0] - 1, u[1] + 1))
+            def stan(m): # 0 nic, 1 ciągła, 2 przerywana
+                if any(abs(m - q) < 3.4 for q in zs): return 0
+                if any(a_ < m < b_ for a_, b_ in bs): return 2
+                if z0 and m < s0 + D or z1 and m > s1 - D or not mw and any(abs(m - q) < 14 for q in zs): return 1
+                return 1 if n_ == 'Juliusza Słowackiego' and 1395 < g.interpolate(m).x < 1930 else 2
+            m, st0, p0 = s0 + .5, None, s0; odc = []
+            while m <= s1:
+                t = stan(m)
+                if t != st0:
+                    if st0 is not None: odc.append((st0, p0, m - .5))
+                    st0, p0 = t, m - .5
+                m += 1
+            odc.append((st0, p0, s1)); on, off = (4, 8) if poza else (2, 4)
+            for t, a_, b_ in odc:
+                if t == 1 and b_ - a_ > 1.5:
+                    for o in srodek:
+                        if ow: linia(g, a_, b_, o)
+                        else: linia(g, a_, b_, o - .13); linia(g, a_, b_, o + .13)
+                elif t == 2:
+                    m = a_ + (off / 2 if b_ - a_ > on + off else .3)
+                    while m + on <= b_:
+                        for o in srodek: linia(g, m, m + on, o, .13)
+                        m += on + off
+            if poza or not len(btr.query(f.buffer(55), 'intersects')):
+                for o in (-w / 2 + .25, w / 2 - .25):
+                    for t, a_, b_ in odc:
+                        if t: linia(g, a_, b_, o, .12, 9)
+            if n_ == 'Juliusza Słowackiego' and not ow: # przerywana linia oddzielająca zatokę postojową po południowej stronie
+                m = s0
+                while m < s1 - 1:
+                    q = g.interpolate(m); a = dirat(g, m); sg = 1 if math.cos(a) > 0 else -1
+                    if (1262 < q.x < 1393 or 1436 < q.x < 1478 or 1606 < q.x < 1785) and stan(m): linia(g, m, m + 1, sg * (w / 2 - .15))
+                    m += 2
 print('przejścia', len(zebra), 'linie', len(marks), round(time.time() - T0))
 
 # ---------------------------------------------------------------- latarnie (kandydaci), sygnalizacja, przystanki
