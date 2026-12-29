@@ -144,6 +144,7 @@ for e in drive:
     if e['rb']: e['w'] = 6.4
     elif (e['n'], e['ow']) in SZER and e['sub'] != 'link': e['w'] = SZER[e['n'], e['ow']]
     if e['n'] == 'Juliusza Słowackiego' and not e['ow'] and e['g'].centroid.x < -304 and not -470 < e['g'].centroid.x < -372: e['w'] = 7 # za pętlą autobusową zwykła jezdnia, dwa pasy
+    if e['n'] == 'Sulejowska' and e['ow'] and e['g'].centroid.x > 4600: e['w'] = 7.6 # przy wylocie szerszy pas dzielący, z barierą
     if e['n'] in SZEROK and not e['ow'] and e['cl'] in ('tertiary', 'residential', 'unclassified', 'unknown'):
         c_ = e['g'].centroid; d_, w_ = min((math.dist((c_.x, c_.y), q[:2]), q[2]) for q in SZEROK[e['n']]); e['w'] = min(e['w'], w_) if d_ < 420 else e['w']
     if e['n'] == 'Juliusza Słowackiego' and not e['ow'] and 1545 < e['g'].centroid.x < 1597: e['w'] = 11.6; e['lewo'] = 1565 < e['g'].centroid.x < 1592 # przy dworcu trzy pasy: środkowy do skrętu w lewo w POW

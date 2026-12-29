@@ -13,7 +13,7 @@ export function createMotion({ scene, world, people, foot, fx, audio, view, P, f
   const D = { o: 0, to: 0, c: null, s: -1, col: null };
   const M = {
     J, O, depth, ring, splash, get swim() { return sw > .5; }, get sub() { return sub; }, get o2() { return J.o2; }, get deep() { return deep; }, get air() { return J.air; }, get down() { return J.down > 0; },
-    clear() { J.t = -1; J.air = false; J.down = 0; O.w = 0; sw = deep = dp = 0; sub = false; J.o2 = 45; still = 0; D.c = null; D.o = D.to = 0; },
+    wsp: null, clear() { M.wsp = null; J.t = -1; J.air = false; J.down = 0; O.w = 0; sw = deep = dp = 0; sub = false; J.o2 = 45; still = 0; D.c = null; D.o = D.to = 0; },
     openDoor(c, side, col, typ) { D.c = c; D.t = typ; D.s = side; D.col = col; D.to = 1; }, closeDoor() { D.to = 0; },
     knock(v) { if (J.down > 0 || sw > .5) return; J.down = 2.6; J.t = -1; J.air = false; foot.v = 0; view.shake = Math.min(1, view.shake + v * .08); audio.crash?.(.18); },
     /* pion: skok, spadanie, lądowanie, woda; zwraca nowe foot.y */
@@ -36,7 +36,7 @@ export function createMotion({ scene, world, people, foot, fx, audio, view, P, f
     /* nakładka na zwykły chód: co, faza, waga i zwrot głowy */
     overlay(dt, act, camA) {
       let c = 0, p = 0, k = 14; if (act?.sit) { const u = clamp((act.t / act.d - (act.k || 0)) / (1 - (act.k || 0)), 0, 1); if (act.t / act.d >= (act.k || 0)) { c = A.getin; p = act.rev ? 1 - u : u; k = act.rev && u < .1 ? 99 : 12; } }
-      else if (J.down > 0) { c = A.fall; p = J.down > 1 ? (2.6 - J.down) / 1.1 : J.down; } else if (J.air) { c = A.jump; p = .22 + .56 * clamp((J.v0 - foot.vy) / (2 * J.v0), 0, 1); k = 18; } else if (J.land > 0) { c = A.jump; p = 1 - J.land; k = 22; } else if (J.t >= 0) { c = A.jump; p = J.t * 2; k = 30; }
+      else if (M.wsp) { c = A[M.wsp.c]; p = M.wsp.p; k = 26; } else if (J.down > 0) { c = A.fall; p = J.down > 1 ? (2.6 - J.down) / 1.1 : J.down; } else if (J.air) { c = A.jump; p = .22 + .56 * clamp((J.v0 - foot.vy) / (2 * J.v0), 0, 1); k = 18; } else if (J.land > 0) { c = A.jump; p = 1 - J.land; k = 22; } else if (J.t >= 0) { c = A.jump; p = J.t * 2; k = 30; }
       else { still = foot.v < .15 && !foot.sit && sw < .1 ? still + dt : 0; if (still > 7) { if ((gest -= dt) < 0) { gk = gk ? 0 : Math.random() < .5 ? A.hips : A.watch; gest = gk ? 6 : 5 + Math.random() * 6; O.g = 0; } if (gk) { c = gk; O.g += dt / (gk === A.hips ? 9 : 6); p = O.g; k = 3; } } else gk = 0; }
       if (c) { if (O.c !== c && O.w > .4) O.w = .4; O.c = c; O.p = p; O.w = damp(O.w, 1, k, dt); } else O.w = O.w < .01 ? 0 : damp(O.w, 0, still ? 5 : 9, dt);
       const h = act || foot.v > 3.5 || J.down > 0 ? 0 : wrap(camA - foot.yaw); O.h = damp(O.h, Math.abs(h) > 2.2 ? 0 : clamp(h, -1.15, 1.15) * .8, 5, dt); return O;
