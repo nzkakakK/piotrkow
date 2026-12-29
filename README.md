@@ -37,6 +37,8 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - `src/laguna.js`, `src/zegary.js`, `src/panel.js`: Laguna z pełnym modelem (`data/laguna_pc.bin.gz`), zegary i ekran skrzyni dla każdego typu auta, panel auta (klawisz K)
 - `src/warsztat.js`: warsztat przy Kostromskiej 41: bramy, podnośniki, mechanicy, naprawy
 - Silnik: odpala sam po wejściu do auta i po wciśnięciu gazu, gaśnie po wyjściu; klawisz E (albo panel auta) gasi i odpala go ręcznie
+- `src/lot.js`: fizyka samolotu i śmigłowca, sprawdzian `sh tools/lot.sh`; `sh tools/stery.sh`: osiągi i prowadzenie wszystkich pojazdów; `sh tools/stery.sh kalibruj.mjs`: dobór silników i wersji (tabele KAT i WER w `src/physics.js`)
+- `src/smigla.js`: dźwięk wirnika śmigłowca
 - `src/silniki.js`: dźwięk aut z nagrań (pętle przy stałych obrotach mieszane na bieżąco, turbo, elektryk, przejeżdżający ruch), `tools/dzwieki/petle.py` i `efekty.py`: wycinanie pętli z nagrań do `assets/dzwieki`. Nagrania: Freesound, licencja CC0, autorzy: escortmarius, goose278, keweldog, OBXJohn, producerdan, sound_catcher99, jackthemurray, YellowJacketStudios, Julien_Matthey, Breviceps, jessestephens, Dr. Macak, editboy23, chlund, rabbydaw, lucasfuchs, SamuelGremaud, rockittt, johnnydekk, TBolt930, Dmitry_mansurev64, Oscar_Patrick
 - `src/physics.js`, tabela `KAT`: osiągi, hamowanie, przyczepność, przechyły i zwrotność każdego auta; po jej zmianie `tools/kalibruj.mjs` przelicza tabelę `KAL`
 - `assets/menu`: zdjęcia miejsc i aut do menu i ekranu wczytywania, zrobione w samej grze

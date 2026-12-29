@@ -9,6 +9,8 @@ export const FELGI = {
   ciezar: { br: .205, k: [.36, .365, .37], stal: 2 }, aero: { br: .240, k: GR, u: [[0, .092, .118, 5]], pl: 1 }, siatka: { br: .230, k: SR, ra: [.55, .56, .58], s: 10 }, czarna: { br: .242, k: CZ, ra: CZ, u: [[-.075, .017, .013, 5], [.075, .017, .013, 5]] }, teren: { br: .216, k: GR, ra: SR, y: 5 },
 };
 export const DOBOR = { kompakt: 'siatka', sedan: 'dziesiec', liftback: 'igrek', miejski: 'siodemka', kombi: 'kolpak9', limuzyna: 'dwojki', kombi2: 'igrek', suv: 'teren', hatch3: 'kolpak', coupe: 'czarna', sedan2: 'dziesiec', elektryk: 'aero', maluch: 'stal', dostawczy: 'stalcz', radiowoz: 'siodemka', klasyk: 'kolpak', van: 'kolpak9', pikap: 'teren', mini: 'kolpak', hatch5: 'piec', kombi3: 'piec' };
+/* drugi wzór dla tego samego modelu, żeby dwa takie auta obok siebie nie wyglądały identycznie */
+export const DOBOR2 = { kompakt: 'dziesiec', sedan: 'kolpak9', liftback: 'kolpak9', miejski: 'kolpak', kombi: 'siodemka', limuzyna: 'dziesiec', kombi2: 'dwojki', suv: 'stalcz', hatch3: 'siodemka', coupe: 'dwojki', sedan2: 'kolpak9', elektryk: 'dwojki', maluch: 'kolpak', dostawczy: 'kolpak9', klasyk: 'piec', van: 'siodemka', pikap: 'stalcz', mini: 'siodemka', hatch5: 'kolpak', kombi3: 'kolpak9' };
 export function zbudujKolo(typ, lod) {
   const F = FELGI[typ] || FELGI.piec, P = [], N = [], A = [], C = [], I = [], n = lod ? 18 : 44, br = F.br, RA = F.ra || F.k;
   const v = (x, y, z, a, b, c, p, k) => { P.push(x, y, z); N.push(a, b, c); A.push(p); C.push(...k, 0); return A.length - 1; };

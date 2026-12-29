@@ -1,9 +1,14 @@
 // Dane nowych modeli aut: wczytanie, tablice rejestracyjne, malowania służb i części dodane do wariantów
 import { T, canvas, loadBin } from './core.js';
 import { zbudujKolo, osadz, DOBOR } from './kola.js';
-/* wariant: bryła bazowa, malowanie i dodatkowe bryły [część, x, y, z, długość, wysokość, szerokość] */
+/* wariant: bryła bazowa, malowanie i dodatkowe bryły [część, x, y, z, długość, wysokość, szerokość]; y jako napis liczy się od dachu. el: elektryk z zieloną tablicą, kolo: wzór felgi */
+export const EL = new Set(['elektryk', 'miejskiE', 'hatchE', 'suvE', 'kombiE', 'kurierE', 'taxiE']);
 export const TYPY = ['miejski', 'kompakt', 'liftback', 'sedan', 'kombi', 'limuzyna', 'kombi2', 'suv', 'hatch3', 'coupe', 'sedan2', 'elektryk', 'maluch', 'dostawczy', 'radiowoz', 'klasyk', 'van', 'pikap', 'mini', 'hatch5', 'kombi3'];
 export const WARIANTY = {
+  miejskiE: { b: 'miejski', kolo: 'aero' }, hatchE: { b: 'hatch5', kolo: 'aero' }, suvE: { b: 'suv', kolo: 'dwojki' }, kombiE: { b: 'kombi2', kolo: 'aero' }, kurierE: { b: 'dostawczy', liv: 'kurierE', kolo: 'kolpak9', bry: [[3, 2.3, .78, 0, .1, .5, 1.2]] },
+  taxiE: { b: 'elektryk', liv: 'taxi', bry: [[15, -.1, '+.05', 0, .16, .13, .5], [3, -.1, '-.01', 0, .18, .03, .54]] }, elka: { b: 'miejski', liv: 'elka', kolo: 'kolpak9', bry: [[18, -.05, '+.10', 0, .05, .24, .30], [3, -.05, '-.01', 0, .16, .03, .36]] },
+  strazm: { b: 'suv', liv: 'strazm', kolo: 'stal', bry: [[3, -.05, '-.005', 0, .28, .04, 1.04], [18, -.05, '+.05', -.35, .24, .09, .34], [18, -.05, '+.05', .35, .24, .09, .34]] }, ochrona: { b: 'hatch5', liv: 'ochrona', kolo: 'stalcz', bry: [[15, -.1, '+.03', 0, .14, .07, .7], [3, -.1, '-.01', 0, .17, .03, .78]] },
+  pomoc: { b: 'pikap', liv: 'pomoc', kolo: 'stal', bry: [[15, .3, '+.05', -.34, .2, .1, .3], [15, .3, '+.05', .34, .2, .1, .3], [3, .3, '-.005', 0, .24, .04, 1.04], [2, -1.7, 1.55, 0, 1.7, .09, .10], [2, -.98, 1.33, 0, .12, .5, .12], [17, -2.5, 1.52, 0, .16, .2, .16], [3, -2.62, 1.22, 0, .03, .55, .03]] }, poczta: { b: 'van', liv: 'poczta', kolo: 'kolpak' },
   dostawczy: { b: 'dostawczy', bry: [[3, 2.3, .78, 0, .1, .5, 1.2]] },
   radiowoz: { b: 'radiowoz', liv: 'policja', bry: [[3, -.32, 1.455, 0, .3, .05, 1.06], [18, -.32, 1.515, -.36, .26, .09, .36], [18, -.32, 1.515, .36, .26, .09, .36], [16, -.32, 1.51, 0, .24, .08, .32]] },
   taxi: { b: 'sedan2', liv: 'taxi', bry: [[15, -.2, 1.53, 0, .16, .13, .5], [3, -.2, 1.465, 0, .18, .03, .54]] },
@@ -42,17 +47,25 @@ export function tablice() {
 }
 /* malowanie: górna ćwiartka to prawy bok, druga lewy bok (oba czytane od lewej), trzecia tył; półprzezroczyste pola to szyby */
 export function malowanie(rodzaj, hl, top, hw) {
-  const c = canvas(2048, 2048), x = c.getContext('2d'), H = 682, kx = 2048 / (2 * hl), ky = H / top;
+  const px = ['policja', 'taxi', 'karetka', 'kurier', 'minibus'].includes(rodzaj) ? 2048 : 1024, c = canvas(px, px), x = c.getContext('2d'); x.scale(px / 2048, px / 2048); /* rzadkie auta: mniejsza tekstura, ta sama siatka współrzędnych */ const H = 682, kx = 2048 / (2 * hl), ky = H / top;
   const bok = i => { const X = v => i ? (hl - v) * kx : (v + hl) * kx, Y = y => i * H + H - y * ky; return {
     pas(kol, a, b, y0, y1) { x.fillStyle = kol; x.fillRect(Math.min(X(a), X(b)), Y(y1), Math.abs(X(a) - X(b)), (y1 - y0) * ky); }, tekst(t, kol, px, y, h, w, st = '700') { x.save(); x.translate(X(px), Y(y)); x.scale(kx / ky, 1); x.fillStyle = kol; x.font = `${st} ${h * ky * 1.35}px Arial,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 0, 0, w * ky); x.restore(); }, X, Y }; };
   const tyl = { pas(kol, a, b, y0, y1) { x.fillStyle = kol; x.fillRect((a / hw * .5 + .5) * 2048, 3 * H - y1 * ky, (b - a) / hw * 1024, (y1 - y0) * ky); }, tekst(t, kol, z, y, h, w) { x.save(); x.translate((z / hw * .5 + .5) * 2048, 3 * H - y * ky); x.scale(1024 / hw / ky, 1); x.fillStyle = kol; x.font = `700 ${h * ky * 1.35}px Arial,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 0, 0, w * ky); x.restore(); } };
   for (const i of [0, 1]) { const b = bok(i);
+    if (rodzaj === 'strazm') { b.pas('#0f3f7c', -hl, hl, .62, .90); b.pas('#e8c21a', -hl, hl, .90, .935); b.pas('#e8c21a', -hl, hl, .585, .62); b.tekst('STRAŻ MIEJSKA', '#f4f5f4', -.05, .765, .17, 1.75); b.tekst('986', '#f4f5f4', -1.55, .765, .15, .4); }
+    if (rodzaj === 'elka') { b.tekst('NAUKA JAZDY', '#173f86', -.1, .70, .13, 1.4); b.pas('#173f86', -hl, hl, .50, .53); }
+    if (rodzaj === 'pomoc') { for (let k = 0; k < 30; k++) if (k % 2) b.pas('#17181b', -hl + k * hl / 15, -hl + (k + 1) * hl / 15, .62, .70); b.tekst('POMOC DROGOWA 24H', '#17181b', .15, .93, .15, 1.9); }
+    if (rodzaj === 'ochrona') { b.pas('#17181b', -hl, hl, .28, .66); b.pas('#c8161d', -hl, hl, .66, .69); b.tekst('OCHRONA', '#17181b', -.05, .80, .15, 1.1); b.tekst('PATROL INTERWENCYJNY', '#e9ecee', -.05, .55, .07, 1.4); }
+    if (rodzaj === 'poczta') { b.pas('#f2c21a', -hl, hl, .55, .64); b.tekst('POCZTA', '#f7f3e4', -1.15, 1.02, .22, 1.3); b.tekst('PRZESYŁKI I LISTY', '#f7f3e4', -1.15, .80, .08, 1.3); }
+    if (rodzaj === 'kurierE') { b.pas('#2f8f4a', -hl, .9, .55, .95); b.pas('#7cc142', -hl, .9, .95, 1.02); b.tekst('DOSTAWA BEZ SPALIN', '#1f6a38', -.85, 1.75, .22, 2.7); b.tekst('100% PRĄD', '#f4f5f4', -.45, .75, .16, 1.1); }
     if (rodzaj === 'policja') { b.pas('#1b3f9e', -hl, hl, .5, .82); b.pas('#e9ecee', -hl, hl, .82, .845); b.pas('#e9ecee', -hl, hl, .475, .5); b.tekst('POLICJA', '#f2f4f5', -.05, .655, .2, 1.35); b.tekst('997 · 112', '#f2f4f5', -1.62, .72, .07, .5); }
     if (rodzaj === 'taxi') { for (let k = 0; k < 44; k++) for (const j of [0, 1]) if ((k + j) % 2) b.pas('#17181b', -hl + k * hl / 22, -hl + (k + 1) * hl / 22, .56 + j * .05, .61 + j * .05); b.tekst('TAXI', '#17181b', .45, .76, .13, .6); b.tekst('PIOTRKÓW TRYB.', '#17181b', -.55, .75, .06, .7); }
     if (rodzaj === 'karetka') { b.pas('#c8161d', -hl, hl, .95, 1.2); b.pas('#1f4fa3', -hl, hl, 1.24, 1.31); b.tekst('AMBULANS', '#c8161d', -.95, 1.58, .22, 1.7); b.tekst('P', '#fff', 1.05, 1.075, .16, .3); b.tekst('RATOWNICTWO MEDYCZNE', '#fff', -1, 1.075, .11, 2.2); x.save(); x.translate(b.X(-2.2), b.Y(1.85)); x.scale(kx / ky, 1); x.fillStyle = '#1f4fa3'; for (const q of [0, 1, 2]) { x.rotate(Math.PI / 3); x.fillRect(-.24 * ky, -.07 * ky, .48 * ky, .14 * ky); } x.restore(); }
     if (rodzaj === 'kurier') { const g = x.createLinearGradient(b.X(-hl), 0, b.X(.6), 0); g.addColorStop(0, '#d9541e'); g.addColorStop(1, '#f08a24'); x.fillStyle = g; x.beginPath(); x.moveTo(b.X(-hl), b.Y(.5)); x.lineTo(b.X(-.2), b.Y(.5)); x.lineTo(b.X(.55), b.Y(2.4)); x.lineTo(b.X(-hl), b.Y(2.4)); x.fill(); b.tekst('TRYB KURIER', '#fff', -1.3, 1.62, .27, 2.1, 'italic 900'); b.tekst('paczka jeszcze dziś', '#fff', -1.3, 1.28, .12, 1.8); }
     if (rodzaj === 'minibus') { x.fillStyle = 'rgba(20,28,34,.5)'; for (let k = 0; k < 3; k++) { const a = b.X(.62 - k * 1.02), e = b.X(-.32 - k * 1.02); x.beginPath(); x.roundRect(Math.min(a, e), b.Y(2.08), Math.abs(a - e), .72 * ky, 26); x.fill(); } b.pas('#1f6fa8', -hl, hl, .98, 1.16); b.pas('#e8b62c', -hl, hl, .92, .96); b.tekst('BUS PODMIEJSKI', '#fff', -1, 1.07, .12, 1.8); } }
   if (rodzaj === 'policja') { tyl.pas('#1b3f9e', -hw, hw, .5, .7); tyl.tekst('POLICJA', '#f2f4f5', 0, .61, .13, 1); }
+  if (rodzaj === 'strazm') { tyl.pas('#0f3f7c', -hw, hw, .74, .92); tyl.tekst('STRAŻ MIEJSKA', '#f4f5f4', 0, .83, .11, 1.1); } if (rodzaj === 'elka') tyl.tekst('NAUKA JAZDY', '#173f86', 0, .60, .10, .9); if (rodzaj === 'pomoc') tyl.tekst('24H', '#17181b', 0, .92, .15, .5); if (rodzaj === 'ochrona') tyl.tekst('OCHRONA', '#17181b', 0, .60, .10, .9);
+  if (rodzaj === 'poczta') tyl.tekst('POCZTA', '#f7f3e4', 0, .90, .15, .9); if (rodzaj === 'kurierE') { tyl.pas('#2f8f4a', -hw, hw, .9, 1.2); tyl.tekst('BEZ SPALIN', '#1f6a38', 0, 1.75, .2, 1.4); }
   if (rodzaj === 'taxi') tyl.tekst('TAXI', '#17181b', .45, .92, .08, .3);
   if (rodzaj === 'karetka') { tyl.pas('#c8161d', -hw, hw, 1.05, 1.25); tyl.tekst('AMBULANS', '#c8161d', 0, 1.75, .2, 1.5); } if (rodzaj === 'kurier') { tyl.pas('#d9541e', -hw, hw, 1.0, 2.4); tyl.tekst('TRYB KURIER', '#fff', 0, 1.75, .2, 1.6); }
   if (rodzaj === 'minibus') { x.fillStyle = 'rgba(20,28,34,.5)'; for (const z of [-.45, .45]) { x.beginPath(); x.roundRect((z / hw * .5 + .5) * 2048 - 330, 3 * H - 2.08 * ky, 660, .68 * ky, 26); x.fill(); } }
@@ -81,6 +94,7 @@ const PAL = {
   mini: ['#a5161b', L.srebro, L.srebro, L.biel, '#12302a', '#1d3f73', '#b98e22', L.czern],
   hatch5: [L.srebro, L.srebro, L.biel, L.czern, L.szary, L.grafit, '#17396b', '#8c1216'],
   kombi3: [L.granat, '#12302a', '#4d1016', L.srebroC, L.srebroC, L.biel, L.czern],
+  miejskiE: [L.biel, L.szary, '#2a6f8f', L.czern, '#3f6b52'], hatchE: [L.biel, L.grafit, L.szary, '#1f5a86', '#8c1216'], suvE: [L.grafit, L.biel, L.szary, '#26374a', '#33443f'], kombiE: [L.szary, L.biel, L.czern, '#1a2f45'], kurierE: [L.biel], taxiE: [L.biel, L.bielP, L.czern], strazm: ['#dfe1de'], elka: [L.biel, L.biel, L.srebro], pomoc: ['#d9a312'], ochrona: ['#dfe1de', L.srebro], poczta: ['#a8141b'],
   taxi: [L.biel, L.bielP, L.srebro, L.czern], radiowoz: ['#a9adb0'], karetka: ['#dfe0dc'], kurier: [L.biel], minibus: [L.biel, L.srebro, L.bielP],
 };
 export const LAKIERY = Object.fromEntries(Object.entries(PAL).map(([k, l]) => [k, l.map(c => new T.Color(c))]));
