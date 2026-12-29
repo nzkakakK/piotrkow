@@ -1,5 +1,6 @@
 // Koła aut: opona z zaokrąglonym barkiem i rowkami, obręcz z głębią, ramiona o przekroju z fazką, piasta ze śrubami i tarcza hamulcowa.
 // Wszystko jest zamkniętą bryłą, więc koło wygląda tak samo dobrze z boku, od tyłu i pod ostrym kątem. Oś koła to z, strona zewnętrzna to +z, promień .331 m
+import { NOWE } from './nowe.js';
 const PI2 = Math.PI * 2, R = .331, HW = .104;
 const SR = [.40, .41, .43], CI = [.075, .08, .088], GR = [.20, .205, .215], ST = [.30, .305, .31], CZ = [.022, .023, .025], OP = [.021, .021, .023], TL = [.012, .012, .013];
 /* wzór: br promień obręczy, k barwa ramion, ra barwa rantu, u układ ramion */
@@ -8,9 +9,9 @@ export const FELGI = {
   siodemka: { br: .226, k: SR, u: [[0, .024, .019, 7]] }, kolpak: { br: .206, k: ST, u: [[0, .050, .060, 7]], pl: 1 }, kolpak9: { br: .204, k: ST, u: [[0, .036, .046, 9]], pl: 1 }, stal: { br: .203, k: ST, stal: 1 }, stalcz: { br: .206, k: CZ, stal: 1 },
   ciezar: { br: .205, k: [.36, .365, .37], stal: 2 }, aero: { br: .240, k: GR, u: [[0, .092, .118, 5]], pl: 1 }, siatka: { br: .230, k: SR, ra: [.55, .56, .58], s: 10 }, czarna: { br: .242, k: CZ, ra: CZ, u: [[-.075, .017, .013, 5], [.075, .017, .013, 5]] }, teren: { br: .216, k: GR, ra: SR, y: 5 },
 };
-export const DOBOR = { kompakt: 'siatka', sedan: 'dziesiec', liftback: 'igrek', miejski: 'siodemka', kombi: 'kolpak9', limuzyna: 'dwojki', kombi2: 'igrek', suv: 'teren', hatch3: 'kolpak', coupe: 'czarna', sedan2: 'dziesiec', elektryk: 'aero', maluch: 'stal', dostawczy: 'stalcz', radiowoz: 'siodemka', klasyk: 'kolpak', van: 'kolpak9', pikap: 'teren', mini: 'kolpak', hatch5: 'piec', kombi3: 'piec' };
+export const DOBOR = { ...Object.fromEntries(Object.entries(NOWE).map(([k, q]) => [k, q[5]])), kompakt: 'siatka', sedan: 'dziesiec', liftback: 'igrek', miejski: 'siodemka', kombi: 'kolpak9', limuzyna: 'dwojki', kombi2: 'igrek', suv: 'teren', hatch3: 'kolpak', coupe: 'czarna', sedan2: 'dziesiec', elektryk: 'aero', maluch: 'stal', dostawczy: 'stalcz', radiowoz: 'siodemka', klasyk: 'kolpak', van: 'kolpak9', pikap: 'teren', mini: 'kolpak', hatch5: 'piec', kombi3: 'piec' };
 /* drugi wzór dla tego samego modelu, żeby dwa takie auta obok siebie nie wyglądały identycznie */
-export const DOBOR2 = { kompakt: 'dziesiec', sedan: 'kolpak9', liftback: 'kolpak9', miejski: 'kolpak', kombi: 'siodemka', limuzyna: 'dziesiec', kombi2: 'dwojki', suv: 'stalcz', hatch3: 'siodemka', coupe: 'dwojki', sedan2: 'kolpak9', elektryk: 'dwojki', maluch: 'kolpak', dostawczy: 'kolpak9', klasyk: 'piec', van: 'siodemka', pikap: 'stalcz', mini: 'siodemka', hatch5: 'kolpak', kombi3: 'kolpak9' };
+export const DOBOR2 = { ...Object.fromEntries(Object.entries(NOWE).map(([k, q]) => [k, q[6]])), kompakt: 'dziesiec', sedan: 'kolpak9', liftback: 'kolpak9', miejski: 'kolpak', kombi: 'siodemka', limuzyna: 'dziesiec', kombi2: 'dwojki', suv: 'stalcz', hatch3: 'siodemka', coupe: 'dwojki', sedan2: 'kolpak9', elektryk: 'dwojki', maluch: 'kolpak', dostawczy: 'kolpak9', klasyk: 'piec', van: 'siodemka', pikap: 'stalcz', mini: 'siodemka', hatch5: 'kolpak', kombi3: 'kolpak9' };
 export function zbudujKolo(typ, lod) {
   const F = FELGI[typ] || FELGI.piec, P = [], N = [], A = [], C = [], I = [], n = lod ? 18 : 44, br = F.br, RA = F.ra || F.k;
   const v = (x, y, z, a, b, c, p, k) => { P.push(x, y, z); N.push(a, b, c); A.push(p); C.push(...k, 0); return A.length - 1; };
@@ -41,3 +42,5 @@ export function zbudujKolo(typ, lod) {
 }
 /* nowe koło w miejscu starego: środek opony tam, gdzie był środek koła z modelu */
 export function osadz(m, w) { let a = 9, b = -9; for (let i = 0; i < m.A.length; i++) { a = Math.min(a, m.P[i * 3 + 2]); b = Math.max(b, m.P[i * 3 + 2]); } const s = (w[2] || R) / R, d = ((a + b) / 2 + Math.max(-.02, Math.min(.02, (b - a) / 2 - HW))) * s, o = [...w]; o[3] += d; if (o[5] != null) o[5] += d; return o; }
+/* nazwy do menu */
+export const NAZWYF = { aero: 'pełne aero', ciezar: 'ciężarowe', czarna: 'czarne sportowe', dwojki: 'podwójne ramiona', dziesiec: 'dziesięć ramion', igrek: 'ramiona Y', kolpak: 'kołpak', kolpak9: 'kołpak dziewięcioramienny', piec: 'pięć ramion', siodemka: 'siedem ramion', stal: 'stalowe', stalcz: 'stalowe czarne', teren: 'terenowe', siatka: 'siatka' };

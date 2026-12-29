@@ -48,6 +48,8 @@ ZNAKI = {
  'radiowoz': [(1, .49, .69, -.13, .13), (-1, .76, .94, -.13, .13)],
 }
 TAB = dict(miejski=(.455, .49), kompakt=(.42, .42), liftback=(.4, .79), sedan=(.44, .77), kombi=(.44, .77), limuzyna=(.46, .5), kombi2=(.4, .77), suv=(.59, .875), hatch3=(.43, .46), coupe=(.4, .73), sedan2=(.475, .755), dostawczy=(.64, .945), radiowoz=(.375, .365), elektryk=(.42, .66), maluch=(.3, .52), klasyk=(.42, .72), van=(.42, .75), pikap=(.5, .55), mini=(.36, .45), hatch5=(.42, .5), kombi3=(.42, .72))
+from auta2 import AUTA2
+AUTA.update(AUTA2); TAB.update({k: v['t'] for k, v in AUTA2.items()})
 BUD = dict(n2=900, n0=26000, n1=5200, k0=2600, k1=420, w0=9000)   # trójkąty: nadwozie blisko i daleko, koło blisko i daleko, wnętrze
 srgb = lambda c: np.clip(np.where(np.asarray(c) <= .0031308, np.asarray(c) * 12.92, 1.055 * np.maximum(np.asarray(c), 0) ** (1 / 2.4) - .055), 0, 1)
 
@@ -75,7 +77,15 @@ def gladkie(p, kat=.76):
     return out
 
 def lod(s, ile, err=.02):
-    r = lod1(s, ile, err); return r if len(r[1]) < ile * 3 * 1.4 or ile > 1500 else lod1(s, ile, err, 1)
+    r = lod1(s, ile, err); return r if len(r[1]) < ile * 3 * 1.4 or ile > 5000 else lod1(s, ile, err, 1)
+
+def lodn(s, ile, err):
+    """jak lod, ale gdy siatka z drobnych kawałków nie daje się uprościć, wierzchołki schodzą się w coraz grubszą kratkę"""
+    r = lod1(s, ile, err); k = .004
+    while len(r[1]) > ile * 3 * 1.35 and k < .09:
+        q = np.round(s.P / k); t = np.concatenate([q, s.A[:, None], np.round(s.N * .7)], 1).astype(np.int64); _, f, iv = np.unique(t, axis=0, return_index=True, return_inverse=True); iv = iv.ravel(); P = np.zeros((len(f), 3)); np.add.at(P, iv, s.P); P /= np.bincount(iv)[:, None]; w = iv.reshape(-1, 3); ok = (w[:, 0] != w[:, 1]) & (w[:, 1] != w[:, 2]) & (w[:, 0] != w[:, 2]); x = Siatka(); j = w[ok].ravel()
+        x.P = P[j]; x.N = s.N[f][j]; x.U = s.U.reshape(-1, 3, 3)[ok].reshape(-1, 3) if k < .02 else s.U[f][j]; x.C = s.C.reshape(-1, 3, 3)[ok].reshape(-1, 3); x.A = s.A[f][j]; r = lod1(x, ile, err, 1); k *= 1.45
+    return r
 
 def lod1(s, ile, err, grubo=0): # nadmiar drobnych części w dalekich siatkach zdejmuje uproszczenie bez pilnowania połączeń
     """scala wierzchołki i upraszcza, pilnując granic części, barw i tekstury"""
@@ -143,11 +153,11 @@ def zrob(a):
             ce = u.reshape(-1, 3, 3).mean(1); T = A[(ce[:, 1] * SZ).astype(int) % SZ, (ce[:, 0] * SZ).astype(int) % SZ]; x = p.reshape(-1, 3, 3)[:, :, 0].mean(1); front = x > (q['p'][:, 0].min() + q['p'][:, 0].max()) / 2 if o['f'] == 'pakiet' else np.full(len(ce), part == 5); red = T[:, 0] > T[:, 1:].max(1) * 1.9; amb = (T[:, 0] > T[:, 2] * 2) & ~red; k = np.where(front, np.where(amb, 8, 5), np.where(red, 6, np.where(amb, 9, 2))); a = np.repeat(k, 3)
         if part == 0 and u[0, 2] and alf[m['t']].min() < 200: # szyby na wspólnej teksturze: przezroczyste piksele
             ce = uv.reshape(-1, 3, 2).mean(1); X = alf[m['t']]; k = X[(ce[:, 1] * X.shape[0]).astype(int), (ce[:, 0] * X.shape[1]).astype(int)] < 200; a = np.repeat(np.where(k, 1, part), 3)
-        if o.get('gladko') and o['f'] != 'i30': nn = gladkie(p)
+        if o.get('gladko') and o['f'] != 'i30' and not o.get('dwu'): nn = gladkie(p)
         op.append(np.full(len(p), not o.get('op') or bool(re.search(o['op'], nm)))) if isk else None
         (Ko if isk else B).add(p, nn, u, c, a)
     B.zlacz(); Kn = isinstance(Ko.P, list) and len(Ko.P)
-    if o['f'] == 'i30': # ściany podwójne (przód i tył osobno, czasem z innym materiałem): zostaje jedna, lakier przed czernią
+    if o['f'] == 'i30' or o.get('dwu'): # ściany podwójne (przód i tył osobno, czasem z innym materiałem): zostaje jedna, lakier przed czernią
         Ko.zlacz(); op = [np.concatenate(op)]
         for X in (B, Ko):
             if X is Ko: Ko.op_ = op[0]
@@ -159,6 +169,13 @@ def zrob(a):
     if o.get('pal'): # auto pomalowane paletą barw na teksturze: część z barwy i położenia
         ce = B.U.reshape(-1, 3, 3).mean(1); X = A[(ce[:, 1] * SZ).astype(int), (ce[:, 0] * SZ).astype(int)]; y = T[:, :, 1].mean(1); x = T[:, :, 0].mean(1); y0, y1 = T[..., 1].min(), T[..., 1].max(); x0, x1 = T[..., 0].min(), T[..., 0].max(); hy = (y - y0) / (y1 - y0); fx = (x - x0) / (x1 - x0); v = ce[:, 1]; bar = v > .13; gr = np.ptp(X, axis=1) < 25; dark = X.max(1) < 75
         k = np.where(bar, 0, np.where(gr & dark, np.where((hy > .52), 1, 3), np.where((X[:, 0] > 90) & (X[:, 1] < 40), 6, np.where(gr & (X.max(1) > 150), np.where((fx > .8) & (hy > .3), 5, 4), np.where(gr, 3, np.where(fx > .5, 8, 9)))))); B.A = np.repeat(k, 3); B.C = np.repeat(np.where(k[:, None] == 0, 215, X), 3, 0); B.U[:] = 0
+    if o.get('lakj') and duze: A0 = np.asarray(atl).astype(float); mask = np.clip((A0.min(2) - 95) / 40, 0, 1) * np.clip((34 - np.ptp(A0, 2)) / 12, 0, 1); A = A0 * (1 - mask[..., None]) + mask[..., None] * np.clip(A0.mean(2) / np.percentile(A0.mean(2)[mask > .8], 60), .05, 1.15)[..., None] * 215
+    if o.get('lakc') and duze: A0 = np.asarray(atl).astype(float); mask = np.clip((46 - A0.max(2)) / 12, 0, 1); A = A0 * (1 - mask[..., None]) + mask[..., None] * 208
+    if o.get('szt'):
+        A0 = np.asarray(atl).astype(float); h0, jas_, nb = o['szt']; tt = B.P.reshape(-1, 3, 3); uc = B.U.reshape(-1, 3, 3).mean(1); y0, y1 = tt[..., 1].min(), tt[..., 1].max(); X = A0[np.clip(uc[:, 1] * SZ, 0, SZ - 1).astype(int), np.clip(uc[:, 0] * SZ, 0, SZ - 1).astype(int)]; hy = (tt[..., 1].mean(1) - y0) / (y1 - y0); nr = np.cross(tt[:, 1] - tt[:, 0], tt[:, 2] - tt[:, 0]); bok = np.abs(nr[:, 1]) < .93 * np.linalg.norm(nr, axis=1)
+        sz = (hy > h0) & (hy < .95) & (X.max(1) < jas_) & (X[:, 2] - X[:, 0] > nb) & bok & (B.U[::3, 2] > 0) & np.isin(B.A[::3], o.get('sztk', (2, 3))); B.A = np.repeat(np.where(sz, 1, B.A[::3]), 3); s3 = np.repeat(sz, 3); B.U[s3] = 0; B.C[s3] = 24; print(name, 'szyby z tekstury', int(sz.sum()), 'z', len(sz))
+    if o.get('nl'):
+        tt = B.P.reshape(-1, 3, 3).mean(1); lo_, hi_ = B.P.min(0), B.P.max(0); q_ = (tt - lo_) / (hi_ - lo_); a3 = B.A[::3]; low = (a3 == 1) & (q_[:, 1] < .56); B.A = np.repeat(np.where(low & (q_[:, 0] > .8), 5, np.where(low & (q_[:, 0] < .2), 6, a3)), 3)
     if o.get('kolo') == '@pas': # koła zlane z nadwoziem: wycina walce wokół osi
         lo, hi = T.min((0, 1)), T.max((0, 1)); L = hi[0] - lo[0]; ce = T.mean(1); xs = []
         for q in (1, -1):
@@ -193,8 +210,17 @@ def zrob(a):
         uu = kolo.U.reshape(-1, 3, 3)[tyr].mean(1); lum = np.median(A[(uu[:, 1] * SZ).astype(int) % SZ, (uu[:, 0] * SZ).astype(int) % SZ].mean(1)); kolo.C[np.repeat(tyr & tex, 3)] *= min(1, 48 / max(lum, 1))
     if o.get('pal'): kolo.U[np.repeat(tyr, 3)] = 0; kolo.C[np.repeat(tyr, 3)] = 26
     out = kolo.P.reshape(-1, 3, 3)[..., 2].mean(1) > -.02; kolo = kolo.maska(out | tyr) # widać tylko stronę zewnętrzną
+    if o.get('n2p'): from widok import napraw, normalne, bez_znakow; B, zn_ = bez_znakow(B, o['L']) if o.get('znak', 1) else (B, 0); print(name, 'znaczki', zn_); B = napraw(B, name); print(name, 'normalne policzone na nowo: %.0f%%' % (normalne(B, gladkie) * 100))
+    if o.get('n2p') and o.get('kant'): B.N = gladkie(B.P, .78)
     # lampy według położenia, znaki marek (osobne kawałki siatki w całości w wyznaczonych polach) usunięte
     xt = np.repeat(B.P.reshape(-1, 3, 3)[..., 0].mean(1), 3); B.A = np.where((xt < 0) & np.isin(B.A, (5, 14)), 6, np.where((xt > 0) & np.isin(B.A, (6, 9)), np.where(B.A == 9, 8, 2), B.A))
+    if o.get('n2p'): from widok import lampy as klosze, szklane_lampy, linie_drzwi; hi_ = np.percentile(B.P[abs(B.P[:, 2]) < .5][:, 1], 99.5); print(name, 'lampy ze szkła', szklane_lampy(B, hi_, o['L'])); c_ = B.P.reshape(-1, 3, 3).mean(1); ty_ = o.get('tyl', (9, 9, 9)); B.A = np.where(np.repeat((c_[:, 0] < -o['L'] * .365) & (c_[:, 1] > ty_[0]) & (c_[:, 1] < ty_[1]) & (abs(c_[:, 2]) > ty_[2]), 3) & (np.isin(B.A, (1, 2, 3)) | ((B.U[:, 2] > 0) & np.repeat(A[(B.U.reshape(-1, 3, 3).mean(1)[:, 1] * SZ).astype(int) % SZ, (B.U.reshape(-1, 3, 3).mean(1)[:, 0] * SZ).astype(int) % SZ].max(1) < 70, 3))), 6, B.A)
+    if o.get('czysto'): y0, y1, z1 = o['czysto']; w_ = np.repeat((c_[:, 0] < -o['L'] * .42) & (c_[:, 1] > y0) & (c_[:, 1] < y1) & (abs(c_[:, 2]) < z1), 3) & (B.A == 0); B.U[w_] = 0; B.C[w_] = 215
+    if o.get('biel'): k_ = B.U.reshape(-1, 3, 3).mean(1); X_ = A[(k_[:, 1] * SZ).astype(int) % SZ, (k_[:, 0] * SZ).astype(int) % SZ]; M_ = mask[(k_[:, 1] * SZ).astype(int) % SZ, (k_[:, 0] * SZ).astype(int) % SZ]; w_ = np.repeat((X_.min(1) > 120) & (M_ < .4), 3) & (B.A == 0); B.U[w_] = 0; B.C[w_] = 215
+    if o.get('krata'): t_ = B.P.reshape(-1, 3, 3); pl_ = np.linalg.norm(np.cross(t_[:, 1] - t_[:, 0], t_[:, 2] - t_[:, 0]), axis=1) / 2; m_ = np.any([(c_[:, 0] > o['L'] * .36) & (c_[:, 1] > y0) & (c_[:, 1] < y1) & (abs(c_[:, 2]) < z1) for y0, y1, z1 in o['krata']], 0) & (pl_ < .0016); B.A = np.where(np.repeat(m_, 3) & np.isin(B.A, (0, 2, 4)), 3, B.A); B.C[np.repeat(m_, 3)] = 16; B.U[np.repeat(m_, 3)] = 0
+    if o.get('n2p'): la_ = np.isin(B.A, (5, 6, 14)); B.U[la_] = 0; B = klosze(B, name, hi_, np.percentile(abs(B.P[B.A == 0][:, 2]), 96), o['L'] / 2, o.get('kl')); from widok import klosze_uv; o['wk'] = klosze_uv(B); o['li'] = linie_drzwi(B, hi_, o['lin'] == 2) if o.get('lin') else None
+    if not o.get('n2p') and name not in ('dostawczy',):
+        from widok import klosze_uv; la_ = np.isin(B.A, (5, 6, 14)); B.U[la_] = 0; o['wk'] = klosze_uv(B)
     if name == 'liftback': yt = np.repeat(B.P.reshape(-1, 3, 3)[..., 1].mean(1), 3); zt = np.repeat(abs(B.P.reshape(-1, 3, 3)[..., 2]).mean(1), 3); B.A = np.where((B.A == 3) & (xt > .85) & (xt < 2) & (yt > .42) & (zt > .72), 0, B.A)
     if ZNAKI.get(name):
         from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc_
@@ -232,17 +258,19 @@ def zrob(a):
                 if k.any(): x = max(x, ((w0[k] * T[k, 0, 0] + w1[k] * T[k, 1, 0] + w2[k] * T[k, 2, 0]) / ar[k] * sg).max())
         tab.append([sg * (x + .008) if x > 0 else sg * o['L'] / 2, y, off])
     wn = B.A.reshape(-1, 3)[:, 0] == 13; Wn = B.maska(wn); N = B.maska(~wn)
-    b0, i0 = lod(N, BUD['n0'], .004); b1, i1 = lod(N, BUD['n1'], .02); b2, i2 = lod(N.maska(np.isin(N.A.reshape(-1, 3)[:, 0], (0, 1, 3, 5, 6, 2))), BUD['n2'], .03); k0, j0 = lod(kolo, BUD['k0'], .01); k1, j1 = lod(kolo, BUD['k1'], .05); w0 = lod(Wn, BUD['w0'], .01) if wn.any() else None
+    bh, ih = lod1(N, 48000, .0007); ih, bh = (ih, bh) if len(ih) < 95000 * 3 else lodn(N, 60000, .002)[::-1]; b0, i0 = lodn(N, 17000, .003) if o.get('n2p') else lod(N, BUD['n0'], .004); b1, i1 = lodn(N, 4300, .02) if o.get('n2p') else lod(N, BUD['n1'], .02); b2, i2 = (lodn if o.get('n2p') else lod)(N.maska(np.isin(N.A.reshape(-1, 3)[:, 0], (0, 1, 3, 5, 6, 2))), BUD['n2'], .03); (k0, j0), (k1, j1) = [(lambda r: (r[0], r[1][:1500]))(lod1(kolo, 500, .05, 1))] * 2 if o.get('n2p') else (lod(kolo, BUD['k0'], .01), lod(kolo, BUD['k1'], .05)); w0 = lod(Wn, BUD['w0'], .01) if wn.any() else None
+    from widok import cien_szczelin
+    (bh, ih), (b0, i0), (b1, i1), (b2, i2) = [cien_szczelin(*q_, N.P) for q_ in ((bh, ih), (b0, i0), (b1, i1), (b2, i2))]
     # lampy, fotel kierowcy
     def lampa(ps, sg):
         q = N.P[np.isin(N.A, ps) & (N.P[:, 0] * sg > 0)]
         if not len(q): return [sg * o['L'] / 2 * .95, .7, .6]
         return [float(q[:, 0].max() if sg > 0 else q[:, 0].min()), float(np.median(q[:, 1])), float(np.median(abs(q[:, 2])))]
-    fl, rl = lampa([5, 14, 8], 1), lampa([6, 7], -1); H = float(np.percentile(N.P[N.A == 0][:, 1], 99.7)); sz = N.P[(N.A == 1) & (N.P[:, 1] > H * .62)]; hw = float(np.percentile(abs(N.P[N.A == 0][:, 2]), 97 if o['f'] != 'ducato' else 93)); x0, x1 = float(np.percentile(sz[:, 0], 1)), float(np.percentile(sz[:, 0], 99))
-    meta = dict(wheels=[xf, xr, rad, tz], hl=o['L'] / 2, hw=hw, seat=[x1 - (1.15 if o['L'] > 4 else .95) if o['f'] != 'ducato' else x1 - 1.0, H * .8, hw * .42, 1 if o['f'] == 'ducato' else 2], lamps=[fl[0], fl[1], fl[2], rl[0], rl[1], rl[2]], top=H, belt=float(np.percentile(sz[:, 1], 3)), szyba=[x0, x1], tab=tab)
+    fl, rl = lampa([5, 14, 8], 1), lampa([6, 7], -1); H = float(np.percentile(N.P[N.A == 0][:, 1] if not o.get('n2p') else N.P[abs(N.P[:, 2]) < .5][:, 1], 99.7)); sz = N.P[(N.A == 1) & (N.P[:, 1] > H * .62)]; hw = float(np.percentile(abs(N.P[N.A == 0][:, 2]), 97 if o['f'] != 'ducato' else 93)); x0, x1 = float(np.percentile(sz[:, 0], 1)), float(np.percentile(sz[:, 0], 99))
+    meta = dict(wheels=[xf, xr, rad, tz], hl=o['L'] / 2, hw=hw, seat=[x1 - (1.15 if o['L'] > 4 else .95) if o['f'] != 'ducato' else x1 - 1.0, H * .8, hw * .42, 1 if o['f'] == 'ducato' else 2], lamps=[fl[0], fl[1], fl[2], rl[0], rl[1], rl[2]], top=H, belt=float(np.percentile(sz[:, 1], 3)), szyba=[x0, x1], tab=tab, **(dict(klo=o['wk']) if o.get('wk') else {}), **(dict(lin=o['li']) if o.get('li') else {}))
     meta = json.loads(json.dumps(meta), parse_float=lambda v: round(float(v), 3)); img = None
     if duze: img = np.concatenate([np.clip(A, 0, 255), 255 - mask[..., None] * 155], 2).astype(np.uint8) # maska lakieru w kanale przezroczystości: 255 zwykła tekstura, 100 lakier
-    return name, meta, (b0, i0), (b1, i1), (b2, i2), (k0, j0), (k1, j1), w0, img, round(time.time() - T0, 1)
+    return name, meta, (bh, ih), (b0, i0), (b1, i1), (b2, i2), (k0, j0), (k1, j1), w0, img, round(time.time() - T0, 1)
 
 def probuj(a):
     try: return zrob(a)
@@ -250,17 +278,20 @@ def probuj(a):
 
 def main():
     sel = sys.argv[2:] or list(AUTA); kat = HERE + '/../data/auta/'; os.makedirs(kat, exist_ok=True); os.makedirs(HERE + '/../assets/auta', exist_ok=True)
+    wy = HERE + '/../src/wymiary.json'; WY = json.load(open(wy)) if os.path.exists(wy) else {}
     with Pool(3) as pool:
         for name, meta, *L, w0, img, t in pool.imap_unordered(probuj, [(k, AUTA[k]) for k in sel]):
             if meta is None: print(name, 'BŁĄD', L[0]); continue
             bufs = []; off = 0; head = dict(**meta, lods=[], kolo=[], tex=int(img is not None))
             def pack(m, i):
                 nonlocal off
-                n = len(m.P); q = np.zeros(n, np.dtype([('p', '<i2', 3), ('a', 'u1'), ('l', 'u1'), ('n', 'i1', 3), ('x', 'u1'), ('c', 'u1', 3), ('y', 'u1'), ('u', '<u2', 2)])); q['p'] = np.round(m.P * 5000); q['a'] = m.A; q['l'] = m.U[:, 2] > 0; q['n'] = np.round(m.N * 127); q['c'] = np.clip(m.C, 0, 255); q['u'] = np.round(m.U[:, :2] * 65535)
+                n = len(m.P); q = np.zeros(n, np.dtype([('p', '<i2', 3), ('a', 'u1'), ('l', 'u1'), ('n', 'i1', 3), ('x', 'u1'), ('c', 'u1', 3), ('y', 'u1'), ('u', '<u2', 2)])); q['p'] = np.round(m.P * 5000); q['a'] = m.A; q['l'] = m.U[:, 2] > 0; q['x'] = np.round(255 * np.clip(getattr(m, 'O', np.zeros(n)), 0, 1)); q['n'] = np.round(m.N * 127); q['c'] = np.clip(m.C, 0, 255); q['u'] = np.round(m.U[:, :2] * 65535)
                 ix = i.astype('<u2') if n < 65536 else i.astype('<u4'); h = dict(n=n, c=len(i), v=off, w=ix.itemsize); b = q.tobytes(); bufs.append(b); off += len(b); h['i'] = off; b = ix.tobytes(); b += b'\0' * (-len(b) % 4); bufs.append(b); off += len(b); return h
-            head['lods'] = [pack(*l) for l in L[:3]]; head['kolo'] = [pack(*L[3]), pack(*L[4])]
+            head['lods'] = [pack(*l) for l in L[:4]]; head['kolo'] = [pack(*L[4]), pack(*L[5])]
             if w0: head['wn'] = pack(*w0)
+            if name in AUTA2: WY[name] = [*meta['wheels'], meta['hl'], meta['hw'], meta['top'], *meta['seat'][:3]]
             h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); z = gzip.compress(struct.pack('<I', len(h)) + h + b''.join(bufs), 9, mtime=0); open(kat + name + '.bin.gz', 'wb').write(z)
             if img is not None: Image.fromarray(img).save(HERE + f'/../assets/auta/{name}.webp', quality=88, method=6)
             print(name, len(z) // 1024, 'KB', 'nadwozie', *[l['c'] // 3 for l in head['lods']], 'koło', head['kolo'][0]['c'] // 3, head['kolo'][1]['c'] // 3, 'wnętrze', head.get('wn', {}).get('c', 0) // 3, {k: meta[k] for k in ('wheels', 'hw', 'seat', 'lamps', 'top')}, t, 's', flush=True)
+    json.dump(dict(sorted(WY.items())), open(wy, 'w'), separators=(',', ':'))
 if __name__ == '__main__': main()

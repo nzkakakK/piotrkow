@@ -6,10 +6,11 @@ export function drgaj(mocno, lekko, ms) { if (!pad.on) return; const a = first()
 const seen = e => e.offsetParent !== null && !e.disabled && e.getClientRects().length;
 const okno = () => !$('#auto').hidden ? $('#auto') : !$('#shop').hidden ? $('#shop') : !$('#mapa').hidden ? $('#mapa') : !document.body.classList.contains('play') && !$('#menu').hidden ? $('#menu') : null;
 let prev = {}, rep = 0, dir = '';
-const lista = o => [...o.querySelectorAll('button,input,summary')].filter(seen);
+const lista = o => [...o.querySelectorAll('button,input,select,summary')].filter(seen);
 /* najbliższy element w kierunku ruchu: liczy się odległość, a bardziej odchylenie w bok */
 function idz(o, d) {
   const l = lista(o), a = l.includes(document.activeElement) ? document.activeElement : null; if (!a) { (o.querySelector('#go') || l[0])?.focus(); return; }
+  if (a.tagName === 'SELECT' && (d === 'l' || d === 'r')) { const n = a.selectedIndex + (d === 'r' ? 1 : -1); if (n >= 0 && n < a.options.length) { a.selectedIndex = n; a.dispatchEvent(new Event('change', { bubbles: true })); return; } }
   if (a.type === 'range' && (d === 'l' || d === 'r')) { a.value = +a.value + (d === 'r' ? .5 : -.5); a.dispatchEvent(new Event('input', { bubbles: true })); return; }
   const r = a.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2; let b, bd = 1e9; for (const e of l) { if (e === a) continue; const q = e.getBoundingClientRect(), dx = (q.left + q.right) / 2 - x, dy = (q.top + q.bottom) / 2 - y, f = d === 'l' ? -dx : d === 'r' ? dx : d === 'u' ? -dy : dy, s = Math.abs(d === 'l' || d === 'r' ? dy : dx); if (f < 4) continue; const c = f + s * 2.2; if (c < bd) { bd = c; b = e; } }
   if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }

@@ -4,15 +4,21 @@ import { T, clamp, lerp, damp, wrap, rng, U } from './core.js';
 import { COLORS } from './vehicles.js';
 import { obb } from './physics.js';
 import { LAKIERY } from './auta.js';
+import { NOWE, WYMIARY } from './nowe.js';
+const HV2 = {};
 const DIM = { miejskiE: [2, .87], hatchE: [2.1, .86], suvE: [2.17, .9], kombiE: [2.32, .93], kurierE: [2.71, 1.03], taxiE: [2.35, .93], strazm: [2.17, .9], elka: [2, .87], pomoc: [2.6, .9], ochrona: [2.1, .86], poczta: [2.38, .87], miejski: [2, .87], kompakt: [2.08, .87], liftback: [2.35, .92], sedan: [2.24, .87], kombi: [2.28, .87], limuzyna: [2.39, .92], kombi2: [2.32, .93], suv: [2.17, .9], hatch3: [1.93, .82], coupe: [2.24, .92], sedan2: [2.31, .89], elektryk: [2.35, .93], maluch: [1.53, .69], dostawczy: [2.71, 1.03], radiowoz: [2.14, .89], klasyk: [2.24, .86], van: [2.38, .87], pikap: [2.6, .9], mini: [1.8, .74], hatch5: [2.1, .86], kombi3: [2.3, .89], taxi: [2.31, .89], karetka: [2.71, 1.03], minibus: [2.71, 1.03], kurier: [2.71, 1.03], burtowy: [3.17, 1.07], ciezarowka: [4.05, 1.25], smieciarka: [4.31, 1.25], traktor: [2, .98], autobus: [6.16, 1.27] };
 /* udział modeli w ruchu i na parkingach (co się nie mieści w miejscu, tam nie stoi) */
 const MIX = { radiowoz: 1.5, miejski: 9, kompakt: 8, liftback: 8, hatch5: 7, kombi: 7, kombi2: 5, kombi3: 4, sedan: 6, limuzyna: 6, sedan2: 6, suv: 9, hatch3: 4, coupe: 3, mini: 5, elektryk: 2.4, miejskiE: 1.4, hatchE: 1.6, suvE: 1.5, kombiE: 1, kurierE: .8, taxiE: .7, strazm: .5, elka: 1.1, pomoc: .5, ochrona: .5, poczta: .7, van: 5, klasyk: 2.5, maluch: 1.2, pikap: 2, dostawczy: 4.5, taxi: 2, kurier: 2.2, minibus: 1.2, burtowy: 1, ciezarowka: 1.4, smieciarka: .6, karetka: .5, traktor: .6 }, PARK = { ...MIX, maluch: 2, dostawczy: 3, kurier: .6, kurierE: .3, taxiE: .2, strazm: .15, pomoc: .1, ochrona: .3, poczta: .2, elka: .3, minibus: 0, burtowy: 0, ciezarowka: 0, smieciarka: 0, karetka: 0, traktor: 0 };
-const pick = (r, M = MIX) => { let s = 0; for (const k in M) s += M[k]; r *= s; for (const k in M) if ((r -= M[k]) < 0) return k; return 'miejski'; };
+for (const k in NOWE) { const w = WYMIARY[k], q = NOWE[k]; DIM[k] = [w[4], w[5]]; if (q[4]) { MIX[k] = q[4]; PARK[k] = q[1] === 'G' ? 0 : q[4]; } }
+/* losuje tylko spośród aut, które są już wczytane */
+let gotowe = () => true; export const ustawGotowe = f => { gotowe = f; };
+const pick = (r, M = MIX) => { let s = 0; for (const k in M) if (gotowe(k)) s += M[k]; r *= s; for (const k in M) if (gotowe(k) && (r -= M[k]) < 0) return k; return 'miejski'; };
 /* barwy: większość aut spokojna, dawne modele w kolorach z epoki, służby we własnych */
 const OWN = { ciezarowka: ['#16365f', '#7d1216', '#dcddda', '#1f4a38'], smieciarka: ['#dcddda'], traktor: ['#8f1512', '#1f5130', '#1b3f78'], burtowy: ['#dcddda', '#dcddda', '#16365f', '#7d1216'] };
 for (const k in OWN) OWN[k] = OWN[k].map(c => new T.Color(c)); Object.assign(OWN, LAKIERY);
 export const paintOf = (t, r) => { const l = OWN[t] || COLORS; return l[r * l.length | 0]; };
-const HEAVY = { autobus: 11000, ciezarowka: 8200, smieciarka: 9600, traktor: 2700, maluch: 610 };
+for (const k in NOWE) if (NOWE[k][1] === 'G') HV2[k] = NOWE[k][2];
+const HEAVY = { ...HV2, autobus: 11000, ciezarowka: 8200, smieciarka: 9600, traktor: 2700, maluch: 610 };
 export function createTraffic(world, fleet, Q) {
   const { edges, adj, nodes, GW, rules } = world, { jn, J } = rules, R = rng(Date.now() & 65535), lanes = [], out = nodes.map(() => []), len = p => { const s = [0]; for (let i = 1; i < p.length; i++) s.push(s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return s; };
   const jr = nodes.map((_, n) => adj[n].length > 2 ? Math.max(...adj[n].map(e => e.w)) / 2 + 2.6 : .3), isRb = rules.isRb;

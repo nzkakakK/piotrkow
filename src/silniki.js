@@ -5,8 +5,8 @@ import { WER, losWersja } from './physics.js';
 const ROD = { elektryk: 'prad', miejskiE: 'prad', hatchE: 'prad', suvE: 'prad', kombiE: 'prad', kurierE: 'prad', taxiE: 'prad', strazm: 'diesel', pomoc: 'diesel', poczta: 'diesel', laguna: 'diesel', kompakt: 'diesel', sedan: 'diesel', limuzyna: 'diesel', suv: 'diesel', dostawczy: 'diesel', kombi: 'diesel', kombi2: 'diesel', kombi3: 'diesel', van: 'diesel', pikap: 'diesel', karetka: 'diesel', kurier: 'diesel', burtowy: 'diesel', minibus: 'diesel', autobus: 'ciezki', ciezarowka: 'ciezki', smieciarka: 'ciezki', traktor: 'traktor', maluch: 'maluch', klasyk: 'klasyk', hatch3: 'klasyk', mini: 'klasyk', coupe: 'turbo' };
 export const rodzina = (t, snd) => snd || ROD[t] || 'benzyna';
 /* silniki o innej liczbie cylindrów z tych samych nagrań: V6 pali półtora raza częściej niż rzędowa czwórka, trzycylindrowy rzadziej. [nagranie, mnożnik obrotów, barwa filtra, dół] */
-const WAR = { v6: ['benzyna', 1.5, .72, 5], v6d: ['diesel', 1.5, .8, 5], r3: ['benzyna', .75, .9, 2] };
-const POZ = { v6: .95, v6d: 1, r3: .85, diesel: 1, benzyna: .85, klasyk: 1.05, turbo: 1.15, ciezki: 1.3, traktor: 1.3, maluch: 1.1, prad: .5 };
+const WAR = { v6: ['benzyna', 1.5, .72, 5], v6d: ['diesel', 1.5, .8, 5], r3: ['benzyna', .75, .9, 2], v8: ['benzyna', 2, .62, 6], v12: ['benzyna', 3, .5, 9], r6: ['turbo', 1.5, .78, 5] };
+const POZ = { v8: 1.2, v12: .85, r6: 1.1, v6: .95, v6d: 1, r3: .85, diesel: 1, benzyna: .85, klasyk: 1.05, turbo: 1.15, ciezki: 1.3, traktor: 1.3, maluch: 1.1, prad: .5 };
 const PASY = [14, 30, 50, 72, 100, 140, 220]; // km/h, przy których auto w ruchu zmienia bieg
 export function createSilniki(c, wyj) {
   let spis = null; const banki = {}, S = {}, set = (p, v, t = .05) => p.setTargetAtTime(v, c.currentTime, t);
