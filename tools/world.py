@@ -107,6 +107,28 @@ for r in seg:
         m = (a + b) / 2; cl = r['class']; n = nm(r)
         e = dict(a=node(ca, Point(s.coords[0])), b=node(cb, Point(s.coords[-1])), cl=cl, sub=r['subclass'], w=width(r, ow), ow=ow, n=n, g=s, rb=bool(n and n.startswith('Rondo')), deny=deny, sid=r['id'], lim=next((int(q['max_speed']['value']) for q in r['speed_limits'] or [] if q['max_speed'] and not q['when'] and (q['between'] or [0, 1])[0] <= m <= (q['between'] or [0, 1])[1]), 0), surf=surf, tun=any(t[0] <= m <= t[1] for t in tun))
         (foots if cl in FOOT else edges).append(e)
+# drogi wewnętrzne wchodzące w budynki: wjazd do garażu kończy się na ścianie, przejazd między budynkami dostaje przerwę, a przebieg sprzed budowy znika
+zb_bg = [r['g'] for r in bld]; zb_bt = STRtree(zb_bg); zb_ub = zb_pr = zb_zw = 0
+for e in list(edges):
+    if e['tun'] and (e['cl'] != 'living_street' or e['n']) or e['cl'] != 'service' and not (e['cl'] in ('residential', 'living_street', 'unclassified', 'unknown') and not e['n']): continue
+    J = [int(j) for j in zb_bt.query(e['g'], 'intersects') if e['g'].intersection(zb_bg[j]).length > 1.2]
+    if not J: # wzdłuż ściany: tyle szerokości, ile jest miejsca
+        if e['cl'] != 'service':
+            q = min((e['g'].distance(zb_bg[int(j)]) for j in zb_bt.query(e['g'], 'dwithin', e['w'] / 2 + .3)), default=99)
+            if q < e['w'] / 2 + .3: e['w'] = max(2.8, round(2 * q - .6, 1)); zb_zw += 1
+        continue
+    zb_U = unary_union([zb_bg[j] for j in J]); wew = e['g'].intersection(zb_U).length; k0, k1 = (zb_U.contains(Point(e['g'].coords[q])) for q in (0, -1))
+    if not k0 and not k1 and wew < 18: # przejazd na wylot
+        for j in J:
+            zb_c = zb_bg[j].difference(e['g'].buffer(e['w'] / 2 + .25, cap_style='flat')); zb_cz = [q for q in polys(zb_c) if q.area > 25]
+            if zb_cz: zb_bg[j] = bld[j]['g'] = zb_cz[0] if len(zb_cz) == 1 else __import__('shapely').MultiPolygon(zb_cz); zb_pr += 1
+        continue
+    zew = [q for q in getattr(e['g'].difference(zb_U.buffer(.6)), 'geoms', [e['g'].difference(zb_U.buffer(.6))]) if q.length > 6]
+    edges.remove(e); zb_ub += 1
+    for q, od in ([(zew[0], 1)] if zew and not k0 else []) + ([(zew[-1], 0)] if zew and not k1 and (k0 or len(zew) > 1) else []): # zostają dojazdy z obu stron
+        if e['cl'] != 'service' and q.length < 10: continue
+        zb_n = dict(e); zb_n['g'] = q; zb_n['sid'] = e['sid'] + ('x' if od else 'y'); k = q.coords[-1 if od else 0]; zb_m = node(zb_n['sid'] + '%.2f' % k[0], Point(k)); zb_n['b' if od else 'a'] = zb_m; edges.append(zb_n)
+print('drogi w budynkach: skrócone lub usunięte', zb_ub, 'przejazdy', zb_pr, 'zwężone', zb_zw)
 # łącznice do prawoskrętu bez oznaczonego kierunku: jednokierunkowe tam, gdzie oba końce leżą na jezdniach jednokierunkowych; kierunek zgodny z ruchem na nich
 for sid in {e['sid'] for e in edges if e['sub'] == 'link' and not e['ow']}:
     C_ = [e for e in edges if e['sid'] == sid]; g_ = next(r['g'] for r in seg if r['id'] == sid); K_ = g_.coords
@@ -620,6 +642,24 @@ GW = dict(bounds=[B0, Z0, B1, Z1], cell=CS, i0=I0, j0=J0, ni=I1 - I0 + 1, nj=J1 
     edges=[[mp[e['a']], mp[e['b']], XY(e['g']), R2(e['w']), int(e['ow']), ci_(e['cl']), int(e['rb']), nms.index(e['n'] or ''), 70 if e['cl'] == 'motorway' and e['sub'] == 'link' else 25 if e['rb'] or e['sub'] == 'link' else min(130, e['lim'] or sp.get(e['cl'], 50))] for e in drive],
     proba=XY(PRB, .02) if PRB.length > 10 else [], peds=[len(pn), pe], zebra=zebra, znaki=[[float(q) for q in l.split()[:2]] + [int(q) for q in l.split()[2:]] for l in open(os.path.join(HERE, 'znaki.txt'), encoding='utf8') if l[0] != '#'], signals=signals, prio=prio, zakaz=zakaz, lewo=[[k, int(e['g'].coords[-1][0] < e['g'].coords[0][0])] for k, e in enumerate(main) if e.get('lewo')], places=place_, tracks=[XY(t, .05) for t in trk], cross=cross, buses=buses, przyst=przyst,
     cor=[dict(p=[[R2(x), R2(z)] for x, z in c['g'].simplify(.05).coords], f0=R2(c['f0']), f1=R2(c['f1']), H=R2(c['H']), h=R2(c['h']), w=R2(c['w']), mw=int(c['mw']), **({'gal': 1} if c.get('gal') else {})) for c in cor])
+# małe narożniki budynków wystające na jezdnię: przycięte do jej krawędzi
+zb_bg = [r['g'] for r in bld]; zb_bt = STRtree(zb_bg); zb_na = 0
+for e in edges:
+    if e['tun'] or e['cl'] == 'track': continue
+    zb_g = e['g'].buffer(e['w'] / 2 + .15, cap_style='flat')
+    for j in zb_bt.query(zb_g, 'intersects'):
+        zb_a = zb_bg[j].intersection(zb_g).area
+        if .5 < zb_a < .16 * zb_bg[j].area:
+            zb_cz = [q for q in polys(zb_bg[j].difference(zb_g)) if q.area > 12]
+            if zb_cz: zb_bg[j] = bld[j]['g'] = zb_cz[0] if len(zb_cz) == 1 else __import__('shapely').MultiPolygon(zb_cz); zb_na += 1; print('narożnik', round(zb_cz[0].centroid.x), round(zb_cz[0].centroid.y))
+print('narożniki przycięte', zb_na)
+CHOD = {}
+for l in open(os.path.join(HERE, 'chodniki.txt'), encoding='utf8'):
+    if l[0] != '#': q = l.rstrip().split(';'); CHOD[q[0], q[1]] = float(q[2])
+for e in foots: e['sw'] = CHOD.get(('f', e['sid']))
+for e in drive: e['sk'] = CHOD.get(('r', e['n']), 1.9)
+if os.environ.get('ZRZUT'):
+    json.dump(dict(f=[[e['sid'], e['cl'], list(e['g'].coords)] for e in foots if not e['tun']], r=[[e['n'], e['w'], [bool(v) for v in e['sd']], list(e['g'].coords)] for e in drive if any(e.get('sd') or ())]), open(os.environ['ZRZUT'], 'w')); sys.exit()
 if len(sys.argv) < 3 or sys.argv[2] == 'g':
     raw = json.dumps(GW, ensure_ascii=False, separators=(',', ':')).encode(); z = gzip.compress(raw, 9); open(OUT + 'miasto.json.gz', 'wb').write(z); print('miasto.json', len(raw) // 1024, 'KB', len(z) // 1024, 'KB gz', {k: len(json.dumps(v)) // 1024 for k, v in GW.items()})
     if len(sys.argv) > 2: sys.exit()

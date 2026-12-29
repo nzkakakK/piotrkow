@@ -2,8 +2,8 @@
 import { T, U, NOISE, lerp, sstep, clamp, damp } from './core.js';
 const C = (...h) => h.map(x => new T.Color(x));
 const KEY = [ // wysokość słońca w stopniach: zenit, horyzont, zamglenie bliższych planów, kolor słońca, siła słońca, kolor cienia, siła cienia
-  [-14, ...C('#080c1e', '#2a2344', '#171528', '#000000'), 0, new T.Color('#4c5688'), .55],
-  [-7, ...C('#141a3e', '#6a4a6e', '#33294a', '#000000'), 0, new T.Color('#6a6a9c'), .75],
+  [-14, ...C('#070b16', '#2b2a32', '#151820', '#000000'), 0, new T.Color('#4b5878'), .55],
+  [-7, ...C('#131c38', '#5c4f62', '#2c2b40', '#000000'), 0, new T.Color('#666f94'), .75],
   [-1, ...C('#2b3a70', '#e8804e', '#84607a', '#ff6a3a'), .5, new T.Color('#8482ac'), 1.0],
   [4, ...C('#3d6299', '#f5a45e', '#c08a7c', '#ff8a40'), 3.0, new T.Color('#8490b8'), 1.1],
   [14, ...C('#3f76ae', '#ecc894', '#c6b09a', '#ffb870'), 4.0, new T.Color('#8fa2c4'), 1.2],
@@ -43,7 +43,7 @@ ${CHMURY}
       #include <colorspace_fragment>
     }`.replace('+.0*l2(v.xz)', '') }));
   dome.frustumCulled = false; dome.renderOrder = 90; /* na końcu: chmury liczą się tylko tam, gdzie nic nie zasłania nieba */ scene.add(dome); scene.fog = new T.FogExp2(0xffffff, .0005);
-  const sun = new T.DirectionalLight(0xffffff, 3); sun.castShadow = Q.shadow > 0; sun.shadow.mapSize.set(Q.shadow || 16, Q.shadow || 16); const R = Q.shadowR; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 520 }); sun.shadow.bias = -.00014; sun.shadow.normalBias = .05; scene.add(sun, sun.target); /* drugi, daleki cień: tylko nieruchome bryły (warstwa 5), odświeżany co kilkadziesiąt metrów; sam nic nie świeci */
+  const sun = new T.DirectionalLight(0xffffff, 3); sun.castShadow = Q.shadow > 0; sun.shadow.mapSize.set(Q.shadow || 16, Q.shadow || 16); const R = Q.shadowR; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 520 }); sun.shadow.bias = -.00014; sun.shadow.normalBias = .05; if (Q.post && Q.shadow > 2100) sun.shadow.radius = 1 / (2 * R); /* miękki cień z core.js; wartość mówi, jaka część mapy przypada na metr */ scene.add(sun, sun.target); /* drugi, daleki cień: tylko nieruchome bryły (warstwa 5), odświeżany co kilkadziesiąt metrów; sam nic nie świeci */
   const D = Q.dal, far = D ? new T.DirectionalLight(0xffffff, 1e-5) : null, fq = { x: 1e9, z: 0, t: 0, d: new T.Vector3() }; if (far) { far.castShadow = true; far.shadow.mapSize.set(2048, 2048); Object.assign(far.shadow.camera, { left: -D, right: D, top: D, bottom: -D, near: 1, far: 1500 }); far.shadow.camera.layers.set(5); far.shadow.bias = -.0011; far.shadow.normalBias = .35; far.shadow.autoUpdate = false; scene.add(far, far.target); }
   const hemi = new T.HemisphereLight(0xffffff, 0x4a4a38, 0); scene.add(hemi);
   /* opady */
@@ -60,7 +60,7 @@ ${CHMURY}
       fc = focus; S.hour = (S.hour + dt * S.speed / 60) % 24; const g = WEATHER[S.id]; for (const k of ['cl', 'ov', 'fog', 'rain', 'snow', 'wind']) S.w[k] = damp(S.w[k], g[k], .5, dt); S.wet = damp(S.wet, g.wet, g.wet > S.wet ? .2 : .05, dt); S.snow = damp(S.snow, g.snow, g.snow > S.snow ? .12 : .2, dt);
       const lat = .897, dec = .27, H = (S.hour - 12.7) / 12 * Math.PI, sy = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H), sx = -Math.cos(dec) * Math.sin(H), sz = Math.sqrt(Math.max(0, 1 - sy * sy - sx * sx)) * (Math.cos(H) * Math.cos(dec) * Math.sin(lat) - Math.sin(dec) * Math.cos(lat) > 0 ? 1 : -1); u.sun.value.set(sx, sy, sz).normalize(); const el = S.elev = Math.asin(sy) * 180 / Math.PI;
       let i = 0; while (i < KEY.length - 2 && el > KEY[i + 1][0]) i++; const a = KEY[i], b = KEY[i + 1], t = clamp((el - a[0]) / (b[0] - a[0]), 0, 1); top.lerpColors(a[1], b[1], t); hor.lerpColors(a[2], b[2], t); hz.lerpColors(a[3], b[3], t); sc.lerpColors(a[4], b[4], t); sh.lerpColors(a[6], b[6], t); let si = lerp(a[5], b[5], t), amb = lerp(a[7], b[7], t); const ov = Math.min(1, S.w.ov), L = .3 * hor.r + .59 * hor.g + .11 * hor.b, dk = 1 - .3 * Math.max(0, S.w.ov - .7), night = sstep(-1, -9, el);
-      gray.setRGB(L * .74 * dk, L * .84 * dk, L * .92 * dk); hor.lerp(gray, ov * .85); gray.multiplyScalar(.72); top.lerp(gray, ov * .88); hz.lerp(gray, ov * .8); if (night > 0) { /* łuna miasta na chmurach */ hor.lerp(gray.set('#54344e'), night * ov * .7); hz.lerp(gray.set('#2c2238'), night * ov * .6); top.lerp(gray.set('#1a1730'), night * ov * .7); }
+      gray.setRGB(L * .74 * dk, L * .84 * dk, L * .92 * dk); hor.lerp(gray, ov * .85); gray.multiplyScalar(.72); top.lerp(gray, ov * .88); hz.lerp(gray, ov * .8); if (night > 0) { /* łuna miasta na chmurach */ hor.lerp(gray.set('#4c3f42'), night * ov * .7); hz.lerp(gray.set('#292730'), night * ov * .6); top.lerp(gray.set('#191a24'), night * ov * .7); }
       S.flash = Math.max(0, (S.flash || 0) - dt * 5); if (S.id === 'burza' && S.w.rain > .6 && (S.flashT -= dt) < 0) { S.flash = 1; S.flashT = 5 + Math.random() * 12; S.thunder?.(); }
       U.uTop.value.copy(top); U.uHor.value.copy(hor); U.uHaze.value.copy(hz); u.alt.value = sstep(60, 500, cam.position.y); u.sunC.value.copy(sc).multiplyScalar(Math.min(1, si / 2.5)); u.cl.value = S.w.cl; u.ov.value = S.w.ov; u.t.value += dt * S.w.wind; u.night.value = night; u.flash.value = S.flash * S.flash * .7;
       const moon = night * .75 * (1 - ov * .8); sun.intensity = si * (1 - ov * .9) + moon; sun.color.copy(si > .01 ? sc : gray.set(0x9db4e0)); const dir = si > .01 ? u.sun.value : new T.Vector3(-.45, .5, .55).normalize(); U.uSun.value.copy(dir); U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity);
