@@ -86,6 +86,23 @@ def klosze_uv(B):
             j = (r[:, None] * 3 + np.arange(3)).ravel(); B.U[j, 0] = .02 + .96 * np.clip(f, 0, 1); B.U[j, 1] = .02 + .96 * np.clip(h, 0, 1); w = [float(np.clip(s1 - s0, .1, .9)), float(np.clip(np.percentile(u - d, 75), .05, .6))]
         wym += w
     return wym
+def czyste_blachy(B, r=.17):
+    """przebudowa poszycia: w każdym punkcie lakieru dopasowana jest gładka krzywizna (powierzchnia drugiego stopnia) z okolicy r, tylko z próbek o podobnym kierunku.
+    Falowanie paneli znika, a tam, gdzie kierunek blachy naprawdę się łamie (przetłoczenie, krawędź), po obu stronach powstają osobne gładkie płaty"""
+    from scipy.spatial import cKDTree
+    w = B.A == 0; P, N = B.P[w].astype(float), B.N[w].copy(); T = P.reshape(-1, 3, 3); fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); fa = np.linalg.norm(fn, axis=1); fn = fn / np.maximum(fa[:, None], 1e-15); zn = np.sign((fn * N.reshape(-1, 3, 3).mean(1)).sum(1)); fn *= np.where(zn == 0, 1, zn)[:, None]
+    lic, tyl = przeglad(B.P.reshape(-1, 3, 3), 200); wid = ((lic + tyl) > 0)[(B.A[::3] == 0)]; rng = np.random.default_rng(3); n = 420000; pr = fa * wid; k = rng.choice(len(T), n, p=pr / pr.sum()); u = rng.random((n, 2)); m = u.sum(1) > 1; u[m] = 1 - u[m]; S = T[k, 0] + (T[k, 1] - T[k, 0]) * u[:, :1] + (T[k, 2] - T[k, 0]) * u[:, 1:]; NS = fn[k]; drz = cKDTree(S)
+    # wstępne uśrednienie kierunków próbek: fazki przy szczelinach przestają się liczyć
+    d, j = drz.query(S, k=40, distance_upper_bound=.03, workers=4); ok = np.isfinite(d); j = np.where(ok, j, 0); G1 = (NS[j] * ok[..., None]).sum(1); G1 /= np.maximum(np.linalg.norm(G1, axis=1, keepdims=True), 1e-9); zgodne = (NS * G1).sum(1) > .93; S, NS, G1 = S[zgodne], NS[zgodne], G1[zgodne]; drz = cKDTree(S)
+    q = np.unique(np.c_[np.round(P / .0015), np.round(N * 8)].astype(np.int32), axis=0, return_index=True, return_inverse=True); ix, iv = q[1], q[2].ravel(); X, Nx = P[ix], N[ix].copy(); Y = X.copy(); ruch = np.zeros(len(X))
+    d0, j0 = drz.query(X, k=24, distance_upper_bound=.035, workers=4); ok0 = np.isfinite(d0); j0 = np.where(ok0, j0, 0); sr = (G1[j0] * ok0[..., None]).sum(1); ln = np.linalg.norm(sr, axis=1, keepdims=True); sr = np.where(ln > 1e-6, sr / np.maximum(ln, 1e-9), Nx); najb = (G1[j0] * Nx[:, None]).sum(2) * ok0; baza = np.where((najb.max(1) > .90)[:, None], G1[j0[np.arange(len(X)), najb.argmax(1)]], sr)
+    for a in range(0, len(X), 3000):
+        x, n0 = X[a:a + 3000], baza[a:a + 3000]; d, j = drz.query(x, k=420, distance_upper_bound=r, workers=4); ok = np.isfinite(d); j = np.where(ok, j, 0); D = S[j] - x[:, None]; zg = (G1[j] * n0[:, None]).sum(2); wg = np.where(ok, np.exp(-(d / (r * .55)) ** 2) * np.exp(-np.maximum(1 - zg, 0) / .018), 0)
+        h = np.where(abs(n0[:, [1]]) > .8, [[1., 0, 0]], [[0, 1., 0]]); e1 = np.cross(h, n0); e1 /= np.linalg.norm(e1, axis=1, keepdims=True); e2 = np.cross(n0, e1); uu, vv, zz = (D * e1[:, None]).sum(2), (D * e2[:, None]).sum(2), (D * n0[:, None]).sum(2); M = np.stack([np.ones_like(uu), uu, vv, uu * uu, uu * vv, vv * vv], 2)
+        for _ in range(2): # drugi raz bez punktów odstających (listwy, klamki)
+            MW = M * wg[..., None]; AA = np.einsum('nki,nkj->nij', MW, M) + np.eye(6) * np.array([1e-6, 1e-7, 1e-7, 1e-6, 1e-6, 1e-6]); c = np.linalg.solve(AA, np.einsum('nki,nk->ni', MW, zz)[..., None])[..., 0]; res = zz - np.einsum('nki,ni->nk', M, c); wg = wg * np.exp(-(res / .006) ** 2)
+        dobre = wg.sum(1) > 6; nn = n0 - e1 * c[:, [1]] - e2 * c[:, [2]]; nn /= np.linalg.norm(nn, axis=1, keepdims=True); s_ = np.clip(c[:, 0], -.014, .014) * dobre * (abs(c[:, 0]) < .03); Y[a:a + 3000] = x + n0 * s_[:, None]; Nx[a:a + 3000] = np.where(dobre[:, None], nn, n0); ruch[a:a + 3000] = s_
+    print('blachy: średnia korekta %.1f mm, największa %.1f mm' % (abs(ruch).mean() * 1000, abs(ruch).max() * 1000)); B.P[w] = Y[iv]; B.N[w] = Nx[iv]; return B
 def cien_szczelin(m, i, zrodlo):
     """zasłonięcie wierzchołków; na dużych trójkątach cień szczeliny nie rozlewa się na całą blachę, taki róg dostaje własny wierzchołek"""
     t = i.reshape(-1, 3).astype(np.int64); w = zaslona(m.P, m.N, zrodlo); T = m.P[t]; n = m.N[t].mean(1); L = np.max([np.linalg.norm(T[:, a] - T[:, b], axis=1) for a, b in ((0, 1), (1, 2), (2, 0))], 0); d = np.flatnonzero(L > .06); W = w[t]

@@ -87,6 +87,11 @@ def lodn(s, ile, err):
         x.P = P[j]; x.N = s.N[f][j]; x.U = s.U.reshape(-1, 3, 3)[ok].reshape(-1, 3) if k < .02 else s.U[f][j]; x.C = s.C.reshape(-1, 3, 3)[ok].reshape(-1, 3); x.A = s.A[f][j]; r = lod1(x, ile, err, 1); k *= 1.45
     return r
 
+def kolo_wl(k, barwa):
+    """własne koło autora: barwa felgi, ciemna opona, zasłonięcie szczelin i dwa poziomy szczegółu"""
+    from widok import cien_szczelin
+    k.U[:] = 0; op = k.A == 11; k.C = np.where(op[:, None], 24., np.array(K(barwa), float)); r = np.hypot(k.P[:, 0], k.P[:, 1]); t = np.repeat((r.reshape(-1, 3).max(1) < .20) & (k.P[:, 2].reshape(-1, 3).mean(1) < .02), 3) & ~op; k.C[t] = (70, 72, 75); zr = k.P.copy(); w = [lodn(k, 7000, .004), lodn(k, 1100, .02)]; return [cien_szczelin(*q, zr) for q in w]
+
 def lod1(s, ile, err, grubo=0): # nadmiar drobnych części w dalekich siatkach zdejmuje uproszczenie bez pilnowania połączeń
     """scala wierzchołki i upraszcza, pilnując granic części, barw i tekstury"""
     n = len(s.P)
@@ -124,6 +129,13 @@ def zrob(a):
     else:
         s = 1 if o['os'][0] == '+' else -1; Rm = np.array([[0, 0, s], [0, 1, 0], [-s, 0, 0]]) if o['os'][1] == 'z' else np.diag([s, 1, s])
     for q in parts: q['p'] = q['p'] @ Rm.T; q['n'] = q['n'] @ Rm.T if q['n'] is not None else None
+    if o.get('n2p') and sum(len(q['i']) for q in parts) > 1.5e6: # bardzo gęste modele: każda duża część najpierw osobno do rozsądnej liczby trójkątów
+        for q in parts:
+            i = q['i'].astype(np.uint32).ravel(); n = len(i) // 3; ile = max(9000, int(n * .10))
+            if n < 14000: continue
+            P_ = q['p'].astype(np.float32).copy(); d = np.zeros(len(i), np.uint32); at_ = (q['n'] if q['n'] is not None else np.zeros_like(P_)).astype(np.float32).copy(); c = mo.simplify_with_attributes(d, i, P_, at_, np.array([.25] * 3, np.float32), target_index_count=ile * 3, target_error=.004, options=0)
+            if c > 900: q['i'] = d[:c].copy()
+        print(name, 'po odchudzeniu', sum(len(q['i']) for q in parts) // 3)
     # atlas tekstur: do 4 pól po 1024 w jednej warstwie 2048 zmniejszonej do 1024
     use = []; pas = re.compile(o.get('kolo') if o.get('kolo') != '@pas' else '^$'); B = Siatka(); Ko = Siatka(); op = []; rules = [(re.compile(r[0]), *r[1:]) for r in o['r']]; kept = []
     for q in parts:
@@ -185,6 +197,10 @@ def zrob(a):
             m |= (np.hypot(T[..., 0] - x, T[..., 1] - lo[1] - rr).max(1) < rr * 1.03) & (abs(T[..., 2] - zc).min(1) > (hi[2] - lo[2]) * o.get('zk', .27)) & (np.ptp(T[..., 2], axis=1) < (hi[2] - lo[2]) * .3)
         Ko = B.maska(m); Ko.A[:] = 12; B = B.maska(~m)
     elif isinstance(Ko.P, list): Ko.zlacz()
+    if o.get('wl') and o.get('kolo') != '@pas': # bez zabłąkanych kawałków o materiale opony poza kołami
+        lo, hi = B.P.min(0), B.P.max(0); L_ = hi[0] - lo[0]; ct = Ko.P.reshape(-1, 3, 3).mean(1); y0_ = np.percentile(ct[:, 1], .2); mk_ = ct[:, 1] < y0_ + L_ * .155
+        for fr in (0, 1): h_ = (ct[:, 0] > (lo[0] + hi[0]) / 2) == fr; mk_ &= ~h_ | (abs(ct[:, 0] - np.median(ct[h_ & mk_, 0])) < L_ * .08)
+        mk_ &= abs(ct[:, 2] - (lo[2] + hi[2]) / 2) > (hi[2] - lo[2]) * .24; Ko = Ko.maska(mk_); op = [np.concatenate(op)[np.repeat(mk_, 3)]] if o.get('op') else op
     if o.get('op'):
         op = np.concatenate(op)[::3]; kt = Ko.P.reshape(-1, 3, 3).mean(1); xm = (kt[op][:, 0].min() + kt[op][:, 0].max()) / 2; ok = op.copy()
         for fr in (0, 1):
@@ -216,6 +232,8 @@ def zrob(a):
     xt = np.repeat(B.P.reshape(-1, 3, 3)[..., 0].mean(1), 3); B.A = np.where((xt < 0) & np.isin(B.A, (5, 14)), 6, np.where((xt > 0) & np.isin(B.A, (6, 9)), np.where(B.A == 9, 8, 2), B.A))
     if o.get('n2p'): from widok import lampy as klosze, szklane_lampy, linie_drzwi; hi_ = np.percentile(B.P[abs(B.P[:, 2]) < .5][:, 1], 99.5); print(name, 'lampy ze szkła', szklane_lampy(B, hi_, o['L'])); c_ = B.P.reshape(-1, 3, 3).mean(1); ty_ = o.get('tyl', (9, 9, 9)); B.A = np.where(np.repeat((c_[:, 0] < -o['L'] * .365) & (c_[:, 1] > ty_[0]) & (c_[:, 1] < ty_[1]) & (abs(c_[:, 2]) > ty_[2]), 3) & (np.isin(B.A, (1, 2, 3)) | ((B.U[:, 2] > 0) & np.repeat(A[(B.U.reshape(-1, 3, 3).mean(1)[:, 1] * SZ).astype(int) % SZ, (B.U.reshape(-1, 3, 3).mean(1)[:, 0] * SZ).astype(int) % SZ].max(1) < 70, 3))), 6, B.A)
     if o.get('czysto'): y0, y1, z1 = o['czysto']; w_ = np.repeat((c_[:, 0] < -o['L'] * .42) & (c_[:, 1] > y0) & (c_[:, 1] < y1) & (abs(c_[:, 2]) < z1), 3) & (B.A == 0); B.U[w_] = 0; B.C[w_] = 215
+    if o.get('listwa'): z0_, y0_, y1_ = o['listwa']; t_ = B.P.reshape(-1, 3, 3); q_ = t_.mean(1); w_ = np.repeat((B.A[::3] == 4) & (q_[:, 0] > o['L'] * .36) & (abs(q_[:, 2]) > z0_) & (q_[:, 1] > y0_) & (q_[:, 1] < y1_), 3); print(name, 'listwa LED', int(w_.sum() // 3)); B.A[w_] = 5; B.U[w_] = 0; B.C[w_] = 210
+    if o.get('dachcz'): t_ = B.P.reshape(-1, 3, 3); n_ = np.cross(t_[:, 1] - t_[:, 0], t_[:, 2] - t_[:, 0]); n_ /= np.linalg.norm(n_, axis=1, keepdims=True) + 1e-12; g_ = B.P[B.A == 1]; w_ = np.repeat((c_[:, 1] > hi_ * .90) & (n_[:, 1] > .6) & (c_[:, 0] > -.95) & (c_[:, 0] < .75), 3) & (B.A == 0); B.A[w_] = 4; B.C[w_] = 7; B.U[w_] = 0
     if o.get('biel'): k_ = B.U.reshape(-1, 3, 3).mean(1); X_ = A[(k_[:, 1] * SZ).astype(int) % SZ, (k_[:, 0] * SZ).astype(int) % SZ]; M_ = mask[(k_[:, 1] * SZ).astype(int) % SZ, (k_[:, 0] * SZ).astype(int) % SZ]; w_ = np.repeat((X_.min(1) > 120) & (M_ < .4), 3) & (B.A == 0); B.U[w_] = 0; B.C[w_] = 215
     if o.get('krata'): t_ = B.P.reshape(-1, 3, 3); pl_ = np.linalg.norm(np.cross(t_[:, 1] - t_[:, 0], t_[:, 2] - t_[:, 0]), axis=1) / 2; m_ = np.any([(c_[:, 0] > o['L'] * .36) & (c_[:, 1] > y0) & (c_[:, 1] < y1) & (abs(c_[:, 2]) < z1) for y0, y1, z1 in o['krata']], 0) & (pl_ < .0016); B.A = np.where(np.repeat(m_, 3) & np.isin(B.A, (0, 2, 4)), 3, B.A); B.C[np.repeat(m_, 3)] = 16; B.U[np.repeat(m_, 3)] = 0
     if o.get('n2p'): la_ = np.isin(B.A, (5, 6, 14)); B.U[la_] = 0; B = klosze(B, name, hi_, np.percentile(abs(B.P[B.A == 0][:, 2]), 96), o['L'] / 2, o.get('kl')); from widok import klosze_uv; o['wk'] = klosze_uv(B); o['li'] = linie_drzwi(B, hi_, o['lin'] == 2) if o.get('lin') else None
@@ -256,9 +274,15 @@ def zrob(a):
             for zz in (-.25, -.12, 0, .12, .25):
                 a, b, c = [T[:, k, 1:] - [yy, zz + off] for k in range(3)]; cr = lambda p, q: p[:, 0] * q[:, 1] - p[:, 1] * q[:, 0]; w0, w1, w2 = cr(b, c), cr(c, a), cr(a, b); ar = w0 + w1 + w2; k = (abs(ar) > 1e-9) & (((w0 >= 0) & (w1 >= 0) & (w2 >= 0)) | ((w0 <= 0) & (w1 <= 0) & (w2 <= 0)))
                 if k.any(): x = max(x, ((w0[k] * T[k, 0, 0] + w1[k] * T[k, 1, 0] + w2[k] * T[k, 2, 0]) / ar[k] * sg).max())
-        tab.append([sg * (x + .008) if x > 0 else sg * o['L'] / 2, y, off])
+        tab.append([sg * (x + .008 + (o.get('tx', 0) if sg > 0 else 0)) if x > 0 else sg * o['L'] / 2, y, off])
+    if o.get('panele'): from widok import czyste_blachy; B = czyste_blachy(B)
+    if o.get('podkl'): # ciemna podszewka pod blachą: przez szczeliny drzwi i maski nie widać tła
+        q_ = B.maska(B.A[::3] == 0); q_, i_ = lod1(q_, 12000, .003); D_ = Siatka(); j_ = i_.reshape(-1, 3).ravel()
+        for x_ in 'PNUCA': setattr(D_, x_, getattr(q_, x_)[j_].copy())
+        D_.P = D_.P - D_.N * .024; D_.A[:] = 3; D_.C[:] = 6; D_.U[:] = 0
+        for x_ in 'PNUCA': setattr(B, x_, np.concatenate([getattr(B, x_), getattr(D_, x_)]))
     wn = B.A.reshape(-1, 3)[:, 0] == 13; Wn = B.maska(wn); N = B.maska(~wn)
-    bh, ih = lod1(N, 48000, .0007); ih, bh = (ih, bh) if len(ih) < 95000 * 3 else lodn(N, 60000, .002)[::-1]; b0, i0 = lodn(N, 17000, .003) if o.get('n2p') else lod(N, BUD['n0'], .004); b1, i1 = lodn(N, 4300, .02) if o.get('n2p') else lod(N, BUD['n1'], .02); b2, i2 = (lodn if o.get('n2p') else lod)(N.maska(np.isin(N.A.reshape(-1, 3)[:, 0], (0, 1, 3, 5, 6, 2))), BUD['n2'], .03); (k0, j0), (k1, j1) = [(lambda r: (r[0], r[1][:1500]))(lod1(kolo, 500, .05, 1))] * 2 if o.get('n2p') else (lod(kolo, BUD['k0'], .01), lod(kolo, BUD['k1'], .05)); w0 = lod(Wn, BUD['w0'], .01) if wn.any() else None
+    bh, ih = lod1(N, 48000, .0007); ih, bh = (ih, bh) if len(ih) < 95000 * 3 else lodn(N, 60000, .002)[::-1]; b0, i0 = lodn(N, 17000, .003) if o.get('n2p') else lod(N, BUD['n0'], .004); b1, i1 = lodn(N, 4300, .02) if o.get('n2p') else lod(N, BUD['n1'], .02); b2, i2 = (lodn if o.get('n2p') else lod)(N.maska(np.isin(N.A.reshape(-1, 3)[:, 0], (0, 1, 3, 5, 6, 2))), BUD['n2'], .03); (k0, j0), (k1, j1) = (kolo_wl(kolo, o['wl'])) if o.get('wl') else [(lambda r: (r[0], r[1][:1500]))(lod1(kolo, 500, .05, 1))] * 2 if o.get('n2p') else (lod(kolo, BUD['k0'], .01), lod(kolo, BUD['k1'], .05)); w0 = lod(Wn, BUD['w0'], .01) if wn.any() else None
     from widok import cien_szczelin
     (bh, ih), (b0, i0), (b1, i1), (b2, i2) = [cien_szczelin(*q_, N.P) for q_ in ((bh, ih), (b0, i0), (b1, i1), (b2, i2))]
     # lampy, fotel kierowcy
@@ -267,7 +291,7 @@ def zrob(a):
         if not len(q): return [sg * o['L'] / 2 * .95, .7, .6]
         return [float(q[:, 0].max() if sg > 0 else q[:, 0].min()), float(np.median(q[:, 1])), float(np.median(abs(q[:, 2])))]
     fl, rl = lampa([5, 14, 8], 1), lampa([6, 7], -1); H = float(np.percentile(N.P[N.A == 0][:, 1] if not o.get('n2p') else N.P[abs(N.P[:, 2]) < .5][:, 1], 99.7)); sz = N.P[(N.A == 1) & (N.P[:, 1] > H * .62)]; hw = float(np.percentile(abs(N.P[N.A == 0][:, 2]), 97 if o['f'] != 'ducato' else 93)); x0, x1 = float(np.percentile(sz[:, 0], 1)), float(np.percentile(sz[:, 0], 99))
-    meta = dict(wheels=[xf, xr, rad, tz], hl=o['L'] / 2, hw=hw, seat=[x1 - (1.15 if o['L'] > 4 else .95) if o['f'] != 'ducato' else x1 - 1.0, H * .8, hw * .42, 1 if o['f'] == 'ducato' else 2], lamps=[fl[0], fl[1], fl[2], rl[0], rl[1], rl[2]], top=H, belt=float(np.percentile(sz[:, 1], 3)), szyba=[x0, x1], tab=tab, **(dict(klo=o['wk']) if o.get('wk') else {}), **(dict(lin=o['li']) if o.get('li') else {}))
+    meta = dict(wheels=[xf, xr, rad, tz], hl=o['L'] / 2, hw=hw, seat=[x1 - (1.15 if o['L'] > 4 else .95) if o['f'] != 'ducato' else x1 - 1.0, H * .8, hw * .42, 1 if o['f'] == 'ducato' else 2], lamps=[fl[0], fl[1], fl[2], rl[0], rl[1], rl[2]], top=H, belt=float(np.percentile(sz[:, 1], 3)), szyba=[x0, x1], tab=tab, **(dict(klo=o['wk']) if o.get('wk') else {}), **(dict(lin=o['li']) if o.get('li') else {}), **(dict(wl=1) if o.get('wl') else {}))
     meta = json.loads(json.dumps(meta), parse_float=lambda v: round(float(v), 3)); img = None
     if duze: img = np.concatenate([np.clip(A, 0, 255), 255 - mask[..., None] * 155], 2).astype(np.uint8) # maska lakieru w kanale przezroczystości: 255 zwykła tekstura, 100 lakier
     return name, meta, (bh, ih), (b0, i0), (b1, i1), (b2, i2), (k0, j0), (k1, j1), w0, img, round(time.time() - T0, 1)

@@ -1,13 +1,14 @@
 // Dane nowych modeli aut: wczytanie, tablice rejestracyjne, malowania służb i części dodane do wariantów
 import { T, canvas, loadBin } from './core.js';
 import { NOWE, NOWE_TYPY } from './nowe.js';
+import { rysujTablice, WYM } from './tablica.js';
 import { zbudujKolo, osadz, DOBOR } from './kola.js';
 /* wariant: bryła bazowa, malowanie i dodatkowe bryły [część, x, y, z, długość, wysokość, szerokość]; y jako napis liczy się od dachu. el: elektryk z zieloną tablicą, kolo: wzór felgi */
 export const EL = new Set(['elektryk', 'miejskiE', 'hatchE', 'suvE', 'kombiE', 'kurierE', 'taxiE']);
 export const TYPY = ['miejski', 'kompakt', 'liftback', 'sedan', 'kombi', 'limuzyna', 'kombi2', 'suv', 'hatch3', 'coupe', 'sedan2', 'elektryk', 'maluch', 'dostawczy', 'radiowoz', 'klasyk', 'van', 'pikap', 'mini', 'hatch5', 'kombi3'];
 TYPY.push(...NOWE_TYPY); for (const k in NOWE) if (NOWE[k][7][0][1] === 'E') EL.add(k);
 /* pierwsza partia ma tekstury warte pełnej rozdzielczości na Ultra */
-export const STARE = new Set(TYPY.filter(k => !NOWE[k]));
+export const STARE = new Set(TYPY.filter(k => !NOWE[k] && k !== 'grandtour'));
 export const WARIANTY = {
   miejskiE: { b: 'miejski', kolo: 'aero' }, hatchE: { b: 'hatch5', kolo: 'aero' }, suvE: { b: 'suv', kolo: 'dwojki' }, kombiE: { b: 'kombi2', kolo: 'aero' }, kurierE: { b: 'dostawczy', liv: 'kurierE', kolo: 'kolpak9', bry: [[3, 2.3, .78, 0, .1, .5, 1.2]] },
   taxiE: { b: 'elektryk', liv: 'taxi', bry: [[15, -.1, '+.05', 0, .16, .13, .5], [3, -.1, '-.01', 0, .18, .03, .54]] }, elka: { b: 'miejski', liv: 'elka', kolo: 'kolpak9', bry: [[18, -.05, '+.10', 0, .05, .24, .30], [3, -.05, '-.01', 0, .16, .03, .36]] },
@@ -30,7 +31,7 @@ const chwila = () => new Promise(r => setTimeout(r, 0));
 export async function wczytajAuto(k, px = 2048, wolno = false) {
   const A = {}; { const { buf, at, head } = await loadBin(`data/auta/${k}.bin.gz`), dv = new DataView(buf), lin = [...Array(256)].map((_, i) => new T.Color().setRGB(i / 255, 0, 0, T.SRGBColorSpace).r);
     const siatka = h => { const n = h.n, P = new Float32Array(n * 3), N = new Float32Array(n * 3), A = new Float32Array(n), C = new Float32Array(n * 4), U = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const o = at + h.v + i * 20; for (let j = 0; j < 3; j++) { P[i * 3 + j] = dv.getInt16(o + j * 2, true) / 5000; N[i * 3 + j] = dv.getInt8(o + 8 + j) / 127; C[i * 4 + j] = lin[dv.getUint8(o + 12 + j)]; } const p = dv.getUint8(o + 6); A[i] = p === 14 ? 5 : p; { const z = dv.getUint8(o + 11) / 255; C[i * 4 + 3] = dv.getUint8(o + 7) ? 1 + z * .9 : z * .45; } U[i * 2] = dv.getUint16(o + 16, true) / 65535; U[i * 2 + 1] = dv.getUint16(o + 18, true) / 65535; } return { P, N, A, C, U, I: new (h.w === 2 ? Uint16Array : Uint32Array)(buf, at + h.i, h.c) }; };
-    const lods = []; for (const h of head.lods.slice(px < 1024 && head.lods.length > 3 ? 1 : 0)) { if (wolno) await chwila(); lods.push(siatka(h)); } if (wolno) await chwila(); A[k] = { ...head, lods, kolo: head.kolo.map(siatka), wn: null, tex: head.tex ? await wczytajObraz(`assets/auta/${k}.webp`, px) : null }; if (wolno) await chwila(); A[k].lamps = lampy(A[k].lods[0], A[k].lamps); for (const w of ['w', 'wheels']) if (A[k][w]) A[k][w] = osadz(A[k].kolo[0], A[k][w]); A[k].kolo = [0, 1].map(i => zbudujKolo(DOBOR[k], i)); if (k === 'liftback') for (const g of A[k].lods) for (let i = 0; i < g.I.length; i += 3) { /* czarna klapa bagażnika w barwie nadwozia */ const t = [g.I[i], g.I[i + 1], g.I[i + 2]]; const sr = j => (g.P[t[0] * 3 + j] + g.P[t[1] * 3 + j] + g.P[t[2] * 3 + j]) / 3; if (t.every(q => g.A[q] === 3 || g.A[q] === 0) && sr(0) < -1.8 && sr(1) > .62 && sr(1) < 1.07) for (const q of t) g.A[q] = 0; }
+    const lods = []; for (const h of head.lods.slice(px < 1024 && head.lods.length > 3 ? 1 : 0)) { if (wolno) await chwila(); lods.push(siatka(h)); } if (wolno) await chwila(); A[k] = { ...head, lods, kolo: head.kolo.map(siatka), wn: null, tex: head.tex ? await wczytajObraz(`assets/auta/${k}.webp`, px) : null }; if (wolno) await chwila(); A[k].lamps = lampy(A[k].lods[0], A[k].lamps); for (const w of ['w', 'wheels']) if (A[k][w]) A[k][w] = osadz(A[k].kolo[0], A[k][w]); if (!A[k].wl) A[k].kolo = [0, 1].map(i => zbudujKolo(DOBOR[k], i)); if (k === 'liftback') for (const g of A[k].lods) for (let i = 0; i < g.I.length; i += 3) { /* czarna klapa bagażnika w barwie nadwozia */ const t = [g.I[i], g.I[i + 1], g.I[i + 2]]; const sr = j => (g.P[t[0] * 3 + j] + g.P[t[1] * 3 + j] + g.P[t[2] * 3 + j]) / 3; if (t.every(q => g.A[q] === 3 || g.A[q] === 0) && sr(0) < -1.8 && sr(1) > .62 && sr(1) < 1.07) for (const q of t) g.A[q] = 0; }
     if (k === 'suv') { /* opony wtopione w nadwozie znikają, zostają obracające się koła */ const w = A[k].wheels; for (const g of A[k].lods) { const I = []; for (let i = 0; i < g.I.length; i += 3) { const t = [g.I[i], g.I[i + 1], g.I[i + 2]], ko = [w[0], w[1]].some(x => t.every(q => Math.hypot(g.P[q * 3] - x, g.P[q * 3 + 1] - .355) < .362 && Math.abs(g.P[q * 3 + 2]) > .58)); if (!ko) I.push(...t); } g.I = new g.I.constructor(I); } w[2] = .345; }
     if (k === 'maluch') A[k].lods = A[k].lods.map(q => doloz(q, [], [[3, 1.0, .575, 0, .70, .07, 1.16], [3, -1.02, .43, 0, .56, .34, .86], [3, .1, .235, 0, 2.3, .05, 1.02], [3, .98, .46, 0, .5, .34, .84]])); /* komora silnika, podłoga i bagażnik: bez nich nadwozie było na wylot */ }
   return A[k];
@@ -39,16 +40,16 @@ export async function wczytajAuto(k, px = 2048, wolno = false) {
 export function doloz(g, tab, bry = []) {
   const P = [...g.P], N = [...g.N], A = [...g.A], C = [...g.C], U = [...g.U], I = [...g.I], quad = (v, n, p, uv = [[0, 0], [1, 0], [1, 1], [0, 1]]) => { const b = A.length; v.forEach((q, i) => { P.push(...q); N.push(...n); A.push(p); C.push(...KOL[p] || [0, 0, 0], 0); U.push(...uv[i]); }); I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
   const KOL = { 2: [.02, .02, .024], 3: [.01, .01, .012] };
-  tab.forEach(([x, y, z], i) => { const s = i ? -1 : 1, w = .26, h = .057; quad([[x, y - h, z + s * w], [x, y - h, z - s * w], [x, y + h, z - s * w], [x, y + h, z + s * w]], [s, 0, 0], 24); });
+  tab.forEach(([x, y, z], i) => { const s = i ? -1 : 1, { w, h } = WYM; quad([[x, y - h, z + s * w], [x, y - h, z - s * w], [x, y + h, z - s * w], [x, y + h, z + s * w]], [s, 0, 0], 24); });
   for (const [p, x, y, z, a, b, c] of bry) { const g = new T.BoxGeometry(a, b, c), q = g.attributes.position.array, n = g.attributes.normal.array, o = A.length; for (let i = 0; i < 24; i++) { P.push(q[i * 3] + x, q[i * 3 + 1] + y, q[i * 3 + 2] + z); N.push(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]); A.push(p); C.push(...KOL[p] || [0, 0, 0], 0); U.push(0, 0); } for (const i of g.index.array) I.push(i + o); }
   return { P: new Float32Array(P), N: new Float32Array(N), A: new Float32Array(A), C: new Float32Array(C), U: new Float32Array(U), I: A.length > 65535 ? new Uint32Array(I) : new Uint16Array(I) };
 }
 const naTekst = (c, mip = 1) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.premultiplyAlpha = false; t.flipY = true; if (!mip) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; } return t; };
 /* 32 polskie tablice: głównie powiat piotrkowski i sąsiedzi */
 export function tablice() {
-  const c = canvas(2048, 1024), x = c.getContext('2d'), L = 'ACEFGHJKLMNPRSTUWXY', PR = ['EP', 'EP', 'EP', 'EP', 'EPI', 'EPI', 'EPI', 'ERA', 'EBE', 'EOP', 'ETM', 'EL', 'EL', 'WX', 'SC', 'EPJ'], r = (i, n) => Math.floor(Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1 * n);
-  for (let i = 0; i < 32; i++) { const X = i % 4 * 512, Y = (i >> 2) * 128, p = PR[r(i, PR.length)], s = p.length === 2 ? `${1 + r(i + 40, 9)}${r(i + 80, 10)}${r(i + 120, 10)}${r(i + 160, 10)}${r(i + 200, 2) ? L[r(i + 240, L.length)] : r(i + 280, 10)}` : `${r(i + 40, 10)}${r(i + 80, 10)}${L[r(i + 120, L.length)]}${L[r(i + 160, L.length)]}${r(i + 200, 10)}`;
-    x.fillStyle = '#17181a'; x.fillRect(X, Y, 512, 128); x.fillStyle = '#f1f1ec'; x.fillRect(X + 8, Y + 8, 496, 112); x.fillStyle = '#123c9c'; x.fillRect(X + 8, Y + 8, 46, 112); x.fillStyle = '#ffd400'; for (let k = 0; k < 12; k++) { const a = k / 6 * Math.PI; x.fillRect(X + 29 + Math.cos(a) * 14, Y + 40 + Math.sin(a) * 14, 4, 4); } x.fillStyle = '#fff'; x.font = '700 30px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('PL', X + 31, Y + 96); x.fillStyle = '#111'; x.font = '700 104px "Arial Narrow",Arial,sans-serif'; x.fillText(p + ' ' + s, X + 280, Y + 69, 428); }
+  const c = canvas(3072, 1536), x = c.getContext('2d'), L = 'ACEFGHJKLMNPRSTUWXY', PR = ['EP', 'EP', 'EP', 'EP', 'EPI', 'EPI', 'EPI', 'ERA', 'EBE', 'EOP', 'ETM', 'EL', 'EL', 'WX', 'SC', 'EPJ'], r = (i, n) => Math.floor(Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1 * n);
+  for (let i = 0; i < 32; i++) { const X = i % 4 * 768, Y = (i >> 2) * 192, p = PR[r(i, PR.length)], s = p.length === 2 ? `${1 + r(i + 40, 9)}${r(i + 80, 10)}${r(i + 120, 10)}${r(i + 160, 10)}${r(i + 200, 2) ? L[r(i + 240, L.length)] : r(i + 280, 10)}` : `${r(i + 40, 10)}${r(i + 80, 10)}${L[r(i + 120, L.length)]}${L[r(i + 160, L.length)]}${r(i + 200, 10)}`;
+    rysujTablice(x, X, Y, 768, 192, p + ' ' + s); }
   return naTekst(c);
 }
 /* malowanie: górna ćwiartka to prawy bok, druga lewy bok (oba czytane od lewej), trzecia tył; półprzezroczyste pola to szyby */
@@ -105,5 +106,7 @@ const PAL = {
 };
 /* nowe auta: barwy ze współczesnych cenników, każde zaczyna od innej; sportowe odważniejsze, dostawcze białe */
 const DZIS = ['#e9e9e6', '#8e9398', '#1b1c1f', '#5a6067', '#7c1a1c', '#1f3f6e', '#2f5a86', '#b9bcbf', '#3b4a40', '#c9beab', '#a33a22', '#26303a'], OSTRE = ['#b3261e', '#d9a514', '#1f56a8', '#e9e9e6', '#1b1c1f', '#4c8a3f', '#c4501c', '#6d7278'], BIALE = ['#ecece9', '#ecece9', '#d8d9d8', '#8e9398', '#24497a', '#7c1a1c'];
-Object.keys(NOWE).forEach((k, i) => { const l = NOWE[k][1] === 'V' || NOWE[k][1] === 'G' ? BIALE : 'RX'.includes(NOWE[k][1]) ? OSTRE : DZIS, j = i * 5 % l.length; PAL[k] = [...l.slice(j), ...l.slice(0, j)]; });
+const WZOR = { gc8: ['#1a48a4', '#e9e9e6', '#1b1c1f', '#7c1a1c'], wrxsti: ['#0f3aa6', '#e9e9e6', '#1b1c1f', '#6d7278'], evox: ['#97101a', '#e9e9e6', '#1b1c1f', '#6d7278', '#1f56a8'], mondeo5: ['#ecece9', '#7c1a1c', '#1b1c1f', '#8e9398', '#5a6067', '#1f3f6e'] };
+Object.keys(NOWE).forEach((k, i) => { const l = NOWE[k][1] === 'V' || NOWE[k][1] === 'G' ? BIALE : 'RX'.includes(NOWE[k][1]) ? OSTRE : DZIS, j = i * 5 % l.length; PAL[k] = WZOR[k] || [...l.slice(j), ...l.slice(0, j)]; });
+PAL.grandtour = PAL.laguna = ['#0c0d15', L.srebro, L.szary, L.biel, '#152a4d', '#4d1016'];
 export const LAKIERY = Object.fromEntries(Object.entries(PAL).map(([k, l]) => [k, l.map(c => new T.Color(c))]));

@@ -108,6 +108,10 @@ export const NOWE = {
   mustang05: ['Mustang 2005', 'R', 1580, 'r', .7, 'piec', 'czarna', [['4.6 V8, 300 KM', 'V', 5.6, 232, 'v8', 300], ['4.0 V6, 210 KM', 'V', 7.3, 190, 'v6', 210]], { roll: 1, zk: 76, zw: .98, mu: 1 }],
   mondeo: ['Mondek', 'D', 1450, 'f', 4.6, 'dziesiec', 'siodemka', [['2.0 TDCi, 140 KM', 'D', 9.5, 210, 'diesel', 140], ['1.6, 125 KM', 'W', 12.3, 195, 'benzyna', 125], ['2.5 Turbo, 220 KM', 'V', 7.5, 245, 'v6', 220], ['1.8 TDCi, 125 KM', 'd', 10.9, 200, 'diesel', 125]], { zw: 1.08 }],
   logan: ['Logan', 'C', 975, 'f', 5, 'kolpak', 'stal', [['1.4, 75 KM', 'W', 13, 162, 'benzyna', 75], ['1.5 dCi, 70 KM', 'd', 14.7, 158, 'diesel', 70], ['1.6, 87 KM', 'W', 11.5, 175, 'benzyna', 87]], { roll: 1.24, zk: 60, mu: .95 }],
+  gc8: ['Impreska WRX', 'R', 1235, 'a', 1, 'piec', 'czarna', [['2.0 Turbo B4, 218 KM', 'T', 6.1, 231, 'b4', 218], ['2.0 STI Turbo B4, 280 KM', 'T', 5.0, 240, 'b4', 280, { mk: 1.08 }], ['2.0 GL B4, 115 KM', 'W', 10.7, 187, 'b4', 115]], { roll: 1.02, zk: 82, zw: 1.0 }],
+  wrxsti: ['Impreska STI', 'R', 1507, 'a', 1, 'czarna', 'dziesiec', [['2.5 Turbo B4, 300 KM', 'T', 5.2, 255, 'b4', 300], ['2.0 Turbo B4 S208, 329 KM', 'T', 4.8, 260, 'b4', 329, { mk: 1.06 }], ['2.0 WRX Turbo B4, 268 KM', 'T', 6.0, 240, 'b4', 268]], { roll: .72, zk: 112, zw: 1.05 }],
+  evox: ['Lanser Evo X', 'R', 1590, 'a', 1, 'dwojki', 'czarna', [['2.0 MIVEC Turbo, 295 KM', 'T', 5.4, 242, 'evo', 295], ['2.0 Turbo FQ-360, 359 KM', 'T', 4.3, 250, 'evo', 359, { mk: 1.1 }], ['2.0 Turbo Final Edition, 313 KM', 'T', 5.0, 245, 'evo', 313]], { roll: .74, zk: 110, zw: 1.1, mu: 1.03 }],
+  mondeo5: ['Mondek MK5', 'D', 1535, 'f', 4.8, 'dziesiec', 'dwojki', [['2.0 TDCi EcoBlue, 150 KM', 'D', 9.4, 215, 'diesel', 150], ['1.5 EcoBoost, 160 KM', 'T', 9.2, 222, 'benzyna', 160], ['2.0 TDCi Biturbo, 210 KM', 'D', 7.9, 233, 'diesel', 210], ['2.0 EcoBoost, 240 KM', 'T', 7.9, 240, 'turbo', 240], ['2.0 hybryda, 187 KM', 'W', 9.2, 198, 'benzyna', 187]], { zw: 1.1, roll: .96 }],
 };
 for (const k of Object.keys(NOWE)) if (!WYM[k]) delete NOWE[k]; /* bez modelu nie ma auta */
 export const WYMIARY = WYM, NOWE_TYPY = Object.keys(NOWE);
