@@ -555,6 +555,19 @@ for bi, (p, r) in enumerate(bl):
                 if sh < .8: continue
                 yh, m, ux, uz = gable(o, q, h, rc, st, wc, seed, (.5 if along is not None else slope), hp and along is None, .2 if st == 'shed' else .45, along)
                 if k == 0 and st in ('house', 'kam'): c_ = m + ux * (seed % 5 - 2) * .6 + uz * .7; boxm(o, c_[0], c_[1], h, yh + .7, .9, .5, math.atan2(ux[1], ux[0]), 'plain', 22)
+                if k == 0 and st == 'kam' and 1500 < ce.x < 2480 and 830 < ce.y < 1160: # kominy ceglane z czapami, lukarny, wyłazy, anteny
+                    lg_ = max(math.dist(*[q.exterior.coords[i] for i in (0, 1)]), math.dist(*[q.exterior.coords[i] for i in (1, 2)])); a_ = math.atan2(ux[1], ux[0]); nk_ = max(1, int(lg_ // 7)); sl_ = (yh - h) / (sh / 2)
+                    for i_ in range(nk_):
+                        t_ = ((i_ + .5) / nk_ - .5) * lg_ * .9 + (seed * (i_ + 3) % 7 - 3) * .25; sg_ = 1 if (seed + i_) % 2 else -1; c_ = m + ux * t_ + uz * sg_ * min(1.1, sh * .12); w_ = .8 + (seed * (i_ + 1) % 4) * .28; boxm(o, *c_, yh - .9, yh + .95, w_, .55, a_, 'plain', 25 if (seed + i_) % 3 else 27); boxm(o, *c_, yh + .95, yh + 1.05, w_ + .16, .71, a_, 'plain', 16)
+                        for e_ in range(int(w_ / .4)): boxm(o, *(c_ + ux * ((e_ + .5) * .4 - w_ / 2)), yh + 1.05, yh + 1.3, .2, .2, a_, 'plain', 25)
+                    if sl_ > .2 and sh > 7:
+                        for sg_ in (1, -1):
+                            nd_ = int(lg_ // 6.5)
+                            for i_ in range(nd_):
+                                if (seed + i_ * 5) % 4 == 0: continue
+                                d_ = sh * .27; c_ = m + ux * ((i_ + .5) / nd_ - .5) * lg_ * .9 + uz * sg_ * d_; y_ = yh - d_ * sl_; boxm(o, *c_, y_ - .5, y_ + .95, 1.25, 1.5, a_, 'plain', wc); boxm(o, *(c_ + uz * sg_ * .74), y_ - .12, y_ + .82, .95, .08, a_, 'glass', 0); boxm(o, *(c_ + uz * sg_ * .08), y_ + .95, y_ + 1.05, 1.55, 1.85, a_, 'plain', 22 if rc else 25)
+                    c_ = m + ux * lg_ * .22; boxm(o, *c_, yh, yh + 1.9, .04, .04, a_, 'plain', 23)
+                    for e_ in range(4): boxm(o, *c_, yh + 1.1 + e_ * .22, yh + 1.13 + e_ * .22, .03, .9 - e_ * .15, a_, 'plain', 23)
                 if along is not None and LIS(ce) and ce.x > 0: # lukarna od strony ulicy
                     s_ = uz if uz[0] < 0 else -uz; m_ = m + s_ * sh * .24; y_ = yh - sh * .24 * .5; a_ = math.atan2(ux[1], ux[0]); boxm(o, *m_, y_ - 1.2, y_ + .95, 2.3, 2.0, a_, 'plain', 22); boxm(o, *(m_ + s_ * 1.02), y_ - .35, y_ + .7, 1.7, .06, a_, 'glass', 0); boxm(o, *(m_ + s_ * 1.0), y_ + .95, y_ + 1.07, 2.7, 2.4, a_, 'roofTile', 2)
             if st == 'church' and p.area > 300 and not srod:

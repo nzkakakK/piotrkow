@@ -209,6 +209,19 @@ def ulica(s): # Słowackiego między McDonaldem a dworcem, z nagrania: słup og�
         s.pud(x, z, 0, .35, 2.4, .2, an, '#a09a90'); s.pud(x, z, .35, 1.5, 2.36, .05, an, '#6b5a45' if i % 3 else '#54605a'); s.pud(x - 1.2 * math.cos(an), z - 1.2 * math.sin(an), 0, 1.65, .12, .12, an, '#5c5850')
         if i % 3 == 1: s.pud(x + .04, z + .06, .5, 1.45, 2, .04, an, ('#e9e6dc', '#c23b32', '#f0ede4', '#3b7f5a')[i // 3 % 4])
     for i in range(20): x = 1561 + i * 1.7; s.walec(x, 909.2 + (x - 1561) * .062, .05, .045, 0, 1, '#1f2224', 7)
+def ogrodki(s): # ogródki kawiarniane na Rynku: parasole, stoliki z krzesłami, niskie płotki z donicami
+    rn = random.Random(9)
+    for x0, z0, n, an, c in ((2301, 990.6, 5, .02, '#b9ad92'), (2327, 991.4, 5, .02, '#7c3230'), (2299.4, 1003, 4, math.pi / 2, '#3f5a48'), (2349.5, 999, 4, math.pi / 2, '#e4dcc8')):
+        ux, uz = math.cos(an), math.sin(an)
+        for i in range(n):
+            x, z = x0 + ux * i * 3.3, z0 + uz * i * 3.3; s.walec(x, z, .035, .035, 0, 2.5, '#d9d4c8', 6); s.pud(x, z, 0, .08, .55, .55, an, '#6d6a66'); s.namiot(rotate(box(x - 1.45, z - 1.45, x + 1.45, z + 1.45), an, use_radians=True), 2.2, .55, c, 0)
+            for dx, dz in ((-.95, .2), (.95, -.2)):
+                tx, tz = x + dx * ux - dz * uz, z + dx * uz + dz * ux; s.walec(tx, tz, .33, .33, .7, .74, '#5a4030', 10); s.walec(tx, tz, .03, .03, 0, .7, '#26282a', 5)
+                for k in range(3):
+                    a = k * 2.1 + rn.random(); kx, kz = tx + math.cos(a) * .62, tz + math.sin(a) * .62; s.pud(kx, kz, .42, .46, .38, .38, a, '#8a6240'); s.pud(kx + math.cos(a) * .18, kz + math.sin(a) * .18, .46, .88, .04, .38, a, '#8a6240'); s.pud(kx, kz, 0, .42, .3, .3, a, '#2a2c2e')
+        for i in range(n + 1): # donice na brzegu od placu
+            x, z = x0 + ux * (i - .5) * 3.3, z0 + uz * (i - .5) * 3.3; sg = 1 if an < 1 else (-1 if x0 < 2320 else 1); px, pz = x - uz * 2.1 * sg, z + ux * 2.1 * sg; s.pud(px, pz, 0, .45, 1.1, .36, an, '#4a3a2e', kol=True)
+            for k in range(4): s.kopula(px + ux * (k * .26 - .39), pz + uz * (k * .26 - .39), .17, .42, .26, ('#4b6b36', '#a8405c', '#5b7a3f', '#c98a3a')[(k + i) % 4], 6, 2)
 def kam54(s): # Słowackiego 54: ogrodzony plac budowy, wykop pod nowy budynek
     rn = random.Random(54); s.plyta(KAM54, .1, '#b39a74'); gruz(s, KAM54.buffer(-2), 30, rn); q = KAM54.exterior.coords; ogr(s, list(q)[:-1] + [q[0]], 2, '#4f86a8', True); s.kopula(1208, 898, 3.4, 0, 1.9, '#a5824f', 8, 3); koparka(s, 1216, 895, 2.6); tablica(s, 1214, 884, .13)
     for i in range(4): s.pud(1220, 899 + i * .02, .1 + i * .35, .4 + i * .35, 2.2, 1.2, .1, '#b0664a')
@@ -232,4 +245,4 @@ def ladowarka(x, z, dx, dz): # ładowarka pantografowa na pętli: biała szafa, 
         for i in range(3): s.pud(*W(1.6 + i * .001, -1.2 + i * .9), 0, .9, .12, .12, an, '#e8b62c')
     return x, z, f
 WOLNE = [ladowarka(-267.5, 717, -.51, .86), ladowarka(117.5, 1736.5, -.42, -.91), ladowarka(141, 1717, .07, 1), (4440, 925, bugaj), (5168, 835, przystan), (-935, 1525, wodny), (-1004, 1469, linowy), (1945, 1012, amfiteatr), (1982, 972, placjp), (2330, 1006, ratusz), (2150, 943, nieznany), (2128, 977, kolumna_m), (2122, 1002, katyn), postac(2386, 1163, 2.4, 2.2, '#5b5a52'),
-    glaz(2089, 1042), (2086.7, 2003, fontanna), (2131, 2123, slizgawka), (1969, 2570, trybuny), (1533, 911, budka), (1440, 885, ulica), (1214, 894, kam54), maszt_k(-534, -1352), maszt_k(1509, 1520, 34), maszt_k(3969, -2602)]
+    glaz(2089, 1042), (2086.7, 2003, fontanna), (2131, 2123, slizgawka), (1969, 2570, trybuny), (1533, 911, budka), (1440, 885, ulica), (2325, 1005, ogrodki), (1214, 894, kam54), maszt_k(-534, -1352), maszt_k(1509, 1520, 34), maszt_k(3969, -2602)]
