@@ -167,17 +167,35 @@ def zamek(s, p, h, fl): # Zamek Królewski: ceglana wieża mieszkalna, kamienne 
         for _ in range(26): t, y = s.r.uniform(.6, b[4] - .6), s.r.uniform(1.4, h - 1); m = na(b, t, .015); s.pud(m[0], m[1], y, y + .09, s.r.uniform(.5, 1.6), .03, kat(b), ciem(c, s.r.uniform(.78, 1.16)))
         for e in (.4, b[4] - .4): m = na(b, e, .45); s.pud(m[0], m[1], 0, 6.5, .95, .9, kat(b), ciem(c, .92)); m = na(b, e, .25); s.pud(m[0], m[1], 6.5, 9.5, .9, .5, kat(b), ciem(c, .92), wierzch=k)
     s.namiot(p.minimum_rotated_rectangle, h, 7.2, '#6fb3a5', .8); c_ = p.centroid; s.pud(c_.x, c_.y, h + 5.2, h + 8.4, 1.3, .9, .1, '#8c4a34'); b = boki(p, (0, 1))[0]; s.drzwi(b[2], b[3], 1.5, 2.5, '#4a3324', portal=k, schody=3)
-def byki(s, p, h, fl): # Zamek Bykowskich w Bykach: długi, wąski korpus z trzema wyższymi pawilonami pod namiotowymi dachami; bryła ze zdjęcia lotniczego
-    c = '#ece6d6'; k = '#d3c7ad'; d_ = '#bf5f2c'; o = dict(rama='#5a4636', opaska=k, dziel=(1, 2)); O = np.array([-52.5, -2204.8]); d = np.array([-.1468, .9892]); n = np.array([.9892, .1468])
-    pas = lambda a, b, x0=-14., x1=26.: Polygon([tuple(O + d * a + n * x0), tuple(O + d * a + n * x1), tuple(O + d * b + n * x1), tuple(O + d * b + n * x0)])
-    H = 7.4; s.elewacja(p, 0, H, c, [(1.25, 1.75, 1.05, 'p', o), (4.7, 1.55, 1.05, 'p', o)], 3.5, ('#b3a78f', .75), [(3.75, .16, .08, k), (H - .4, .4, .22, k)])
-    s.dwuspad(Polygon([tuple(O + d * a + n * b) for a, b in ((2, -.1), (77.2, -.1), (77.2, 9.0), (2, 9.0))]), H, 3.9, d_, .45, c)
-    for a, b, h2, hd in ((-12, 2.6, 10.6, 4.2), (24.4, 36.4, 11.4, 4.6), (66.6, 90, 10.2, 4.0)): # pawilon północny, środkowy i południowy
-        g = max(czesci(p.intersection(pas(a, b))), key=lambda t: t.area); r = g.minimum_rotated_rectangle
-        if a > 60: r = max(czesci(p.intersection(pas(a, b, 6.2))), key=lambda t: t.area).minimum_rotated_rectangle.buffer(1.4, join_style='mitre').intersection(p.buffer(.3)).minimum_rotated_rectangle
-        s.elewacja(r, 0, h2, c, [(1.25, 1.75, 1.05, 'p', o), (4.7, 1.55, 1.05, 'p', o), (8.0, 1.2, .95, 'p', o)], 3.6, ('#b3a78f', .75), [(3.75, .16, .1, k), (7.1, .16, .1, k), (h2 - .45, .45, .3, k)], naroza=k); s.namiot(r, h2, hd, d_, .6); q = r.centroid; s.pud(q.x, q.y, h2 + hd - .2, h2 + hd + .9, .12, .12, 0, '#3a3634'); s.kopula(q.x, q.y, .2, h2 + hd + .5, .4, '#b08d3c', 7, 3)
-    for t in (9, 18, 41, 47, 54, 61): q = O + d * t + n * 4.5; s.pud(*q, H + 2.8, H + 4.9, .9, .6, math.atan2(d[1], d[0]), '#a9583a', wierzch='#8d8a83')
-    m = O + d * 30.4 - n * 5.3; s.drzwi(tuple(m), tuple(-n), 1.7, 2.7, '#4a3324', y=.45, portal=k, luk=True, schody=3)
+def byki(s, p, h, fl): # Zamek Bykowskich w Bykach, według zdjęć: długi korpus z ugrowym, odpadającym tynkiem, ośmioboczna wieża północna z basztami w narożach, środkowa z szerokim okapem i potrójnymi okienkami, kwadratowy alkierz od południa
+    rn = random.Random(1604); c = '#d3b98c'; k = '#bfae8c'; d_ = '#c25a2b'; ra = '#4d3b2e'; O = np.array([-52.5, -2204.8]); d = np.array([-.1468, .9892]); n = np.array([.9892, .1468]); od = math.atan2(d[1], d[0]); Q = lambda a, b: O + d * a + n * b
+    duze = dict(rama=ra, opaska=k, dziel=(1, 2)); kraty = dict(rama='#3a3430', opaska=None, dziel=(2, 1), parapet=False, nocne=.05); H = 7.3
+    def zuzyty(b, y0, y1, ile, c): # ubytki tynku, cegła, zacieki
+        for _ in range(ile):
+            t, y, r = rn.uniform(.5, max(.6, b[4] - .5)), rn.uniform(y0 + .2, y1 - .5), rn.random(); w = min(rn.uniform(.5, 2.4), 2 * t, 2 * (b[4] - t)); m = na(b, t, .012); s.pud(*m, y, min(y1 - .4, y + rn.uniform(.3, 1.4)), max(.2, w * (.5 if r < .16 else 1)), .022, kat(b), ciem('#9a5a40', rn.uniform(.85, 1.1)) if r < .16 else ciem(c, rn.uniform(.84, 1.12)))
+    korp = Polygon([tuple(Q(a, b)) for a, b in ((3, 0), (77.2, 0), (77.2, 8.9), (3, 8.9))]); s.elewacja(korp, 0, H, c, [(1.15, .75, .8, 'p', kraty), (4.25, 1.75, 1.15, 'p', duze)], 3.45, None, [(H - .38, .38, .24, k)])
+    s.dwuspad(korp, H, 4.2, d_, .5, c)
+    for b in boki(korp, minL=30):
+        zuzyty(b, 0, H, 80, c); s.pud(*na(b, b[4] / 2, .02), 0, .5, b[4], .02, kat(b), ciem(c, .7)); s.pud(*na(b, b[4] / 2, .03), 3.35, 3.47, b[4], .06, kat(b), ciem(c, .9)); m_ = max(1, round((b[4] - .6) / 3.45)); st = b[4] / m_
+        for i in range(m_): s.pud(*na(b, st * (i + .5), .14), 6.12, 6.28, 1.75, .3, kat(b), k) # gzymsiki nad oknami piętra
+    for t in (8, 16, 22, 41, 47, 54, 61): q = Q(t, 5.6); s.pud(*q, H + 2.4, H + 4.7, .9, .65, od, '#cfc4ae', wierzch='#8f8779')
+    # wieża środkowa: na przelot korpusu, płaski dach namiotowy z okapem na ponad metr
+    r = Polygon([tuple(Q(a, b)) for a, b in ((25.2, -1.0), (35.4, -1.0), (35.4, 11.2), (25.2, 11.2))]); h2 = 11.3; s.elewacja(r, 0, h2, ciem(c, 1.04), [], 3.4, None, [(H - .1, .14, .08, k), (h2 - .3, .3, .2, k)])
+    for b in boki(r):
+        zuzyty(b, 0, h2, 16, c); L = b[4]
+        for x in (-.85, 0, .85): s.okno(na(b, L / 2 + x), b[3], .55, 8.5, 1.15, 'a', ra, SZYBA, (0, 0), k, False, .2)
+        for x in (-2.4, 2.4) if L > 9 else (): s.okno(na(b, L / 2 + x), b[3], 1.15, 4.3, 1.75, 'p', ra, SZYBA, (1, 2), k)
+        if L > 9: s.okno(na(b, L / 2), b[3], 1.5, 4.0, 2.2, 'a', ra, SZYBA, (1, 2), k)
+        if L > 9: s.drzwi(na(b, L / 2), b[3], 2.1, 2.7, '#4a3324', y=.1, portal='#b3a487', luk=True)
+    s.namiot(r, h2, 3.4, d_, 1.25)
+    # alkierz południowy z rzędem okien pod dachem
+    g = max(czesci(p.intersection(Polygon([tuple(Q(a, b)) for a, b in ((66.6, 4.5), (90, 4.5), (90, 26), (66.6, 26))]))), key=lambda t: t.area).minimum_rotated_rectangle; s.elewacja(g, 0, 10, ciem(c, 1.08), [(1.15, .75, .8, 'p', kraty), (4.4, 1.6, 1.1, 'p', duze), (8.1, .95, .75, 'p', dict(rama=ra, opaska=k, dziel=(0, 1)))], 2.9, None, [(3.4, .14, .08, k), (9.65, .35, .24, k)]); s.namiot(g, 10, 4.2, d_, .55); [zuzyty(b, 0, 10, 14, c) for b in boki(g)]
+    # ośmioboczna wieża północna: szeroki cokół, tynk szary, cztery baszty przy skosach
+    e = Q(-1.6, 11.8); osm = lambda R: Polygon([(e[0] + math.cos(od + math.pi / 8 + i * math.pi / 4) * R, e[1] + math.sin(od + math.pi / 8 + i * math.pi / 4) * R) for i in range(8)]); w = '#cbc7bc'
+    s.elewacja(osm(6.2), 0, 3.3, w, [(1.5, .7, .6, 'p', kraty)], 9, None, []); s.namiot(osm(6.2), 3.3, .9, '#b5552f', .25); s.elewacja(osm(5.4), 3.3, 12.2, w, [(4.6, 1.6, 1.05, 'p', duze), (8.6, 1.6, 1.05, 'p', duze)], 3.4, None, [(11.85, .35, .22, k)]); [zuzyty(b, 3.6, 11.8, 7, w) for b in boki(osm(5.4))]; s.namiot(osm(5.4), 12.2, 5.6, '#a94a2b', .5); s.pud(*e, 17.6, 18.9, .1, .1, 0, '#3a3634')
+    for i in (0, 1, 2, 3):
+        a = od + math.pi / 4 + i * math.pi / 2; x, z = e[0] + math.cos(a) * 5.1, e[1] + math.sin(a) * 5.1; s.walec(x, z, 1.25, 1.25, 0, 6.7, w, 14, gora=False); s.walec(x, z, 1.55, .05, 6.65, 8.4, '#b5552f', 14, gora=False)
+        for q in (-.7, .7): X, Z = x + math.cos(a + q) * 1.26, z + math.sin(a + q) * 1.26; s.pud(X, Z, 4.9, 5.25, .3, .06, a + q + math.pi / 2, '#2c2a28')
 def stare(s, p, h, fl): # zapuszczone bloki przy pętli na Wierzejach: szary tynk z zaciekami, łatami i odsłoniętą cegłą, różne okna, papa na dachu
     rn = random.Random(int(p.centroid.x * 7 + p.centroid.y)); c = rn.choice(('#a69d8c', '#a39a90', '#ab9f88')); H = 8.7; s.elewacja(p, 0, H, c, [], 3.3, ('#6d675f', .8), [(H - .3, .3, .22, '#7d776d')])
     for b in boki(p):
