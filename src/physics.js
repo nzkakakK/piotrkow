@@ -103,11 +103,16 @@ for (const k in KAT) { const S = SPECS[k], [T, , , , mu, roll, zk, zc, zw, ks] =
 for (const k in SPECS) { const S = SPECS[k]; S.zk ||= S.big ? 46 : 60; S.zc ||= S.big ? 5.4 : 6; S.zw ||= S.big ? .8 : .8; S.ks ||= .85; S.turbo = S.elek || [MAL, FSO, WOL].includes(S.T) ? 0 : 1; S.bezAbs = S.bezEsp && !S.big ? 1 : 0; S.wolny = S.aut ? .05 : S.bezAbs || S.big ? .3 : .19; }
 /* gotowa specyfikacja wybranej wersji silnika */
 const CZER = T => T === ELE ? 16000 : T === V6 ? 6600 : T === R3 ? 5900 : T === TSI || T === WOL ? 6300 : T === FSO ? 5800 : 4650, WG = new Map();
-/* wyposażenie dodatkowe do wyboru w menu: [klucz, nazwa, opis, dla których silników, zmiana w fizyce] */
-export const DODATKI = {}; for (const k of ['laguna', 'laguna3', 'lagunac']) DODATKI[k] = [['os4', '4Control', 'skrętna tylna oś, silniki od 150 KM', km => km >= 150, { os4: 1 }]];
+/* wyposażenie do wyboru w menu: [klucz, nazwa, opis, dla których silników (numer, KM), zmiana w fizyce, seryjne].
+   Skrętna tylna oś tylko w autach, które mają ją naprawdę; os4: [kąt przeciwny, kąt zgodny w stopniach, próg km/h] */
+export const DODATKI = {}; { const o4 = (n, op, ile, os4, ser) => [['os4', n, op, ile, { os4 }, ser]], gt = l => (i, km) => l.includes(km);
+  DODATKI.laguna = DODATKI.laguna3 = o4('4Control', 'skrętna tylna oś, tylko wersje GT', gt([180, 205]), [3.5, 2, 60]); DODATKI.lagunac = o4('4Control', 'skrętna tylna oś, wersje GT', gt([180, 205, 235, 238]), [3.5, 2, 60]);
+  DODATKI.q7 = o4('Cztery koła skrętne', 'skrętna tylna oś', () => 1, [5, 2, 60]); DODATKI.a6av = o4('Cztery koła skrętne', 'skrętna tylna oś, tylko V6 4×4', gt([286, 340]), [5, 2, 60]); DODATKI.x6 = o4('Aktywny układ kierowniczy', 'skrętna tylna oś, bez wersji M', gt([286]), [3, 2, 60]);
+  DODATKI.urus = o4('Skrętna tylna oś', 'w standardzie', () => 1, [3, 3, 80], 1); DODATKI.cybert = o4('Skrętna tylna oś', 'w standardzie', () => 1, [3, 2, 60], 1); DODATKI.amggt = o4('Skrętna tylna oś', 'w standardzie wersji R', gt([585]), [1.5, 1.5, 100], 1); }
 const KMB = typ => +(/(\d+) KM/.exec(SPECS[typ]?.d) || [])[1] || 0;
-export const dodatki = (typ, i = 0) => (DODATKI[typ] || []).filter(q => q[3](WER[typ]?.[i - 1]?.[5] || KMB(typ)));
-export function zDodatkami(typ, i, wyb) { let S = wersja(typ, i); for (const q of dodatki(typ, i)) if (wyb?.[q[0]]) S = { ...S, ...q[4] }; return S; }
+export const dodatki = (typ, i = 0) => (DODATKI[typ] || []).filter(q => q[3](i, WER[typ]?.[i - 1]?.[5] || KMB(typ)));
+export function zDodatkami(typ, i, wyb) { let S = wersja(typ, i); for (const q of dodatki(typ, i)) if (q[5] || wyb?.[q[0]]) S = { ...S, ...q[4] }; return S; }
+const tylnaOs = ([a, b, v], st, u) => { a /= 57.3; b /= 57.3; return lerp(-clamp(st * a * 2.6, -a, a), clamp(st * b * 7.4, -b, b), sstep(v / 3.6 - 1.3, v / 3.6 + 1.3, u)); };
 export function wersja(typ, i = 0) {
   const w = WER[typ]?.[i - 1]; if (!w) return SPECS[typ]; const k = typ + '#' + i; let S = WG.get(k); if (S) return S; const [d, T, , , snd, km, zm] = w; S = { ...SPECS[typ], d, T, snd, km, wer: i, red: CZER(T), petrol: [TSI, WOL, FSO, V6, R3].includes(T) ? 1 : 0, turbo: [ELE, WOL, FSO].includes(T) || snd === 'v6' && km < 300 ? 0 : 1, ...zm }; S.mu *= S.mk || 1; if (/^(v6d|diesel)$/.test(snd)) { S.petrol = 0; S.red = Math.min(S.red, 4700); } if (KALW[k] || KALN[k]) zastroj(S, KALW[k] || KALN[k]); WG.set(k, S); return S;
 }
@@ -181,7 +186,7 @@ export class Car {
     const Tw = Te * ratio * .92 / nD;
     /* obciążenie kół */
     const base = S.m * G, lt = S.m * this.ax * S.h / S.wb, down = this.u * this.u * .25; W[0].fz = W[1].fz = base * S.cg / 2 - lt / 2 + down; W[2].fz = W[3].fz = base * (1 - S.cg) / 2 + lt / 2 + down; const la = S.m * this.ay * S.h / S.tr; for (const w of W) { w.fz += (w.front ? .56 : .44) * -Math.sign(w.y) * la * 1; if (w.fz < 0) w.fz = 0; }
-    let Fx = 0, Fy = 0, Mz = 0, asr = 0; /* 4Control: tylna oś skręca przeciwnie do 60 km/h, a szybciej zgodnie z przednią */ const s4 = this.steer2 = S.os4 ? lerp(-clamp(this.steer * .16, -.061, .061), clamp(this.steer * .26, -.035, .035), sstep(15.4, 18, Math.abs(this.u))) : 0, cs2 = Math.cos(s4), sn2 = Math.sin(s4), cs = Math.cos(this.steer), sn = Math.sin(this.steer);
+    let Fx = 0, Fy = 0, Mz = 0, asr = 0; /* 4Control: tylna oś skręca przeciwnie przy małej prędkości, a szybciej zgodnie z przednią */ const s4 = this.steer2 = S.os4 ? tylnaOs(S.os4, this.steer, Math.abs(this.u)) : 0, cs2 = Math.cos(s4), sn2 = Math.sin(s4), cs = Math.cos(this.steer), sn = Math.sin(this.steer);
     for (let i = 0; i < 4; i++) {
       const w = W[i], ui = this.u - this.w * w.y, vi = this.v + this.w * w.x, c = w.front ? cs : cs2, s = w.front ? sn : sn2, uw = ui * c + vi * s, vw = -ui * s + vi * c, R = S.r, ref = Math.max(Math.abs(uw), 1.6);
       const loose = w.id > 6 && w.id < 14 && w.id !== 10, kp = loose ? .2 : .095, ap = loose ? .22 : .135, k = (w.om * R - uw) / Math.max(ref, Math.abs(w.om * R) * .7), t = vw / ref, a = k / kp, b = t / ap, sg = Math.hypot(a, b), load = w.fz * (1.06 - .06 * w.fz / (base / 4)), F = w.mu * load * tyre(sg), fx = sg > 1e-6 ? F * a / sg : 0, fy = sg > 1e-6 ? -F * b / sg : 0;
