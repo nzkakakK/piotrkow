@@ -14,7 +14,7 @@ export function createPlynnosc(gl, ustaw, tlum) {
       const wolno = ft > KLATKA * 1.18, daj = s => { s = Math.round(Math.min(1, Math.max(MIN, s)) * 20) / 20; if (s === skala) return false; skala = s; ustaw(s); return true; };
       if (gpu) { /* znamy czas karty */
         if (gpu > KLATKA * .93 && wolno) { if (daj(Math.min(skala - .05, skala * Math.max(.8, Math.sqrt(KLATKA * .8 / gpu))))) { gpu *= .8; blok = 2; return; } }
-        else if (skala < 1 && blok <= 0 && gpu * ((skala + .05) / skala) ** 2 < KLATKA * .78) { daj(skala + .05); blok = 3; return; }
+        else if (skala < 1 && blok <= 0 && gpu * ((skala + .05) / skala) ** 1.2 < KLATKA * .84 /* z pomiarów: większość czasu karty nie zależy od liczby pikseli */) { daj(skala + .05); blok = 3; return; }
       } else if (proba) { /* bez pomiaru karty: krok i sprawdzenie, czy pomógł */
         const p = proba; proba = null; if (p.dol ? ft > p.ft * .96 : wolno) { daj(p.z); blok = p.dol ? 25 : 40; if (p.dol) zla = 3; } return;
       } else if (wolno && blok <= 0) { const z = skala; if (daj(skala - .25)) { /* duży krok, bo przy synchronizacji z ekranem mały nic nie pokazuje */ proba = { dol: true, ft, z }; return; } }

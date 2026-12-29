@@ -110,6 +110,8 @@ export function patch(m, o = {}) {
 /* o: jak w MeshLambertMaterial; roughness i metalness zamieniają się w siłę płaskiego odblasku */
 export const std = (o, p = {}) => { const { roughness: r = .8, metalness: k = 0, ...q } = o; return patch(new T.MeshLambertMaterial(q), { gloss: r < .5 ? +((.5 - r) * 1.4 + k * .25).toFixed(2) : 0, ...p }); };
 /* scalanie prostych brył z kolorem w wierzchołkach */
+/* siatki rysowane wyłącznie do mapy cieni: warstwa włącza się tylko na czas liczenia cieni */
+export const CIENIE = []; export function samCien(R) { const f = R.shadowMap.render; R.shadowMap.render = function (...a) { for (const m of CIENIE) m.layers.mask = m.userData.wyl ? 0 : 1; f.apply(this, a); for (const m of CIENIE) m.layers.mask = 0; }; }
 export function build(list) { // [geometria, macierz|null, kolor]
   /* od razu do tablic o znanej długości: miasto składa tak tysiące drobnych brył w trakcie jazdy */
   let np = 0, ni = 0, b = 0, w = 0; for (const [g] of list) { np += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
