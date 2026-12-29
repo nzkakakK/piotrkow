@@ -67,3 +67,7 @@ Obrysy budynków i układ ulic pochodzą z mapy. Elewacje, ogrodzenia i zieleń 
 - Modele samolotu i śmigłowca: `src/samoloty.js`.
 - `tools/znaki.txt`: prawdziwe znaki pionowe (typ, miejsce, kierunek jazdy). `src/znaki.js` przypina je do ulic i ustala skutki: ograniczenia prędkości do najbliższego skrzyżowania, zakaz wyprzedzania, zakaz ciężarówek. Kierowcy w ruchu mają różny charakter (`charakter` w `src/traffic.js`), więc nie wszyscy się stosują.
 - `tools/elewacje.txt`: barwa ściany i liczba pięter budynków widocznych na zdjęciach ulicznych.
+
+## Nazwy i znaki firm
+
+Położenie lokali i sklepów: Overture Maps (places). Nazwy i znaki towarowe widoczne w grze należą do ich właścicieli i służą wyłącznie wiernemu odwzorowaniu miasta; projekt nie jest z nimi powiązany ani przez nie wspierany.
