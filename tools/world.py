@@ -121,6 +121,17 @@ for sid in {e['sid'] for e in edges if e['sub'] == 'link' and not e['ow']}:
         e['ow'] = True; e['w'] = min(e['w'], 5)
         if ws > wp: e['a'], e['b'], e['g'] = e['b'], e['a'], LineString(list(e['g'].coords)[::-1])
 drive = [e for e in edges if e['cl'] in MAIN]; serv = [e for e in edges if e['cl'] == 'service']; track = [e for e in edges if e['cl'] == 'track']
+# ronda, których mapa nie oznacza jako ronda: zamknięty, okrągły pierścień dwukierunkowych odcinków staje się jednokierunkowy, przeciwnie do ruchu wskazówek zegara
+_ln = [e['g'] for e in edges]; _pt = STRtree(_ln)
+for p in polygonize(_ln):
+    if not (150 < p.area < 3000 and 4 * math.pi * p.area / p.length ** 2 > .93): continue
+    on = [edges[int(i)] for i in _pt.query(p.exterior.buffer(.3), 'contains') if edges[int(i)]['cl'] != 'service']
+    if len(on) < 3 or any(e['rb'] for e in on) or sum(e['g'].length for e in on) < p.length * .97: continue
+    c = p.centroid; print('rondo z kształtu', round(c.x), round(c.y), len(on))
+    for e in on:
+        q = list(e['g'].coords); s = sum((a[0] - c.x) * (b[1] - c.y) - (b[0] - c.x) * (a[1] - c.y) for a, b in zip(q, q[1:]))
+        if s > 0: e['g'] = LineString(q[::-1]); e['a'], e['b'] = e['b'], e['a']
+        e['ow'], e['rb'] = True, True
 # małe zamknięte pętle jednokierunkowe bez nazwy też są rondami
 for p in polygonize([e['g'] for e in drive if e['ow']]):
     if p.area < 2500 and 4 * math.pi * p.area / p.length ** 2 > .8:
@@ -238,7 +249,11 @@ for i, e in enumerate(drive): # tory nad ulicami oznaczonymi jako tunel
         x = e['g'].intersection(rmain[j])
         for p in ([x] if x.geom_type == 'Point' else getattr(x, 'geoms', [])):
             q = (p.x, p.y)
-            if e['n'] in ('Wojska Polskiego', 'Gabriela Narutowicza', 'Aleje Marszałka Józefa Piłsudskiego', 'Graniczna'): corridor(i, q, False, 4, 'tor')
+            if e['n'] in ('Wojska Polskiego', 'Graniczna'): corridor(i, q, False, 4, 'tor')
+# nasyp kolejowy na południe od dworca: Narutowicza i Piłsudskiego idą pod nim w poziomie terenu (bryła w src/nasyp.js)
+NASY = Polygon([(1495, 985), (1490, 1040), (1488, 1100), (1481, 1165), (1475, 1220), (1474, 1300), (1512, 1300), (1509, 1220), (1516, 1165), (1523, 1100), (1529, 1040), (1530, 985)])
+# strzelnica na Wierzejach: teren ogrodzony siatką, brama od Wierzejskiej; osie i wały w src/wierzeje.js
+STRZ = Polygon([(5160, -192), (5201, -296), (5262, -302), (5314, -380), (5364, -374), (5426, -463), (5492, -452), (5394, -300), (5354, -254), (5287, -138), (5232, -126), (5180, -138), (5172, -143)]); OSIE = unary_union([LineString([(5284, -262), (5326, -346)]).buffer(17, cap_style='flat'), LineString([(5376, -314), (5442, -446)]).buffer(15, cap_style='flat'), LineString([(5214, -196), (5236, -262)]).buffer(24, cap_style='flat')])
 BR = [] # odcinki mostów z danych
 for r in seg:
     if r['subtype'] == 'road' and r['class'] in MAIN:
@@ -295,7 +310,7 @@ for i, e in enumerate(drive):
         if not e['g'].intersects(t): continue
         x = e['g'].intersection(t)
         for p in ([x] if x.geom_type == 'Point' else getattr(x, 'geoms', [])):
-            if p.geom_type != 'Point' or DOWN.buffer(3).contains(p) or UPC.contains(p): continue
+            if p.geom_type != 'Point' or DOWN.buffer(3).contains(p) or UPC.contains(p) or NASY.buffer(3).contains(p): continue
             on = any(t is q for q in trk) or any(q.distance(p) < 12 for q in trk); s = e['g'].project(p)
             for c in cross:
                 if c[0] == i and abs(c[1] - s) < 40: c[2] = min(c[2], s); c[3] = max(c[3], s); c[4] = max(c[4], int(on)); break
@@ -391,13 +406,22 @@ for (n_, cl, w, ow, lk), ks in grupy.items():
             if poza or not len(btr.query(f.buffer(55), 'intersects')):
                 for o in (-w / 2 + .25, w / 2 - .25):
                     for t, a_, b_ in odc:
-                        if t: linia(g, a_, b_, o, .12, 9)
+                        if t: linia(g, a_, b_, o, .12, 4 if mw or lk else 9)
             if n_ == 'Juliusza Słowackiego' and not ow: # przerywana linia oddzielająca zatokę postojową po południowej stronie
                 m = s0
                 while m < s1 - 1:
                     q = g.interpolate(m); a = dirat(g, m); sg = 1 if math.cos(a) > 0 else -1
-                    if (1262 < q.x < 1393 or 1436 < q.x < 1478 or 1606 < q.x < 1785) and stan(m): linia(g, m, m + 1, sg * (w / 2 - .15))
+                    if 1606 < q.x < 1785 and stan(m): linia(g, m, m + 1, sg * (w / 2 - .15))
                     m += 2
+# w miejscu włączenia i zjazdu linie jednej jezdni nie wchodzą na drugą
+SZER = [(e, e['g'].buffer(e['w'] / 2 - .55, cap_style='flat')) for e in main if e['cl'] in ('motorway', 'trunk') or e['sub'] == 'link']; sztr = STRtree([q[1] for q in SZER]); przed = len(marks); zost = []
+for m_ in marks:
+    q_ = Point(m_[0], m_[1]); obce = 0
+    for k_ in sztr.query(q_, 'intersects'):
+        e_ = SZER[int(k_)][0]; d_ = e_['g'].distance(q_)
+        if m_[3] > 5 or abs(d_ - e_['w'] / 2 + .25) > .12 and abs(d_ - 1.85) > .12 and d_ > .3: obce = 1; break
+    if not obce or not any(abs(e2['g'].distance(q_) - e2['w'] / 2 + .25) < .15 for e2 in [main[int(i)] for i in mtree.query(q_.buffer(12), 'intersects')]): zost.append(m_)
+marks[:] = zost; print('linie krzyżujące się przy łącznicach', przed - len(marks))
 print('przejścia', len(zebra), 'linie', len(marks), round(time.time() - T0))
 
 # ---------------------------------------------------------------- latarnie (kandydaci), sygnalizacja, przystanki
@@ -540,7 +564,8 @@ for b in buses:
             if any(bld[t]['g'].distance(P_) < 1 for t in btG.query(P_.buffer(1))) or not DOM.contains(P_): continue
             stops.append([R2(x), R2(z), round(a, 3), n]); j = len(stops) - 1; dod += 1
         stops[j][3] = stops[j][3] or n; linie_p.setdefault(j, set()).add(b['l'])
-for s in stops: s.append(int(any(math.hypot(g.x - s[0], g.y - s[1]) < 11 for g in WIATY)))
+MWIA = [r['g'] for r in bld if 6 < r['g'].area < 32] # murowana wiata narysowana jako mały budynek: wtedy bez drugiej, szklanej
+for s in stops: s.append(int((any(math.hypot(g.x - s[0], g.y - s[1]) < 11 for g in WIATY) or s[0] > 4950 and 300 < s[1] < 1500) and not any(g.distance(Point(s[0], s[1])) < 11 for g in MWIA)))
 przyst = [s + [' '.join(sorted(linie_p.get(j, ()), key=int))] for j, s in enumerate(stops)]; print('przystanki', len(stops), 'dodane', dod, 'z wiatą', sum(s[4] for s in stops), 'bez linii MZK', sum(not s[5] for s in przyst))
 
 # ---------------------------------------------------------------- graf pieszy i plik globalny
@@ -598,7 +623,7 @@ def cell(ij):
     return ij, ns['SIZE'], time.time() - t, ns['INFO']
 if __name__ == '__main__':
     import multiprocessing as mpr
-    todo = [tuple(map(int, a.split(','))) for a in sys.argv[2:]] or [(i, j) for i in range(I0, I1 + 1) for j in range(J0, J1 + 1) if JEST(i, j)]
+    todo = [tuple(map(int, a.split(','))) for a in sys.argv[2:] if a != '--'] or [(i, j) for i in range(I0, I1 + 1) for j in range(J0, J1 + 1) if JEST(i, j)]
     with mpr.get_context('fork').Pool(4, maxtasksperchild=12) as pool:
         res = []
         for r in pool.imap_unordered(cell, todo):

@@ -30,14 +30,16 @@ const is = T.Frustum.prototype.intersectsSphere, S0 = new T.Sphere(); T.Frustum.
 /* schowane gałęzie sceny nie są przeliczane; po odsłonięciu cała gałąź liczy się od nowa */
 { const u = T.Object3D.prototype.updateMatrixWorld; T.Object3D.prototype.updateMatrixWorld = function (f) { if (!this.visible && this.parent) { this.zalegla = true; return; } if (this.zalegla) { this.zalegla = false; f = true; } u.call(this, f); }; }
 /* ---------- krojenie siatek wzdłuż oczek, żeby płaskie trójkąty leżały dokładnie na terenie ---------- */
-export function drape(g, ox = 0, oz = 0) {
+/* drapeK robi to samo co drape, ale oddaje sterowanie co kilka tysięcy trójkątów, żeby duży kafel nie zatrzymał klatki */
+export function drape(g, ox, oz) { const k = drapeK(g, ox, oz); let q; while (!(q = k.next()).done); return q.value; }
+export function* drapeK(g, ox = 0, oz = 0) {
   if (!g.index) { const n = g.attributes.position.count; g.setIndex(new T.BufferAttribute(new Uint32Array(n).map((_, i) => i), 1)); }
   const P = g.attributes.position, I = g.index.array, G = D.g, X = ox - D.x, Z = oz - D.z, names = Object.keys(g.attributes), as = names.map(k => g.attributes[k]), n0 = P.count, add = as.map(() => []), out = []; let n = n0, cut = 0;
   const px = P.array, get = (k, v, c) => { const a = as[k], s = a.itemSize; return v < n0 ? a.array[v * s + c] : add[k][(v - n0) * s + c]; }, F = [v => (get(ip, v, 0) + X) / G, v => (get(ip, v, 2) + Z) / G, v => (get(ip, v, 0) + X - get(ip, v, 2) - Z) / G], ip = names.indexOf('position');
   const mid = (a, b, t) => { for (let k = 0; k < as.length; k++) { const s = as[k].itemSize; for (let c = 0; c < s; c++) { const p = get(k, a, c), q = get(k, b, c); add[k].push(p + (q - p) * t); } } return n++; };
   const split = (poly, f, L) => { /* podział wypukłego wielokąta prostą f = L */ const A = [], B = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], u = f(a) - L, v = f(b) - L; if (u <= 1e-6) A.push(a); if (u >= -1e-6) B.push(a); if (u < -1e-6 && v > 1e-6 || u > 1e-6 && v < -1e-6) { const m = a < b ? mid(a, b, u / (u - v)) : mid(b, a, v / (v - u)); A.push(m); B.push(m); } } return [A, B]; };
   for (let i = 0; i < I.length; i += 3) {
-    const a = I[i], b = I[i + 1], c = I[i + 2]; if (a === b || b === c) continue; const xa = (px[a * 3] + X) / G, za = (px[a * 3 + 2] + Z) / G, xb = (px[b * 3] + X) / G, zb = (px[b * 3 + 2] + Z) / G, xc = (px[c * 3] + X) / G, zc = (px[c * 3 + 2] + Z) / G; let polys = null;
+    if (i % 9000 === 8997) yield; const a = I[i], b = I[i + 1], c = I[i + 2]; if (a === b || b === c) continue; const xa = (px[a * 3] + X) / G, za = (px[a * 3 + 2] + Z) / G, xb = (px[b * 3] + X) / G, zb = (px[b * 3 + 2] + Z) / G, xc = (px[c * 3] + X) / G, zc = (px[c * 3 + 2] + Z) / G; let polys = null;
     for (let k = 0; k < 3; k++) { const [u, v, w] = k === 0 ? [xa, xb, xc] : k === 1 ? [za, zb, zc] : [xa - za, xb - zb, xc - zc], lo = Math.floor(Math.min(u, v, w) + 1e-5) + 1, hi = Math.ceil(Math.max(u, v, w) - 1e-5) - 1; if (lo > hi) continue; polys ||= [[a, b, c]]; for (let L = lo; L <= hi; L++) { const nx = []; for (const p of polys) { const [A, B] = split(p, F[k], L); if (A.length > 2) nx.push(A); if (B.length > 2) nx.push(B); } polys = nx; } }
     if (!polys) { out.push(a, b, c); continue; } cut++; for (const p of polys) for (let k = 2; k < p.length; k++) out.push(p[0], p[k - 1], p[k]);
   }

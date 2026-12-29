@@ -32,6 +32,8 @@ bl = []
 for r in B:
     for p in polys(make_valid(r['g'])):
         if p.area > 8 and BIG.contains(p.centroid): bl.append((p, r))
+# szopy i garaże, które mapa stawia na jezdni: małe budynki zachodzące na pas ruchu znikają
+SZL_ = unary_union([e['g'].buffer(e['w'] / 2 - .2, cap_style='flat') for e in drive if not e['tun'] and e['g'].intersects(BIG)] or [Polygon()]); bl = [t for t in bl if t[0].area > 190 or t[0].intersection(SZL_).area < max(1.2, .05 * t[0].area)]
 bl.sort(key=lambda t: -t[0].area)
 btree = STRtree([p for p, _ in bl]); drop = set()
 for i, (p, r) in enumerate(bl): # obrysy powielone przez różne źródła
@@ -128,6 +130,11 @@ if TWARDE is not None and os.path.exists(FOTO):
                     else: gr_.append([t])
                 for _, c_, an_ in [t for q in gr_ if len(q) >= (5 if pas_ else 3) for t in q]: mam.append((c_[0], c_[1], an_)); PSL.append(((float(c_[0]), float(c_[1])), an_)); pasy_.append(rotate(box(c_[0] - 2.75, c_[1] - 1.45, c_[0] + 2.5, c_[1] + 1.45), an_, use_radians=True))
 print('miejsca', CI, CJ, len(PSL)) if os.environ.get('DBG') else 0
+# auta rozpoznane na zdjęciu lotniczym liczą się tylko na parkingu z mapy albo na utwardzonym placu z dojazdem; trawnik, chodnik i pobocze to nie parking
+PETLA = Polygon([(-323, 706), (-222, 711), (-221, 743), (-323, 737)]) # pętla autobusowa przy Słowackiego
+parkp += [q for q in (Polygon([(1030, 645), (1154, 654.2), (1154, 659.3), (1029, 649.5)]), Polygon([(1036, 632.6), (1142, 641), (1142, 646), (1035, 637.5)])) if q.intersects(BIG)] # parking przed komendą ciągnie się bez przerw po obu stronach ulicy
+TWA_ = unary_union(parkp + [svc.difference(unary_union([buf(e, .5) for e in serv] or [Polygon()])).buffer(.4)]).difference(road.buffer(1.5)).difference(PETLA); __import__('shapely').prepare(TWA_)
+PSL = [q for q in PSL if TWA_.contains(rotate(box(q[0][0] - 2.0, q[0][1] - .8, q[0][0] + 2.0, q[0][1] + .8), q[1], use_radians=True))]; pasy_ = []; parkp = [q for q in parkp if not PETLA.buffer(3).contains(q.centroid)]
 PASY = pg(unary_union(pasy_).buffer(.4).buffer(-.4)) if pasy_ else Polygon()
 if not ZIEL.is_empty: yard = pg(yard.difference(ZIEL))
 if not SZARY.is_empty: yard = pg(unary_union([yard, SZARY.difference(unary_union([U(lambda r: r['class'] in ('pitch', 'playground', 'cemetery', 'farmland', 'allotments', 'railway')), unary_union([p for r in load('water') for p in polys(make_valid(r['g']))] or [Polygon()]).buffer(4), unary_union([g.buffer(6) for g, _ in railc]) if railc else Polygon()]))]).buffer(-.8).buffer(.8))
@@ -135,7 +142,13 @@ if not PASY.is_empty: yard = pg(yard.union(PASY))
 yard = pg(yard.union(unary_union([w_.buffer(4) for w_ in WIATY if w_.intersects(CELL)] or [Polygon()]).difference(BU).difference(road)))
 if not cem.is_empty: yard = pg(yard.union(cem))
 yard = pg(yard.union(Polygon([(608.865 + u * .9824 - v * .1866, 293.505 + u * .1866 + v * .9824) for u, v in [(-22, -8.6), (1, -8.6), (1, 9.4), (-14, 9.4), (-22, 4)]]).difference(BU).difference(road))) # dojazd do warsztatu przy Kostromskiej
+# pasy dzielące: szeroka część w całości zielona, zwężenia i końce w całości brukowane; chodnik zostaje tylko na przejściach
+medz = pg(med.buffer(-.75, join_style='mitre').buffer(.75, join_style='mitre').intersection(med)); medk = pg(med.difference(medz.buffer(.02))); yard = pg(yard.difference(med)); side = pg(side.difference(medz))
 svc = pg(svc).union(pg(BUSY.intersection(DOM)).difference(lawn).difference(BU.buffer(.6)).difference(plat)).difference(road)
+# autostrada i jej łącznice: asfaltowe pobocze bez krawężnika, dalej trawa zamiast bruku
+MWE_ = [e for e in drive if e['cl'] in ('motorway', 'trunk') and not e['tun']]; POBA = Polygon()
+if MWE_:
+    POBA = unary_union([e['g'].buffer(e['w'] / 2 + (1 if e['sub'] == 'link' else 2.5), cap_style='flat') for e in MWE_]).buffer(1.2).buffer(-1.2).difference(road).difference(BU).difference(unary_union([UPC, DOWN]).intersection(BIG)); mw_ = unary_union([e['g'].buffer(e['w'] / 2 + 16) for e in MWE_]); yard = pg(yard.difference(mw_)); svc = pg(svc.difference(mw_.difference(unary_union([buf(e) for e in serv] or [Polygon()]))).union(POBA)).difference(road)
 plaza = plaza.difference(lawn); slab = unary_union([p for r in use if r['class'] in ('plaza', 'pedestrian') and 'Rynek' in (nm(r) or '') for p in polys(make_valid(r['g']))] or [Polygon()]).difference(BU) # rynek z jasnych płyt
 # miejsca przy ulicy leżą w danych obok jezdni ze szparą, w której wyrastał krawężnik z trawnikiem: wąskie zatoki i parkingi bez dojazdu dochodzą do jezdni, chyba że w szparze biegnie chodnik
 wjazd = []; RS_ = road.union(svc); chod = unary_union([fpoly, unary_union([e['g'].buffer(1.2) for e in fw if e['cl'] == 'cycleway'])])
@@ -148,8 +161,9 @@ for p in parkp:
 park = unary_union(parkp + [q.buffer(.03) for q in wjazd]).difference(road)
 hard = pg(road.union(svc).union(park))
 cyc = unary_union([e['g'].buffer(1.2, cap_style='round') for e in fw if e['cl'] == 'cycleway']).difference(hard)
-pav = unary_union([fpoly, side, plat, plaza.difference(slab), unary_union([STN.difference(green), med.intersection(yard)]).intersection(DOM)]).buffer(.35, quad_segs=2).buffer(-.35, quad_segs=2).difference(hard).difference(cyc)
+pav = unary_union([fpoly, side, plat, plaza.difference(slab), unary_union([STN.difference(green), medk]).intersection(DOM)]).buffer(.35, quad_segs=2).buffer(-.35, quad_segs=2).difference(hard).difference(cyc)
 kerbA = road.union(svc).union(park).buffer(.14, quad_segs=3, join_style='mitre').difference(hard)
+if MWE_: kerbA = kerbA.difference(POBA.buffer(.4))
 PRk = PRB.intersection(CELL.buffer(60)); PRok = not PRk.is_empty
 RUR = [RURE[k] for k in RURT.query(CELL.buffer(60), 'intersects')]
 if RUR: kerbA = kerbA.difference(unary_union([e['g'].buffer(e['w'] / 2 + 4.2, cap_style='flat') for e in RUR]))
@@ -212,7 +226,7 @@ def brzeg(p): # linia brzegu jezior i stawów: zaokrąglone załamania i drobne 
     if p.area < 800: return p
     q = p.buffer(1.6).buffer(-3.2).buffer(1.6).segmentize(.9); f = lambda a: np.column_stack([a[:, 0] + .75 * np.sin(a[:, 0] * .21 + a[:, 1] * .33) + .34 * np.sin(a[:, 0] * .83 + a[:, 1] * .41) + .2 * np.sin(a[:, 1] * 1.63 + a[:, 0] * .5), a[:, 1] + .75 * np.sin(a[:, 1] * .24 - a[:, 0] * .29 + 1) + .34 * np.sin(a[:, 1] * .77 - a[:, 0] * .36 + 2) + .2 * np.sin(a[:, 0] * 1.71 - a[:, 1] * .6)]); return transform(q, f).buffer(0) if not q.is_empty else p
 TRZ = trzcina(); rest('concrete', apron.union(APR).union(slab)); rest('gravel', trk.union(union([g.buffer(1.75, cap_style='flat') for g, _ in railc])).union(U(lambda r: r['class'] in ('brownfield', 'construction')).buffer(0))); rest('trzcina', TRZ); rest('water', unary_union([brzeg(p) for r in load('water') for p in polys(r['g'])] + [r['g'].buffer(1.3) for r in load('water') if r['g'].geom_type.endswith('LineString') and not r.get('is_intermittent')]))
-rest('concrete2', yard.union(med.intersection(yard)).difference(unary_union([p for r in use if r['class'] in ('playground', 'pitch') for p in polys(make_valid(r['g']))] or [Polygon()])).buffer(-.4).buffer(.4)); layers['concrete'] = mpg(layers['concrete'].union(layers.pop('concrete2')))
+rest('concrete2', yard.difference(unary_union([p for r in use if r['class'] in ('playground', 'pitch') for p in polys(make_valid(r['g']))] or [Polygon()])).buffer(-.4).buffer(.4)); layers['concrete'] = mpg(layers['concrete'].union(layers.pop('concrete2')))
 def grzedy(): # ogródki działkowe: grządki w równych rzędach na każdej działce
     o = []; zr = random.Random(CI * 911 + CJ * 37)
     for r in use:
@@ -668,7 +682,7 @@ for e in drive: # drogi szybkiego ruchu: stalowe bariery z odblaskami i słupki 
         if L_ < 2 or not inC(mx, mz): continue
         ux_, uz_ = (b.x - a.x) / L_, (b.y - a.y) / L_; an_ = math.atan2(uz_, ux_)
         for sd in (1, -1):
-            o_ = sd * (e['w'] / 2 + 1.5); x_, z_ = mx - uz_ * o_, mz + ux_ * o_; q_ = LineString([(x_ - ux_ * L_ / 2, z_ - uz_ * L_ / 2), (x_ + ux_ * L_ / 2, z_ + uz_ * L_ / 2)])
+            o_ = sd * (e['w'] / 2 + 3.45); x_, z_ = mx - uz_ * o_, mz + ux_ * o_; q_ = LineString([(x_ - ux_ * L_ / 2, z_ - uz_ * L_ / 2), (x_ + ux_ * L_ / 2, z_ + uz_ * L_ / 2)])
             if ob_dr.intersects(q_): continue
             OS.pud(x_, z_, .45, .78, L_, .07, an_, '#b4babd'); OS.pud(x_ + uz_ * sd * -.06, z_ + ux_ * sd * .06, 0, .7, .1, .12, an_, '#8f979b'); OS.kol.append((list(q_.buffer(.1, cap_style='flat').exterior.coords)[:4], .8))
             if i % 6 == 0: k_ = sd * .5; OS.pud(x_ - uz_ * k_, z_ + ux_ * k_, 0, 1.05, .12, .1, an_, '#f0f0ec'); OS.pud(x_ - uz_ * k_, z_ + ux_ * k_, .78, .92, .125, .105, an_, '#d8322c')
@@ -721,15 +735,35 @@ for p in parkp:
             c = c0 + u * ((i + .5) * step - n * step / 2) + v * y; a = math.atan2(u[1], u[0]) + (0 if par else math.pi / 2)
             s = rotate(box(c[0] - 2.2, c[1] - .9, c[0] + 2.2, c[1] + .9), a, use_radians=True)
             if p.buffer(.8).contains(s) and inC(c[0], c[1]) and not s.intersects(svl) and not s.intersects(BUb): slots.append([R2(c[0]), R2(c[1]), round(a, 3)])
+for p in parkp:
+    if p.area < 260 or not p.intersects(CELL): continue
+    ma_ = sum(1 for q in slots if p.contains(Point(q[0], q[1]))); cel_ = p.intersection(CELL).area / 34
+    if ma_ > cel_ * .45: continue
+    m_ = p.minimum_rotated_rectangle; k_ = list(m_.exterior.coords); a_, b_ = sorted((np.subtract(k_[1], k_[0]), np.subtract(k_[2], k_[1])), key=lambda v: -np.hypot(*v)); LA, LB = np.hypot(*a_), np.hypot(*b_); u_, v_ = a_ / LA, b_ / LB; c_ = np.array([m_.centroid.x, m_.centroid.y]); nowe_ = []; pw_ = p.buffer(.6)
+    y_ = -LB / 2 + 2.6; nr_ = 0
+    while y_ < LB / 2 - 2.2:
+        for i_ in range(int(LA // 2.5)):
+            q_ = c_ + u_ * ((i_ + .5) * 2.5 - LA // 2.5 * 1.25) + v_ * y_; r_ = rotate(box(q_[0] - 2.3, q_[1] - 1, q_[0] + 2.3, q_[1] + 1), math.atan2(v_[1], v_[0]), use_radians=True)
+            if inC(q_[0], q_[1]) and pw_.contains(r_) and not r_.intersects(svl) and not r_.intersects(BUb): nowe_.append([R2(q_[0]), R2(q_[1]), round(math.atan2(v_[1], v_[0]), 3)])
+        y_ += 5.0 if nr_ % 2 else 10.8; nr_ += 1
+    if len(nowe_) > ma_: slots = [q for q in slots if not p.contains(Point(q[0], q[1]))] + nowe_
 for c, a in PSL:
     if inC(*c) and not any(abs(c[0] - q[0]) < 2.4 and abs(c[1] - q[1]) < 2.4 and math.hypot(c[0] - q[0], c[1] - q[1]) < 2.35 for q in slots): slots.append([R2(c[0]), R2(c[1]), round(a, 3)])
+SPEC_ = unary_union([Point(1622.6, 858.4).buffer(34)]) # skwer z wieżą ciśnień
+# auta z chwili zrobienia zdjęcia lotniczego na wysepkach, pasach dzielących i przy samych skrzyżowaniach głównych ulic to nie miejsca postojowe
+WYS_ = unary_union([med.buffer(1.2), closed.intersection(near).buffer(2)] + [Point(nodes[n]).buffer(24) for n, es in deg.items() if len(es) >= 3 and DOM.contains(Point(nodes[n])) and sum(1 for e in drive if e['cl'] in ('primary', 'secondary', 'trunk') and n in (e['a'], e['b'])) >= 2])
+WYS_ = WYS_.union(unary_union([SPEC_.buffer(2), NASY])).union(unary_union([e['g'].buffer(e['w'] / 2 + 6.5) for e in drive if e['cl'] in ('primary', 'secondary', 'trunk', 'motorway') and (e['ow'] or e['sub'] == 'link') and not e['rb']] or [Polygon()]))
+PKO_ = unary_union([q for q in parkp if q.area > 60] or [Polygon()]); slots = [q for q in slots if not WYS_.contains(Point(q[0], q[1])) or PKO_.contains(Point(q[0], q[1])) and not SPEC_.contains(Point(q[0], q[1])) and not med.contains(Point(q[0], q[1]))]
+AUTO_ = unary_union([e['g'].buffer(e['w'] / 2 + 34) for e in drive if e['cl'] in ('motorway', 'trunk') or e['w'] > 10.5 and e['ow'] and not e['n']] or [Polygon()])
+if not AUTO_.is_empty:
+    PK_ = unary_union([q for q in parkp if q.area > 60] or [Polygon()]); slots = [q for q in slots if not AUTO_.contains(Point(q[0], q[1])) or PK_.contains(Point(q[0], q[1])) and road.distance(Point(q[0], q[1])) > 6]
 n0 = len(slots)
 from shapely import prepare
 zp = MultiPoint([(z[0], z[1]) for z in zebra if DOM.contains(Point(z[0], z[1]))]).buffer(9); jn = unary_union([Point(nodes[n]).buffer(11) for n, es in deg.items() if len(es) > 2 and DOM.contains(Point(nodes[n]))])
 prepare(zp); prepare(jn); svc3 = svc.buffer(3); prepare(svc3)
 street = []
 for e in resid:
-    if e['cl'] not in ('residential',) or e['ow'] or e['g'].length < 25: continue
+    if e['cl'] not in ('residential',) or e['ow'] or e['g'].length < 25 or not AUTO_.is_empty and e['g'].intersects(AUTO_): continue
     for s in np.arange(8, e['g'].length - 8, 7):
         if random.random() > .13: continue
         p = e['g'].interpolate(s); a = dirat(e['g'], s); sd = random.choice((1, -1)); x, z = p.x - math.sin(a) * sd * (e['w'] / 2 + .35), p.y + math.cos(a) * sd * (e['w'] / 2 + .35)
@@ -740,7 +774,7 @@ for e in drive: # zatoka postojowa po południowej stronie Słowackiego
     if e['n'] != 'Juliusza Słowackiego' or e['ow'] or not (1250 < e['g'].centroid.x < 1500 or 1590 < e['g'].centroid.x < 1810): continue
     for s in np.arange(3.2, e['g'].length - 2.5, 6.1):
         p = e['g'].interpolate(s); a = dirat(e['g'], s); k_ = 1 if math.cos(a) > 0 else -1; x, z = p.x - math.sin(a) * k_ * (e['w'] / 2 + 1.15), p.y + math.cos(a) * k_ * (e['w'] / 2 + 1.15)
-        if random.random() < .8 and (1262 < x < 1393 or 1436 < x < 1478 or 1606 < x < 1785) and inC(x, z) and not zp.contains(Point(x, z)) and not jn.contains(Point(x, z)): street.append([R2(x), R2(z), round(a if k_ > 0 else a + math.pi, 3)])
+        if random.random() < .8 and 1606 < x < 1785 and inC(x, z) and not zp.contains(Point(x, z)) and not jn.contains(Point(x, z)): street.append([R2(x), R2(z), round(a if k_ > 0 else a + math.pi, 3)])
 
 
 # ---------------------------------------------------------------- ogrodzenia
@@ -750,41 +784,64 @@ def addf(g, kind):
         c = list(ln.simplify(.25).coords)
         for a, b in zip(c, c[1:]):
             l = math.dist(a, b)
-            if l > .5 and inC((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) and not DOWN.intersects(Point(a[0], a[1])) and not UPC.intersects(Point(a[0], a[1])): fences.append([R2(a[0]), R2(a[1]), R2(b[0]), R2(b[1]), kind])
+            if l > .5 and inC((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) and not DOWN.intersects(Point(a[0], a[1])) and not NASY.contains(Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) and not UPC.intersects(Point(a[0], a[1])): fences.append([R2(a[0]), R2(a[1]), R2(b[0]), R2(b[1]), kind])
 noF = unary_union([unary_union(MJ.PUSTE).intersection(BIG), hard.buffer(.6), pav.buffer(.05), cyc, BU.buffer(.6), U(lambda r: r['class'] == 'playground')])
 for r in infra:
     if r['class'] in ('fence', 'hedge', 'wall'):
-        g = r['g'].boundary if r['g'].geom_type == 'Polygon' else r['g']; addf(g.intersection(DOM).difference(hard.buffer(.4)).difference(BU), {'fence': 1, 'hedge': 3, 'wall': 2}[r['class']])
+        g = r['g'].boundary if r['g'].geom_type == 'Polygon' else r['g']; addf(g.intersection(DOM).difference(hard.buffer(.4)).difference(BU), 4 if 'noise' in str(r.get('source_tags')) else {'fence': 1, 'hedge': 3, 'wall': 2}[r['class']])
 dx0, dz0 = DOM.bounds[:2]; tl = [box(dx0 + i * 60, dz0 + j * 60, dx0 + i * 60 + 60, dz0 + j * 60 + 60) for i in range(10) for j in range(10)]
 nfb = noF.buffer(.3); prepare(nfb); ntl = [t.intersection(nfb) for t in tl]; ntt = STRtree(tl)
 def cut(g):
     for k in ntt.query(g): g = g.difference(ntl[k])
     return g
 houses = [p for (p, r) in bl if p.area < 330 and 40 < p.area and classify(p, r)[0] == 'house']; ht = STRtree(houses); hb = unary_union([h.buffer(17) for h in houses])
-fl_ = MultiPolygon(polys(unary_union([buf(e, 2.05) for e in resid]).union(hard.buffer(.4)))).boundary.intersection(hb).difference(noF).intersection(DOM)
-for ln in lines(linemerge(fl_) if fl_.geom_type.startswith('Multi') else fl_):
-    L = ln.length; s = 0
-    while s < L - 1:
-        p = ln.interpolate(min(L, s + 6)); h = int(ht.nearest(p)); kd = (0, 1, 0, 3, 2, 0, 3)[h % 7]; e = min(L, s + 13); addf(substring(ln, s + (1.5 if h % 2 else .0), max(s + .2, e - 1.6)), kd); s = e
 for i, g in enumerate(frf):
     if not any(math.hypot(g.centroid.x - q.centroid.x, g.centroid.y - q.centroid.y) < 1.2 for q in frf[max(0, i - 6):i]): addf(g.difference(BU), 3 if i % 3 == 0 else 1)
-# granice działek między domami (symetralne sąsiadów)
-for i, h in enumerate(houses):
-    for j in ht.query(h.centroid.buffer(26)):
-        if j <= i: continue
-        a, b = h.centroid, houses[j].centroid; d_ = a.distance(b)
-        if d_ > 27 or h.distance(houses[j]) < 3: continue
-        m = np.array([(a.x + b.x) / 2, (a.y + b.y) / 2]); v = np.array([-(b.y - a.y), b.x - a.x]) / d_; g = cut(LineString([m - v * 13, m + v * 13]))
-        if not lines(g): continue
-        g = max(lines(g), key=lambda q: q.length)
-        if g.length > 6: addf(g, 3 if (i + j) % 3 == 0 else 1)
+# działki: każdy dom (z garażem) dostaje swój kawałek ziemi do połowy odległości od sąsiadów; front wzdłuż chodnika, boki i tył wspólne z sąsiadem
+HASZ = lambda x, z, n: int(abs(math.sin(round(x) * 12.9898 + round(z) * 78.233 + n * 37.719) * 43758.5453) * 1e4)
+gr_ = sorted([q for q in polys(unary_union([h.buffer(3.4) for h in houses])) if q.area > 95], key=lambda q: (round(q.centroid.x), round(q.centroid.y))) if houses else []
+KOR = unary_union([road.buffer(.9), fpoly.buffer(.25), side.buffer(.25), cyc.buffer(.3), park.buffer(.3)]); ZAK_ = unary_union([noF.difference(unary_union([KOR, BU.buffer(1), hard.buffer(1), pav.buffer(.3)])), layers['water'].buffer(1.5), unary_union([r['g'].buffer(1.2) for r in use if r['class'] in ('pitch', 'cemetery') and r['g'].geom_type in ('Polygon', 'MultiPolygon')] or [Polygon()])]); MAPA_ = unary_union([(r['g'].boundary if r['g'].geom_type == 'Polygon' else r['g']).buffer(3) for r in infra if r['class'] in ('fence', 'hedge', 'wall')] or [Polygon()])
+if STRZ.intersects(DOM): # płot strzelnicy z bramą
+    c_ = list(STRZ.exterior.coords); [addf(LineString([a, b]), 6 if a == (5180, -138) else 1) for a, b in zip(c_, c_[1:])]
+for pl_, kd_ in (([(711, 191), (751, 197)], 1), ([(752.6, 203), (745, 294), (742, 300), (738, 329), (700, 320), (706, 296), (709, 252), (711, 191)], 3), ([(752.6, 203), (751, 197)], 6), # hotel Agat: żywopłot dookoła i brama od północy
+        ([(1508, 3478), (1823, 3492), (1861, 3377), (1935, 3290), (2038, 3223), (2177, 3223), (2207, 3346), (2200, 3477), (2007, 3731), (1946, 4023), (1930, 4200), (1650, 4335), (1400, 4335), (1338, 4200), (1361, 3992), (1469, 3838), (1472, 3600), (1470, 3545)], 1), ([(1470, 3545), (1470, 3535)], 6), ([(1470, 3535), (1508, 3478)], 1)): # lotnisko: siatka dookoła, brama od strony ulicy
+    if LineString(pl_).intersects(DOM): [addf(LineString([a, b]), kd_) for a, b in zip(pl_, pl_[1:])]
+for r in use: # ogródki działkowe: siatka dookoła całego ogrodu, z przerwami na wjazdy
+    if r['class'] == 'allotments' and r['g'].area > 900 and r['g'].intersects(DOM):
+        for q in polys(make_valid(r['g'])): addf(q.buffer(-1.2).simplify(.6).boundary.difference(MAPA_), 1)
+DZI = []
+if gr_:
+    pp_ = []; pi_ = []
+    for i, q in enumerate(gr_):
+        for t in np.arange(0, q.exterior.length, 4.): w_ = q.exterior.interpolate(t); pp_.append(w_); pi_.append(i)
+    kom_ = collections.defaultdict(list); pt_ = STRtree(pp_)
+    for c_ in shapely.voronoi_polygons(MultiPoint(pp_), extend_to=DOM.buffer(60)).geoms:
+        k = pt_.query(c_, 'contains')
+        if len(k): kom_[pi_[int(k[0])]].append(c_)
+    for i, q in enumerate(gr_):
+        m_ = q.minimum_rotated_rectangle; b_ = m_.buffer(13 if q.area < 420 else 9, join_style='mitre').intersection(unary_union(kom_[i]).buffer(.01).simplify(2.2)).difference(KOR).difference(ZAK_).buffer(-1.6, join_style='mitre').buffer(1.6, join_style='mitre').simplify(.8)
+        b_ = max(polys(b_), key=lambda t: t.intersection(q).area, default=None)
+        if b_ is not None and b_.area > 150: DZI.append((i, q, Polygon(b_.exterior)))
+dt_ = STRtree([t[2] for t in DZI]) if DZI else None; OTW = drvU.buffer(.25); furtki = []
+for n_, (i, q, b_) in enumerate(DZI):
+    c = q.centroid; obw = b_.exterior.difference(MAPA_); fr_ = obw.intersection(KOR.buffer(.9)); bok = obw.difference(KOR.buffer(1.1))
+    for j in dt_.query(b_.buffer(1)):
+        if j < n_: bok = bok.difference(DZI[j][2].buffer(2.3))
+    if OLD.contains(c) or q.distance(KOR) < 2.6: fr_ = LineString() # w śródmieściu i przy domach stojących w linii chodnika nie ma płotu od ulicy
+    H_ = HASZ(c.x, c.y, 1); fl_ = [t for t in lines(linemerge(fr_) if fr_.geom_type.startswith('Multi') else fr_) if t.length > 1]
+    kf = (5, 5, 0, 7, 1, 5, 7, 3, 2)[H_ % 9]; kb = (1, 1, 3, 1, 7, 3)[H_ // 9 % 6]
+    if fl_ and not NAJ.intersects(LineString(b_.exterior.coords)) and not OTW.intersects(b_.exterior): # bez podjazdu: brama i furtka na wprost domu
+        g = min(fl_, key=lambda t: t.distance(q)); s = min(max(g.project(c) + 3, 2.2), max(2.2, g.length - 2.2)); a_, e_ = max(0, s - 1.9), min(g.length, s + 1.9); w_ = substring(g, a_, e_)
+        if g.length > 6 and w_.length > 2: br = LineString([w_.coords[0], w_.coords[-1]]); addf(br, 6); furtki.append(br.buffer(.12, cap_style='flat')); fl_ = [t.difference(br.buffer(.12, cap_style='flat')) for t in fl_]
+    for t in fl_: addf(t.difference(OTW), kf)
+    for t in lines(bok): addf(t.difference(OTW), kb) if t.length > 1.2 else 0
 
 # ---------------------------------------------------------------- zieleń
 SPEC = unary_union([box(1540, 690, 1592, 905), Point(1622.6, 858.4).buffer(11)]) # plac dworcowy i wieża: zieleń ustawiona ręcznie
 wood, scrub = wood.intersection(CELL.buffer(8)), scrub.intersection(CELL.buffer(8)); trees = [] # x,z,gatunek,skala  gatunki: 0 lipa/jesion 1 dąb 2 brzoza 3 sosna 4 tuja 5 krzew
 grid = {}
-MJ_ = unary_union(MJ.PUSTE).intersection(BIG); RAILB = union([g.buffer(4) for g, _ in railc]); AERO = unary_union([RWY.buffer(16), APR.buffer(6)]) if not RWY.is_empty or not APR.is_empty else Polygon(); noT = unary_union([AERO, DOWN.intersection(DOM), UPC.intersection(DOM), RAILB, SPEC, hard.buffer(1.3), pav.buffer(.8), cyc.buffer(.8), BU.buffer(2.6), layers['water'].buffer(.5), layers['trzcina'], layers['tartan'].buffer(1), BO_, MJ_]); from shapely.prepared import prep as pr
-pT = pr(noT); pS = pr(unary_union([AERO, DOWN.intersection(DOM), UPC.intersection(DOM), RAILB, SPEC, hard.buffer(.7), pav.buffer(.4), BU.buffer(.9), layers['water'], layers['trzcina'], layers['tartan'], BO_, MJ_])); lt = [(a[0], a[1]) for a in lamps]
+MJ_ = unary_union(MJ.PUSTE).intersection(BIG); RAILB = union([g.buffer(4) for g, _ in railc]); AERO = unary_union([RWY.buffer(16), APR.buffer(6)]) if not RWY.is_empty or not APR.is_empty else Polygon(); noT = unary_union([AERO, NASY, OSIE, DOWN.intersection(DOM), UPC.intersection(DOM), RAILB, SPEC, hard.buffer(1.3), pav.buffer(.8), cyc.buffer(.8), BU.buffer(2.6), layers['water'].buffer(.5), layers['trzcina'], layers['tartan'].buffer(1), BO_, MJ_]); from shapely.prepared import prep as pr
+pT = pr(noT); pS = pr(unary_union([AERO, NASY, OSIE, DOWN.intersection(DOM), UPC.intersection(DOM), RAILB, SPEC, hard.buffer(.7), pav.buffer(.4), BU.buffer(.9), layers['water'], layers['trzcina'], layers['tartan'], BO_, MJ_])); lt = [(a[0], a[1]) for a in lamps]
 hb3, bb1 = hard.buffer(.3), BU.buffer(1); prepare(hb3); prepare(bb1)
 def tree(x, z, k, s, dmin=4, force=False):
     p = Point(x, z)
@@ -835,6 +892,25 @@ for e in RUR: # przy innych drogach za miastem: krzewy w rowach i pojedyncze drz
         for _ in range(int(g_.length / 13)):
             t = pr_.uniform(3, g_.length - 3); q = g_.interpolate(t); a = dirat(g_, t); d_ = (h_ + 3 + pr_.random() ** 2 * 18) * sd; tree(q.x - math.sin(a) * d_, q.y + math.cos(a) * d_, 10, pr_.uniform(.55, 1.3), 2)
 scatter(wood, 130, lambda x, z: tree(x, z, random.choice((0, 1, 2, 2, 3, 3)), .8 + rnd() * .5, 4)); scatter(scrub, 40, lambda x, z: tree(x, z, random.choice((5, 5, 2)), .6 + rnd() * .6, 2))
+for i, q, b_ in DZI: # ogródek: szpaler tui albo krzewów wzdłuż płotu, drzewka owocowe, świerk, krzewy pod oknami
+    c = q.centroid; pr_ = random.Random(HASZ(c.x, c.y, 5)); wn = b_.buffer(-1.05); ob_ = max(polys(wn), key=lambda t: t.area, default=None)
+    if ob_ is None or not CELL.buffer(20).contains(c): continue
+    L_ = ob_.exterior.length; t0 = pr_.random() * L_; ty = pr_.random()
+    if ty < .62:
+        k_, st_ = (4, 1.5) if ty < .36 else (5, 1.9)
+        for t in np.arange(0, L_ * pr_.uniform(.22, .5), st_): w_ = ob_.exterior.interpolate((t0 + t) % L_); tree(round(w_.x, 1), round(w_.y, 1), k_, (.62 if k_ == 4 else .8) * pr_.uniform(.9, 1.1), 1.2)
+    f_ = lambda od: next((w for w in (Point(pr_.uniform(*b_.bounds[::2]), pr_.uniform(*b_.bounds[1::2])) for _ in range(14)) if ob_.contains(w) and w.distance(q) > od), None)
+    for _ in range(pr_.randint(1, 3)):
+        w_ = f_(2.4)
+        if w_: tree(round(w_.x, 1), round(w_.y, 1), pr_.choice((0, 7, 11, 11)), pr_.uniform(.36, .58), 4)
+    if pr_.random() < .4:
+        w_ = f_(3)
+        if w_: tree(round(w_.x, 1), round(w_.y, 1), 3, pr_.uniform(.5, .85), 4)
+    kr_ = q.buffer(-1.7).exterior if not q.buffer(-1.7).is_empty and q.buffer(-1.7).geom_type == 'Polygon' else None
+    for _ in range(pr_.randint(3, 6)):
+        w_ = kr_.interpolate(pr_.random() * kr_.length) if kr_ else f_(0)
+        if w_: tree(round(w_.x, 1), round(w_.y, 1), 5, pr_.uniform(.45, .8), 1.1)
+
 gard = hb.difference(noT); gest = .58 if CEN else 1; scatter(gard, 210, lambda x, z: tree(x, z, random.choice((0, 7, 1, 2, 11, 11)), .35 + rnd() * .35, 5)); scatter(gard, 110 * gest, lambda x, z: tree(x, z, random.choice((4, 4, 5, 5)), .6 + rnd() * .7, 2))
 blk = unary_union([p.buffer(22) for p, r in bl if classify(p, r)[0] in ('block', 'modern')]).difference(noT); scatter(blk, 1000, lambda x, z: tree(x, z, random.choice((0, 0, 1, 2)), .6 + rnd() * .5, 6)); scatter(blk, 230, lambda x, z: tree(x, z, 5, .5 + rnd() * .6, 2))
 opn = layers['grass'].difference(unary_union([hb, blk])); scatter(opn, 1500, lambda x, z: tree(x, z, random.choice((5, 5, 5, 5, 2)), .5 + rnd() * .6, 6))
@@ -923,6 +999,14 @@ for e in RUR:
     b = e['g'].buffer(e['w'] / 2 + 13).bounds; i0, i1 = np.searchsorted(gx_, (b[0], b[2])); j0, j1 = np.searchsorted(gz_, (b[1], b[3]))
     if i0 >= i1 or j0 >= j1: continue
     XX, ZZ = np.meshgrid(gx_[i0:i1], gz_[j0:j1]); Dr_[j0:j1, i0:i1] = np.minimum(Dr_[j0:j1, i0:i1], sh_.distance(e['g'], sh_.points(XX, ZZ)) - e['w'] / 2)
+# gdzie droga z malowaną krawędzią przechodzi w zwykłą ulicę, pole odległości biegnie dalej jej jezdnią; bez tego malowało półkole i piach w poprzek pasa
+for e in RUR:
+    for n_, pk_ in ((e['a'], e['g'].coords[0]), (e['b'], e['g'].coords[-1])):
+        for f in deg.get(n_, []):
+            if f.get('prb'): continue
+            i0, i1 = np.searchsorted(gx_, (pk_[0] - 17, pk_[0] + 17)); j0, j1 = np.searchsorted(gz_, (pk_[1] - 17, pk_[1] + 17))
+            if i0 >= i1 or j0 >= j1: continue
+            XX, ZZ = np.meshgrid(gx_[i0:i1], gz_[j0:j1]); d_ = sh_.distance(f['g'], sh_.points(XX, ZZ)) - f['w'] / 2; blisko = np.hypot(XX - pk_[0], ZZ - pk_[1]) < 16; Dr_[j0:j1, i0:i1] = np.where(blisko, np.minimum(Dr_[j0:j1, i0:i1], d_), np.where(d_ < .4, np.maximum(Dr_[j0:j1, i0:i1], 9), Dr_[j0:j1, i0:i1]))
 kos_ = unary_union([p for r in use if r['class'] in ('park', 'garden', 'grass', 'village_green', 'flowerbed', 'cemetery', 'recreation_ground', 'pitch', 'playground', 'school', 'residential', 'allotments', 'hospital', 'golf_course', 'stadium', 'college', 'university', 'kindergarten', 'commercial', 'retail', 'religious') for p in polys(make_valid(r['g']))] or [Polygon()]).intersection(DOM)
 dzi_ = unary_union([p for r in use if r['class'] in ('farmland', 'meadow', 'orchard', 'brownfield') for p in polys(make_valid(r['g']))] + [p for r in land if r['class'] in ('scrub', 'grassland', 'heath', 'wetland') for p in polys(make_valid(r['g']))] or [Polygon()]).intersection(DOM)
 g4x, g4z = np.meshgrid(X0_ + (np.arange(-8, 136) + .5) * CS / 128, Y0_ + (np.arange(-8, 136) + .5) * CS / 128); P4 = sh_.points(g4x, g4z); in4 = lambda g: np.zeros(g4x.shape, bool) if g.is_empty else sh_.contains(g, P4) if not sh_.prepare(g) else None
