@@ -173,6 +173,16 @@ export class Car {
   zgas() { this.zga = true; this.roz = 0; this.zgt = .7; }
   zaplon(dt, thr) { this.zgt = Math.max(0, (this.zgt || 0) - dt); if (!this.zga) return; if (this.roz > 0) { if ((this.roz -= dt) <= 0) { this.roz = 0; if (this.dmg.power > 0) this.zga = false; else this.zgt = 1.5; } } else if (thr > .25 && !this.zgt && this.dmg.power > 0) this.odpal(); }
   wpos(x, y) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [this.x + c * x + s * y, this.z - s * x + c * y]; }
+  /* dobór biegu jak u spokojnego kierowcy: liczy się wygładzony gaz, po zmianie jest chwila namysłu, a bieg, z którego trzeba było od razu wrócić, przez jakiś czas jest pomijany */
+  bieg(h, wr, thr, brk, buks) {
+    const S = this.sp, B = S.gears, g = this.gear, tj = S.tryby ? this.tryb : 1, b = this.bg ||= { gaz: 0, t: 9, kier: 0, przy: 0, nie: 0, ile: 0 };
+    b.gaz = damp(b.gaz, thr, thr > b.gaz ? 6 : .9, h); b.t += h; if (b.ile > 0) b.ile -= h;
+    const q = b.gaz, up = lerp(S.red * [.38, .46, .62][tj], S.red * [.84, .93, .97][tj], q ** 1.3), dn = lerp(S.idle * (tj === 2 ? 2.1 : 1.45), S.red * (tj === 2 ? .58 : .5), q ** 2), kres = wr > S.red * Math.max(.95, [.84, .93, .97][tj]);
+    if (g < B.length && !(buks > .2) && wr > up && (kres || b.t > (b.kier < 0 ? 1.6 : .35) && wr * B[g] / B[g - 1] > dn * 1.12 && !(b.ile > 0 && g + 1 >= b.nie))) { this.gear++; this.shift = S.wolny; b.kier = 1; b.t = 0; b.przy = q; }
+    else if (g > 1 && wr < dn && wr * B[g - 2] / B[g - 1] < up * .92) {
+      const dlawi = wr < S.idle * 1.1, wdepniety = q - b.przy > .3; if (!(b.t > (b.kier > 0 ? 1.8 : .3) || dlawi || brk > .3 || wdepniety && b.t > .7)) return;
+      if (b.kier > 0 && b.t < 6 && brk < .1) { b.nie = g; b.ile = 8; } this.gear--; this.shift = S.wolny * .75; b.kier = -1; b.t = 0; b.przy = q; }
+  }
   step(h, thr, brk, hb) {
     const S = this.sp, W = this.wh, drv = S.drive === 'f' ? [0, 1] : S.drive === 'r' ? [2, 3] : [0, 1, 2, 3], nD = drv.length;
     /* napęd */
@@ -181,7 +191,7 @@ export class Car {
     else {
       const slipR = S.idle + (S.red * .42 - S.idle) * thr, er = Math.max(wr, Math.min(slipR, Math.max(S.idle, wr + 900 * thr))); if (this.pw === 0) this.rpm = Math.max(0, this.rpm - (this.rpm * 2.6 + 260) * h); else this.rpm += (er - this.rpm) * (this.rpm < S.idle * .8 ? .02 : .06); this.dol = damp(this.dol, thr * sstep(S.red * .14, S.red * .36, er), thr > this.dol ? 3.4 : 9, h); Te = thr > .02 ? (S.turbo ? .62 + .38 * this.dol : 1) * S.T(Math.max(er, S.idle)) * (S.tryby ? thr ** [1.5, 1, .7][this.tryb] * [.8, 1, 1.12][this.tryb] : thr) * S.pw * (this.pw ?? 1) : 0; this.moc = Te > 0 ? Te / (S.T(Math.max(er, S.idle)) * S.pw || 1) : 0; if (wr > S.red) Te = 0; if (thr < .05 && wr > S.idle * 1.15) Te = S.elek ? -S.T(1500) * .42 * sstep(400, 2200, wr) : -S.T(1500) * .16 * (wr / S.red + .3) * Math.min(S.pw, 1.6);
       if (thr < .03 && brk < .03 && !hb && wr < S.idle && this.gear !== 0 && this.pw !== 0) Te = S.T(S.idle) * .16; // pełzanie jak w automacie
-      if (this.gear > 0) { const tj = S.tryby ? this.tryb : 1, up = lerp(S.red * [.38, .46, .62][tj], S.red * [.84, .93, .97][tj], thr ** 1.3), dn = lerp(S.idle * (tj === 2 ? 2.1 : 1.45), S.red * (tj === 2 ? .58 : .5), thr ** 2); if (wr > up && this.gear < S.gears.length && !(W[drv[0]].k > .2)) { this.gear++; this.shift = S.wolny; } else if (wr < dn && this.gear > 1 && wr * S.gears[this.gear - 2] / S.gears[this.gear - 1] < up * .92) { this.gear--; this.shift = S.wolny * .75; } }
+      if (this.gear > 0) this.bieg(h, wr, thr, brk, W[drv[0]].k);
     }
     const Tw = Te * ratio * .92 / nD;
     /* obciążenie kół */
