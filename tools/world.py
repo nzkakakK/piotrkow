@@ -107,6 +107,19 @@ for r in seg:
         m = (a + b) / 2; cl = r['class']; n = nm(r)
         e = dict(a=node(ca, Point(s.coords[0])), b=node(cb, Point(s.coords[-1])), cl=cl, sub=r['subclass'], w=width(r, ow), ow=ow, n=n, g=s, rb=bool(n and n.startswith('Rondo')), deny=deny, sid=r['id'], lim=next((int(q['max_speed']['value']) for q in r['speed_limits'] or [] if q['max_speed'] and not q['when'] and (q['between'] or [0, 1])[0] <= m <= (q['between'] or [0, 1])[1]), 0), surf=surf, tun=any(t[0] <= m <= t[1] for t in tun))
         (foots if cl in FOOT else edges).append(e)
+# węzły autostrad: wszystko, co leży między łącznicami, jest czyste i koszone; znikają resztki dawnej wsi, płoty, pola i stare drogi przecinające jezdnie
+WEZ_ = [(-1400, -2010, 560), (-1930, 830, 520), (4170, -2900, 430)]; WEZLY = []
+for wx, wz, wr in WEZ_:
+    K_ = Point(wx, wz).buffer(wr); m_ = unary_union([e['g'].intersection(K_).buffer(e['w'] / 2 + 10, cap_style='flat') for e in edges if e['g'].intersects(K_) and (e['cl'] in ('motorway', 'trunk') or e['n'] in ('Aleje Generała Władysława Sikorskiego', 'Rakowska'))]).buffer(12).buffer(-12)
+    WEZLY += [Polygon(q.exterior) for q in polys(m_) if q.area > 3000]
+WEZLY = unary_union(WEZLY); wez_t = unary_union([e['g'].buffer(e['w'] / 2) for e in edges if e['cl'] == 'motorway' and e['g'].intersects(WEZLY)]); n_e, n_f, n_d = len(edges), len(foots), len(bld)
+wez_z = lambda e: not e['tun'] and e['g'].intersects(WEZLY) and (e['g'].intersection(WEZLY).length > .5 * e['g'].length or e['g'].intersects(wez_t))
+edges = [e for e in edges if not (e['cl'] in ('service', 'track') and wez_z(e))]; foots = [e for e in foots if not wez_z(e)]; bld = [r for r in bld if not (r['g'].centroid.within(WEZLY))]
+for l_ in (use, land):
+    for r in l_:
+        if r['g'].intersects(WEZLY): r['g'] = r['g'].buffer(0).difference(WEZLY)
+use = [r for r in use if not r['g'].is_empty]; land = [r for r in land if not r['g'].is_empty]; MJ.PUSTE.append(WEZLY.buffer(-1)) if isinstance(MJ.PUSTE, list) else setattr(MJ, 'PUSTE', list(MJ.PUSTE) + [WEZLY.buffer(-1)])
+print('węzły: usunięte drogi', n_e - len(edges), 'ścieżki', n_f - len(foots), 'budynki', n_d - len(bld), 'pow. ha', round(WEZLY.area / 1e4))
 # drogi wewnętrzne wchodzące w budynki: wjazd do garażu kończy się na ścianie, przejazd między budynkami dostaje przerwę, a przebieg sprzed budowy znika
 zb_bg = [r['g'] for r in bld]; zb_bt = STRtree(zb_bg); zb_ub = zb_pr = zb_zw = 0
 for e in list(edges):
@@ -490,6 +503,15 @@ for (n, cl, w), gs in sorted(names.items(), key=lambda t: -t[0][2]):
 for g in lines(linemerge([e['g'] for e in foots if e['cl'] != 'path' and not e['tun']])):
     if g.length > 30: place(g, 2.2, 38, 4, off=.7)
 lampc = [l for l in lampc if PRB.distance(Point(l[0], l[1])) > 14 and len(urban.query(Point(l[0], l[1]).buffer(70), 'intersects'))] # za miastem ciemno
+for e in drive: # oświetlone węzły: latarnie po zewnętrznej stronie każdej łącznicy i przy jezdniach w obrębie węzła
+    if e['cl'] != 'motorway' or e['tun'] or not e['g'].intersects(WEZLY): continue
+    wl_ = e['w'] < 6
+    for t in np.arange(14, e['g'].length - 4, 36 if wl_ else 44):
+        p = e['g'].interpolate(t)
+        if not wl_ and min(math.hypot(p.x - q[0], p.y - q[1]) - q[2] for q in WEZ_) > -180: continue
+        q0, q1 = e['g'].interpolate(max(0, t - 9)), e['g'].interpolate(min(e['g'].length, t + 9)); l = math.dist((q0.x, q0.y), (q1.x, q1.y)) or 1; dx, dz = (q1.x - q0.x) / l, (q1.y - q0.y) / l; o_ = (e['w'] / 2 + (2.7 if wl_ else 4.6)); x, z = p.x - dz * o_, p.y + dx * o_; P_ = Point(x, z)
+        if any(drive[k]['g'].distance(P_) < drive[k]['w'] / 2 + 1.4 for k in mt.query(P_.buffer(9))) or any(math.hypot(x - c[0], z - c[1]) < 22 for c in lampc[-60:]): continue
+        lampc.append((R2(x), R2(z), round(math.atan2(-(p.y - z), p.x - x), 2), 9))
 # organizacja ruchu z danych mapy: punkty sygnalizatorów, znaki „ustąp” i STOP, zakazy skrętu; resztę wylicza src/drogi.js
 signals = [[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] == 'traffic_signals' and DOM.contains(r['g'])]; prio = []
 for r in infra:

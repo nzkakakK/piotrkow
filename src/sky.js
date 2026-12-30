@@ -1,3 +1,4 @@
+import { zdarz } from './przyciecia.js';
 // Niebo, słońce, chmury, mgła, pogoda i opady
 import { T, U, NOISE, lerp, sstep, clamp, damp } from './core.js';
 const C = (...h) => h.map(x => new T.Color(x));
@@ -53,8 +54,8 @@ ${CHMURY}
   const sg = new T.BufferGeometry(), sp = new Float32Array(NP * 3).map(() => Math.random()); sg.setAttribute('position', new T.BufferAttribute(sp, 3)); const snow = new T.Points(sg, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...ru, px: { value: 1 } }, vertexShader: 'uniform float t,px; uniform vec3 cam; void main(){ vec3 B=vec3(30.,16.,30.); vec3 p=position*B+vec3(.8+sin(t*.7+position.z*20.)*.6,-1.5-position.x,.4+cos(t*.6+position.y*20.)*.6)*t*vec3(1.,1.,1.); p=cam+(fract((p-cam)/B)-.5)*B; vec4 m=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*m; gl_PointSize=px*clamp(26./-m.z,1.,7.); }', fragmentShader: 'uniform float a; uniform vec3 col; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(col*1.4,a*smoothstep(.5,.15,d)); \n#include <colorspace_fragment>\n}' })); snow.frustumCulled = false; snow.visible = false; scene.add(snow);
   const S = { hour: 15.5, speed: 1, w: { ...WEATHER.slonecznie }, id: 'slonecznie', wet: 0, snow: 0, elev: 30, flashT: 6, thunder: null, expo: 1 };
   const top = new T.Color(), hor = new T.Color(), sc = new T.Color(), gray = new T.Color(); const hz = new T.Color(), sh = new T.Color();
-  let fc = null; const dal = () => { if (!far || !fc) return; const d = U.uSun.value, now = performance.now(), m = Math.hypot(fc.x - fq.x, fc.z - fq.z); if (m < 40 && d.dot(fq.d) > .99996 && now - fq.t < (now - fq.t0 < 9000 ? 900 : 4000)) return; if (m > 300) fq.t0 = now; fq.x = fc.x; fq.z = fc.z; fq.t = now; fq.d.copy(d); far.target.position.set(fc.x, 0, fc.z); far.position.copy(far.target.position).addScaledVector(d, 700); far.target.updateMatrixWorld(); far.updateMatrixWorld(); far.shadow.needsUpdate = true; };
-  return { chmury, dome, S, sun, hemi, snowPts: snow, dal,
+  let fc = null; const dal = () => { if (!far || !fc) return; const d = U.uSun.value, now = performance.now(), m = Math.hypot(fc.x - fq.x, fc.z - fq.z); if (m < 40 && d.dot(fq.d) > .99996 && now - fq.t < (now - fq.t0 < 9000 ? 900 : 4000)) return; if (m > 300) fq.t0 = now; fq.x = fc.x; fq.z = fc.z; fq.t = now; fq.d.copy(d); far.target.position.set(fc.x, 0, fc.z); far.position.copy(far.target.position).addScaledVector(d, 700); far.target.updateMatrixWorld(); far.updateMatrixWorld(); far.shadow.needsUpdate = true; zdarz('daleki cień'); };
+  return { get dalCzeka() { return !!far?.shadow.needsUpdate; }, chmury, dome, S, sun, hemi, snowPts: snow, dal,
     set(id, now) { S.id = id; if (now) { S.w = { ...WEATHER[id] }; S.wet = S.w.wet; S.snow = S.w.snow; } },
     update(dt, cam, focus) {
       fc = focus; S.hour = (S.hour + dt * S.speed / 60) % 24; const g = WEATHER[S.id]; for (const k of ['cl', 'ov', 'fog', 'rain', 'snow', 'wind']) S.w[k] = damp(S.w[k], g[k], .5, dt); S.wet = damp(S.wet, g.wet, g.wet > S.wet ? .2 : .05, dt); S.snow = damp(S.snow, g.snow, g.snow > S.snow ? .12 : .2, dt);

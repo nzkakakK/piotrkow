@@ -1,6 +1,6 @@
 // Pilnowanie płynności: mierzy osobno czas karty graficznej i procesora, a potem reguluje to, co faktycznie hamuje.
-// Karta za wolna: spada rozdzielczość obrazu (i wraca, gdy jest zapas). Procesor za wolny: rzednie ruch na ulicach.
-const KLATKA = 1000 / 60, MIN = .6;
+// Rozdzielczość obrazu jest stała (100%). Procesor za wolny: chwilowo rzednie ruch na ulicach.
+const KLATKA = 1000 / 60, MIN = 1; /* obraz zawsze w pełnej rozdzielczości; suwak w ustawieniach dalej działa */
 export function createPlynnosc(gl, ustaw, tlum) {
   const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'), wolne = [], leci = []; let gpu = 0, nr = 0, trwa = null, ft = KLATKA, cpu = 0, t = 0, n = 0, skala = 1, tl = 1, proba = null, blok = 0, zla = 0, dobra = 0, sprawdz = null, darmo = 0, udzial = .5; /* jaka część czasu karty zależy od liczby pikseli; uczy się tego z każdej zmiany rozdzielczości */
   const S = { probka: null,
@@ -15,7 +15,7 @@ export function createPlynnosc(gl, ustaw, tlum) {
       if (gpu) { /* znamy czas karty */
         /* krok w dół, który nic nie dał, jest cofany: hamuje procesor albo liczba obiektów, więc nie ma po co rozmywać obrazu */
         if (darmo > 0) darmo -= .8; if (sprawdz && blok <= 0) { const q = sprawdz; sprawdz = null; const mniej = 1 - (q.po / q.z) ** 2; if (mniej > 0) udzial += (Math.min(1, Math.max(0, (1 - gpu / q.gpu) / mniej)) - udzial) * .7; if (gpu > q.gpu * (1 - mniej * .4) || ft > q.ft * .96) { daj(q.z); darmo = 90; blok = 2; return; } }
-        if (gpu > KLATKA * .93 && wolno && darmo <= 0) { const z = skala, g0 = gpu, f0 = ft; if (daj(Math.max(udzial < .35 ? .85 : MIN, Math.min(skala - .05, skala * Math.max(.8, Math.sqrt(KLATKA * .8 / gpu)))))) { sprawdz = { gpu: g0, ft: f0, z, po: skala }; blok = 2.4; return; } }
+        if (gpu > KLATKA * .93 && wolno && darmo <= 0) { const z = skala, g0 = gpu, f0 = ft; if (daj(Math.max(MIN, Math.min(skala - .05, skala * Math.max(.8, Math.sqrt(KLATKA * .8 / gpu)))))) { sprawdz = { gpu: g0, ft: f0, z, po: skala }; blok = 2.4; return; } }
         else if (skala < 1 && blok <= 0 && (udzial < .35 && skala < .85 || gpu * (1 + udzial * (((skala + .05) / skala) ** 2 - 1)) < KLATKA * .88)) { daj(skala + .05); blok = 3; return; }
       } else if (proba) { /* bez pomiaru karty: krok i sprawdzenie, czy pomógł */
         const p = proba; proba = null; if (p.dol ? ft > p.ft * .96 : wolno) { daj(p.z); blok = p.dol ? 25 : 40; if (p.dol) zla = 3; } return;

@@ -3,21 +3,23 @@ const PROG = 42, ILE = 40, N = { kafel: 'wczytywanie miasta', ludzie: 'postacie'
 export const CZAS = { kafel: 0, ludzie: 0, tekstury: 0, shadery: 0, ruch: 0, rysowanie: 0, flota: 0, geometria: 0, jazda: 0, swiat: 0, kadr: 0, inne: 0 };
 /* mierzy funkcję i dolicza czas do wybranego składnika */
 export const mierz = (k, f) => { const t = performance.now(), r = f(); CZAS[k] += performance.now() - t; return r; };
+/* co ważnego działo się tuż przed przycięciem: karta wykonuje polecenia z opóźnieniem, więc winny bywa wcześniejszą klatką */
+const ZD = []; export const zdarz = n => { ZD.push([performance.now(), n]); if (ZD.length > 24) ZD.shift(); };
 export function createPrzyciecia(gl, dane) {
   for (const [k, l] of [['tekstury', ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'texStorage2D', 'texStorage3D', 'generateMipmap']], ['shadery', ['linkProgram', 'compileShader', 'getProgramParameter', 'getShaderInfoLog', 'getProgramInfoLog', 'getUniformLocation']], ['geometria', ['bufferData', 'bufferSubData']]]) for (const n of l) { const f = gl[n]; gl[n] = function (...a) { const t = performance.now(), r = f.apply(this, a); CZAS[k] += performance.now() - t; return r; }; }
   let co = ''; { const zr = new WeakMap(), ss = gl.shaderSource, as = gl.attachShader, lp = gl.linkProgram; gl.shaderSource = (s, t) => { zr.set(s, (t.match(/#define SHADER_NAME (.+)/) || t.match(/#define SHADER_TYPE (.+)/) || [])[1] || '?'); return ss.call(gl, s, t); }; gl.attachShader = (p, s) => { zr.set(p, zr.get(s)); return as.call(gl, p, s); }; gl.linkProgram = p => { if (co.length < 60) co += (co ? ', ' : '') + zr.get(p); return lp.call(gl, p); }; }
-  const L = []; let co0 = '', cisza = 2, pam = 0, poprz = { ...CZAS }, praca0 = 0, minelo = 0;
+  const L = []; let ile = 0, co0 = '', cisza = 2, pam = 0, poprz = { ...CZAS }, praca0 = 0, minelo = 0;
   /* odstęp między klatkami obejmuje pracę z poprzedniej klatki, dlatego przyczyny bierze się z niej */
-  return { lista: L, get minelo() { return minelo; }, cisza(s) { cisza = Math.max(cisza, s); }, czysc() { L.length = 0; minelo = 0; },
+  return { lista: L, get ile() { return ile; }, get minelo() { return minelo; }, cisza(s) { cisza = Math.max(cisza, s); }, czysc() { L.length = ile = 0; minelo = 0; },
     klatka(raw, praca) {
       const m = performance.memory?.usedJSHeapSize || 0, ms = raw * 1000; minelo += Math.min(raw, 1);
       if (cisza > 0) cisza -= Math.min(raw, .1); else if (ms > PROG && ms < 3000) {
         const c = Object.entries(poprz).filter(([, v]) => v > 4).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${N[k]} ${Math.round(v)} ms${k === 'shadery' && co0 ? ` (${co0})` : ''}`); if (pam - m > 8e6) c.push(`sprzątanie pamięci (${Math.round((pam - m) / 1e6)} MB)`);
         if (praca0 < ms * .45) c.unshift(c.length ? 'głównie karta lub przeglądarka' : 'karta graficzna albo przeglądarka'); else if (!c.length) c.push('procesor, inne obliczenia');
-        L.push({ ms: Math.round(ms), praca: Math.round(praca0), po: Math.round(minelo), c: c.join(', '), ...dane() }); if (L.length > ILE) L.shift();
+        const t1 = performance.now() - ms - 160, z = [...new Set(ZD.filter(q => q[0] > t1).map(q => q[1]))].slice(-4); if (z.length) c.push('tuż przed: ' + z.join(', ')); ile++; L.push({ ms: Math.round(ms), praca: Math.round(praca0), po: Math.round(minelo), c: c.join(', '), ...dane() }); if (L.length > ILE) { let k = 0; for (let i = 1; i < L.length; i++) if (L[i].ms < L[k].ms) k = i; L.splice(k, 1); }
       }
       pam = m; praca0 = praca; co0 = co; co = ''; poprz = { ...CZAS }; for (const k in CZAS) CZAS[k] = 0;
     },
-    tekst() { const t = s => `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; return [`Przycięcia: ${L.length} w ${t(Math.round(minelo))} jazdy`, ...L.map(q => `${t(q.po)}  ${q.ms} ms (praca ${q.praca})  ${q.gdzie}, ${q.v} km/h: ${q.c}`)].join('\n'); },
+    tekst() { const t = s => `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; return [`Przycięcia: ${ile} w ${t(Math.round(minelo))} jazdy`, ...L.map(q => `${t(q.po)}  ${q.ms} ms (praca ${q.praca})  ${q.gdzie}, ${q.v} km/h: ${q.c}`)].join('\n'); },
   };
 }

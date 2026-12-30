@@ -145,7 +145,10 @@ def rzad_(k): # prawdziwy rząd: co najmniej cztery auta obok siebie przy drodze
     c, a = PSL[k]; P = Point(c)
     if PETLA.contains(P) or P.distance(SERW_) > 7.8 or P.distance(PUB_) < 4.6: return False
     return sum(1 for d, b in PSL if abs(d[0] - c[0]) < 11 and abs(d[1] - c[1]) < 11 and math.hypot(d[0] - c[0], d[1] - c[1]) < 10.5 and abs(math.sin(a - b)) < .35) >= 4
-rz_ = [k for k in range(len(PSL)) if rzad_(k)]; tw_ = [k for k, q in enumerate(PSL) if TWA_.contains(rotate(box(q[0][0] - 2.0, q[0][1] - .8, q[0][0] + 2.0, q[0][1] + .8), q[1], use_radians=True))]; pasy_ = [pasy_[k] for k in rz_]; PSL = [PSL[k] for k in sorted({*rz_, *tw_})]; parkp = [q for q in parkp if not PETLA.buffer(3).contains(q.centroid)]
+rz_ = [k for k in range(len(PSL)) if rzad_(k)]; tw_ = [k for k, q in enumerate(PSL) if TWA_.contains(rotate(box(q[0][0] - 2.0, q[0][1] - .8, q[0][0] + 2.0, q[0][1] + .8), q[1], use_radians=True))]; PSL0 = [Point(q[0]) for q in PSL]; PUL_ = unary_union([e['g'].buffer(e['w'] / 2) for e in drive if e['cl'] in ('residential', 'living_street', 'unclassified', 'unknown') and not e['tun']] or [Point(1e7, 1e7)]); GL_ = unary_union([e['g'].buffer(e['w'] / 2 + 6) for e in drive if e['cl'] in ('primary', 'secondary', 'tertiary', 'motorway', 'trunk')] or [Point(1e7, 1e7)])
+kr_ = [k for k in range(len(PSL)) if k not in {*rz_, *tw_} and Point(PSL[k][0]).distance(PUL_) < 4.6 and not GL_.contains(Point(PSL[k][0])) and pasy_[k].intersection(ZIEL).area < .3 * pasy_[k].area]; RZL_ = [] # rzędy aut wzdłuż ulic osiedlowych, także na trawniku: zwarte i bez zieleni w obrysie
+kr_ = [k for k in kr_ if sum(1 for j in kr_ if math.dist(PSL[j][0], PSL[k][0]) < 10.5 and abs(math.sin(PSL[j][1] - PSL[k][1])) < .35) >= 4]; RZL_ = [q for q in polys(unary_union([pasy_[k] for k in kr_]).buffer(.5, join_style='mitre').buffer(-.5, join_style='mitre')) if q.area > 40]
+pasy_ = [pasy_[k] for k in rz_]; PSL = [PSL[k] for k in sorted({*rz_, *tw_})]; parkp = [q for q in parkp if not PETLA.buffer(3).contains(q.centroid)]
 PASY = pg(unary_union(pasy_).buffer(.4).buffer(-.4)) if pasy_ else Polygon()
 if not ZIEL.is_empty: yard = pg(yard.difference(ZIEL))
 if not SZARY.is_empty: yard = pg(unary_union([yard, SZARY.difference(unary_union([U(lambda r: r['class'] in ('pitch', 'playground', 'cemetery', 'farmland', 'allotments', 'railway')), unary_union([p for r in load('water') for p in polys(make_valid(r['g']))] or [Polygon()]).buffer(4), unary_union([g.buffer(6) for g, _ in railc]) if railc else Polygon()]))]).buffer(-.8).buffer(.8))
@@ -162,6 +165,21 @@ MWE_ = [e for e in drive if e['cl'] in ('motorway', 'trunk') and not e['tun']]; 
 if MWE_:
     POBA = unary_union([e['g'].buffer(e['w'] / 2 + (1 if e['sub'] == 'link' else 2.5), cap_style='flat') for e in MWE_]).buffer(1.2).buffer(-1.2).difference(road).difference(BU).difference(unary_union([UPC, DOWN]).intersection(BIG)); mw_ = unary_union([e['g'].buffer(e['w'] / 2 + 16) for e in MWE_]); yard = pg(yard.difference(mw_)); svc = pg(svc.difference(mw_.difference(unary_union([buf(e) for e in serv] or [Polygon()]))).union(POBA)).difference(road)
 plaza = plaza.difference(lawn); slab = unary_union([p for r in use if r['class'] in ('plaza', 'pedestrian') and 'Rynek' in (nm(r) or '') for p in polys(make_valid(r['g']))] or [Polygon()]).difference(BU) # rynek z jasnych płyt
+# zatoki postojowe, których nie ma w mapie: na zdjęciu lotniczym to szary, utwardzony pas przylegający do jezdni osiedlowej; dawniej wychodził z tego pusty jasny chodnik
+ZAT_ = []; dz_ = [e for e in drive if e['cl'] in ('residential', 'living_street', 'unclassified', 'unknown') and not e['tun'] and not e['rb'] and not e.get('prb') and e['g'].intersects(BIG)] + serv
+if dz_ and not yard.is_empty:
+    nie_ = unary_union([fpoly.buffer(.15), side, plat.buffer(9), DOWN.intersection(BIG), UPC.intersection(BIG), STN, BU.buffer(1.4), PETLA, slab, unary_union([Point(nodes[n]).buffer(8) for n, es in deg.items() if len(es) > 2 and BIG.contains(Point(nodes[n]))]), unary_union([Point(z[0], z[1]).buffer(5) for z in zebra if BIG.contains(Point(z[0], z[1]))]), unary_union([e['g'].buffer(e['w'] / 2 + 1) for e in drive if e['cl'] in ('primary', 'secondary', 'tertiary', 'motorway', 'trunk')]).buffer(5), *parkp, Point(2364, 975).buffer(270)]) # stare miasto ma własny bruk
+    pas_y = unary_union([e['g'].buffer(e['w'] / 2 + 5.4, cap_style='flat') for e in dz_]); jez_ = road.union(svc)
+    for q in polys(yard.intersection(pas_y).difference(nie_).difference(jez_).buffer(-1.05, join_style='mitre').buffer(1.05, join_style='mitre')):
+        if q.area < 14 or q.distance(jez_) > .5: continue
+        m = q.minimum_rotated_rectangle.exterior; m = list(m.coords); dl_ = sorted((math.dist(m[0], m[1]), math.dist(m[1], m[2])))
+        if dl_[1] < 5.5 or jez_.buffer(.6).intersection(q.exterior).length < 5: continue # musi się opierać o jezdnię całym bokiem, a nie rogiem
+        if q.area < .8 * q.convex_hull.area and dl_[1] < 18 or 2 * q.area / q.length < 1.7: continue # trójkąty na wjazdach
+        if q.distance(PUL_) > .6 and sum(q.buffer(.8).contains(c) for c in PSL0) < max(2, dl_[1] / 13): continue # przy drodze wewnętrznej tylko tam, gdzie na zdjęciu stoją auta
+        ZAT_.append(q)
+    ZAT_ += [z for q in RZL_ for z in polys(q.difference(nie_).difference(jez_).difference(unary_union(ZAT_ or [Polygon()]).buffer(.05))) if z.area > 24]
+    parkp += ZAT_; yard = pg(yard.difference(unary_union(ZAT_))) if ZAT_ else yard
+if os.environ.get('ZDEB'): open(os.environ['ZDEB'], 'a').write(json.dumps([[[R2(v) for v in c] for c in q.exterior.coords] for q in ZAT_]) + chr(10))
 # miejsca przy ulicy leżą w danych obok jezdni ze szparą, w której wyrastał krawężnik z trawnikiem: wąskie zatoki i parkingi bez dojazdu dochodzą do jezdni, chyba że w szparze biegnie chodnik
 wjazd = []; RS_ = road.union(svc); chod = unary_union([fpoly, unary_union([e['g'].buffer(1.2) for e in fw if e['cl'] == 'cycleway'])])
 for p in parkp:
@@ -689,14 +707,15 @@ for mur in ([(-110.3, 3012.3), (-138.5, 2996.3), (-166, 3044.3), (-220.4, 3159.5
             colliders.append([[R2(v) for v in c] for c in list(rotate(box(x_ - L_ / n_ / 2, z_ - .2, x_ + L_ / n_ / 2, z_ + .2), an_, use_radians=True).exterior.coords)[:-1]] + [[5]])
 ob_dr = unary_union([road, svc, trk, BU]).buffer(.7); ob_dr = pr0(ob_dr); inne = STRtree([e['g'] for e in edges]) if edges else None
 for e in drive: # drogi szybkiego ruchu: stalowe bariery z odblaskami i słupki prowadzące
-    if e['cl'] not in ('motorway', 'trunk') or e['w'] < 6: continue
-    n_ = max(1, round(e['g'].length / 8)); P_ = [e['g'].interpolate(i / n_, normalized=True) for i in range(n_ + 1)]
+    if e['cl'] not in ('motorway', 'trunk') or e['tun']: continue
+    lc_ = e['w'] < 6 # łącznica: bariera zaraz za wąskim poboczem, w krótszych odcinkach, bo idzie po łuku
+    n_ = max(1, round(e['g'].length / (4 if lc_ else 8))); P_ = [e['g'].interpolate(i / n_, normalized=True) for i in range(n_ + 1)]
     for i in range(n_):
         a, b = P_[i], P_[i + 1]; L_ = math.dist((a.x, a.y), (b.x, b.y)); mx, mz = (a.x + b.x) / 2, (a.y + b.y) / 2
         if L_ < 2 or not inC(mx, mz): continue
         ux_, uz_ = (b.x - a.x) / L_, (b.y - a.y) / L_; an_ = math.atan2(uz_, ux_)
         for sd in (1, -1):
-            o_ = sd * (e['w'] / 2 + 3.45); x_, z_ = mx - uz_ * o_, mz + ux_ * o_; q_ = LineString([(x_ - ux_ * L_ / 2, z_ - uz_ * L_ / 2), (x_ + ux_ * L_ / 2, z_ + uz_ * L_ / 2)])
+            o_ = sd * (e['w'] / 2 + (1.45 if lc_ else 3.45)); x_, z_ = mx - uz_ * o_, mz + ux_ * o_; q_ = LineString([(x_ - ux_ * L_ / 2, z_ - uz_ * L_ / 2), (x_ + ux_ * L_ / 2, z_ + uz_ * L_ / 2)])
             if ob_dr.intersects(q_): continue
             OS.pud(x_, z_, .45, .78, L_, .07, an_, '#b4babd'); OS.pud(x_ + uz_ * sd * -.06, z_ + ux_ * sd * .06, 0, .7, .1, .12, an_, '#8f979b'); OS.kol.append((list(q_.buffer(.1, cap_style='flat').exterior.coords)[:4], .8))
             if i % 6 == 0: k_ = sd * .5; OS.pud(x_ - uz_ * k_, z_ + ux_ * k_, 0, 1.05, .12, .1, an_, '#f0f0ec'); OS.pud(x_ - uz_ * k_, z_ + ux_ * k_, .78, .92, .125, .105, an_, '#d8322c')
@@ -1047,7 +1066,7 @@ if RUR:
     RB_ = unary_union([e['g'].buffer(e['w'] / 2 + 14) for e in RUR]); zw_ = unary_union([buf(e) for e in drive if not e.get('prb') and e['g'].intersects(RB_) and not e['tun']] or [Polygon()]).buffer(.05); tw_ = pg(hard.intersection(RB_).difference(unary_union([buf(e) for e in RUR]).buffer(.6)).buffer(-.3))
     XX, ZZ = np.meshgrid(gx_, gz_); m_ = Dr_ < 12.3; P_ = sh_.points(XX[m_], ZZ[m_]); D1 = Dr_[m_]
     if len(P_): sh_.prepare(zw_); sh_.prepare(tw_); w_ = sh_.contains(zw_, P_); t_ = sh_.contains(tw_, P_); Dr_[m_] = np.where(w_, np.where(D1 < 0, -3.5, 12.4), np.where(t_, 12.4, D1))
-kos_ = unary_union([p for r in use if r['class'] in ('park', 'garden', 'grass', 'village_green', 'flowerbed', 'cemetery', 'recreation_ground', 'pitch', 'playground', 'school', 'residential', 'allotments', 'hospital', 'golf_course', 'stadium', 'college', 'university', 'kindergarten', 'commercial', 'retail', 'religious') for p in polys(make_valid(r['g']))] or [Polygon()]).intersection(DOM)
+kos_ = unary_union([p for r in use if r['class'] in ('park', 'garden', 'grass', 'village_green', 'flowerbed', 'cemetery', 'recreation_ground', 'pitch', 'playground', 'school', 'residential', 'allotments', 'hospital', 'golf_course', 'stadium', 'college', 'university', 'kindergarten', 'commercial', 'retail', 'religious') for p in polys(make_valid(r['g']))] or [Polygon()]).intersection(DOM).union(WEZLY.intersection(DOM))
 dzi_ = unary_union([p for r in use if r['class'] in ('farmland', 'meadow', 'orchard', 'brownfield') for p in polys(make_valid(r['g']))] + [p for r in land if r['class'] in ('scrub', 'grassland', 'heath', 'wetland') for p in polys(make_valid(r['g']))] or [Polygon()]).intersection(DOM)
 g4x, g4z = np.meshgrid(X0_ + (np.arange(-8, 136) + .5) * CS / 128, Y0_ + (np.arange(-8, 136) + .5) * CS / 128); P4 = sh_.points(g4x, g4z); in4 = lambda g: np.zeros(g4x.shape, bool) if g.is_empty else sh_.contains(g, P4) if not sh_.prepare(g) else None
 dB_ = np.minimum(60, sh_.distance(BU, P4)) if not BU.is_empty else np.full(g4x.shape, 60.); w4 = np.clip((dB_ - 20) / 22, 0, 1) * np.where(in4(kos_), .0, 1); zb_ = np.array([[sum(BAR[k] for k in _bt.query(Point(X0_ + u * 50, Y0_ + v * 50).buffer(170), 'intersects')) for u in range(-1, 10)] for v in range(-1, 10)], np.float32) / 90800 # gęstość zabudowy: w mieście trawniki są koszone

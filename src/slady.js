@@ -30,6 +30,8 @@ export function createSlady(R, Q) {
   const shift = (rs, n, l, ox, oz, x, z) => { const h = l / 2; for (const r of rs) { if (Math.abs(x - ox) >= l || Math.abs(z - oz) >= l) { wipe(r, n, l, x - h, z - h, x + h, z + h); continue; } if (x !== ox) wipe(r, n, l, x > ox ? ox + h : x - h, z - h, x > ox ? x + h : ox - h, z + h); if (z !== oz) wipe(r, n, l, x - h, z > oz ? oz + h : z - h, x + h, z > oz ? z + h : oz - h); } };
   const push = (x, z, a, b, yaw, d, t, w) => { const X = mod(x, L), Z = mod(z, L), m = 1.2; for (const ox of X < m ? [0, L] : X > L - m ? [0, -L] : [0]) for (const oz of Z < m ? [0, L] : Z > L - m ? [0, -L] : [0]) if (qs.length < MX) qs.push([X + ox, Z + oz, a, b, yaw, d, t, w]); };
   const S = {
+    /* trzy małe shadery śladów i fal powstają za ekranem wczytywania, a nie przy pierwszym poślizgu */
+    grzej() { const t0 = R.getRenderTarget(); fm.uniforms.k.value.set(0, 0, 0); g.instanceCount = 0; for (const [s, r] of [[fs, rt], [st, rt], [ws, wt[0]]]) { R.setRenderTarget(r); R.compile(s, cam); raw(s, cam); } R.setRenderTarget(t0); },
     in: (x, z, m = 0) => Math.abs(x - cx) < L / 2 - m && Math.abs(z - cz) < L / 2 - m, L,
     /* ślad koła od punktu do punktu; w: wilgoć (ujemna = bez usypanego brzegu) */
     kolo(x0, z0, x1, z1, hw, d, w = 0) { const l = Math.hypot(x1 - x0, z1 - z0); if (l > 3 || !S.in(x1, z1, 2)) return; push((x0 + x1) / 2, (z0 + z1) / 2, l / 2 + .025, hw, Math.atan2(-(z1 - z0), x1 - x0), d, 0, w); },
