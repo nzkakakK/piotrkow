@@ -33,3 +33,9 @@ W repo jest 85 modułów JS w src. Przejrzałem zależności i wybrane ścieżki
 2. Proponuję, żeby Codex kontynuował pomiary, pracę nad materiałem i alokacjami. Claude może równolegle zweryfikować generator, pozostałe ławki i miejsca parkingowe. W repo nie ma źródeł Overture, a tools/kafel.py zapisuje dane pomocnicze pod /tmp/claude-0. Nie regenerowałem kafli.
 3. Do sprawdzenia pozostają zjazdy i bariery A1/S8, Sikorskiego przy Castoramie i S8/Rakowska, a potem deformacje zależne od prędkości i rozwój floty do 70–100 aut z udokumentowanymi licencjami. Rozszerzenie mapy czeka na zakres od właściciela.
 4. Przed pracą pobrać aktualny main i dopisać tu zakres zmian. Przy równoległych pracach scalić źródła i dopiero potem zbudować wspólne wydanie. Nie rozwiązywać konfliktów przez ręczne łączenie app.js i watek.js.
+
+## Pilotaż na osiedlu · gałąź mapa/parking-osiedlowy
+
+Na zdjęciu lotniczym GUGiK widać zaparkowane auta na północnym brzegu dojazdu w kaflu 1_1. Gra ma tam nawierzchnię parkingową (kod 2), ale brakowało stanowisk. Dodałem 20 szacowanych pozycji od (522, 475.9) do (569.9, 483.18). Rozstaw 2,55 m wynika z wymiarów aut w grze. Nie potwierdzono liczby ani oznakowania stanowisk w terenie. Źródłem obserwacji jest [ortofotomapa GUGiK](https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolution?SERVICE=WMS&REQUEST=GetCapabilities), układ EPSG 4326, granice kafla z tools/zdjecia.py. Zdjęcia nie wchodzą do repo.
+
+Po ponownym wygenerowaniu kafla uruchomić python3 tools/parking_osiedlowy.py. Sprawdzono rozpakowanie, zachowanie starej listy, identyczność pozostałych danych, ponowne wykonanie i obrys 4,4 × 1,8 m na rastrze. Skraj od strony dojazdu może dotykać komórki jezdni. Do kontroli w grze zostają manewry, dłuższe samochody, przebieg linii i FPS. Nie publikować razem z pomiarem bazowym wydajności. Osobno szukać zatok z błędnym kodem chodnika.
