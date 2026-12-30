@@ -123,6 +123,18 @@ def policja(s, p, h, fl, front=(0, -1), glowny=False): # Szkolna 30/38: jasnosza
     dom(s, p, h, fl, 1, None, '#d9d8d2', None, '#6f7278', osie=2.9, okno=(1.75, 1.6), przod=front, wejscie=glowny, pas='#1f3a78', txt=None, liz='#c6c5be')
     for b in boki(p, front, .8)[:1]:
         if glowny: m = na(b, b[4] / 2); n = b[3]; s.pud(m[0] + n[0] * 1.5, m[1] + n[1] * 1.5, 3.25, 3.95, 6.4, .3, kat(b), '#1f3a78'); napis(s, 'POLICJA', (m[0] + n[0] * 1.66, m[1] + n[1] * 1.66), n, 3.6, .6, '#ffffff', '#1f3a78', d=.03, w=3.4); [s.pud(*na(b, b[4] / 2 + e, .4), 2.7, 3.1, .5, .3, kat(b), '#2f6fe0', 255) for e in (-2.4, 2.4)]; [maszt(s, *na(b, b[4] / 2 + 6 + i * 1.5, 3), 7, flaga=f, an=kat(b)) for i, f in enumerate((('#f4f4f4', '#c4161c'), ('#c4161c', '#f1c93b')))]
+def dziedziniec(s): # przed sądem: pierścień żywopłotu wokół fontanny, obwódki kwater, ogrodzenie
+    import miejsca as MJ
+    fx, fz = MJ.FONT
+    for g in MJ.SADZ: # niska zimozielona obwódka i krzewy w środku
+        ob = g.buffer(-.12).difference(g.buffer(-.6)); [s.bryla(p, 0, .42, '#3f5a2c', wierzch='#4f6d36') for p in (ob.geoms if hasattr(ob, 'geoms') else [ob]) if p.area > .2]
+    for a, b in (((2012.6, 932.4), (2022.9, 934.1)), ((2032.3, 935.1), (2044.9, 935.5))): # kute ogrodzenie na cokole po obu stronach bramy
+        L = math.dist(a, b); at = math.atan2(b[1] - a[1], b[0] - a[0]); mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2; s.pud(mx, mz, 0, .35, L, .35, at, '#cfc8b8', kol=True); [s.pud(mx, mz, y, y + .05, L, .05, at, '#23272a') for y in (.55, 1.45)]
+        for i in range(int(L / .16)): t = (i + .5) * .16 / L; s.pud(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, .35, 1.6, .035, .035, at, '#23272a')
+        for i in range(int(L / 2.6) + 1): t = min(1, i * 2.6 / L); s.pud(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, .3, 1.75, .28, .28, at, '#cfc8b8')
+    for i in range(22):
+        a = i / 22 * math.tau
+        if i % 11: s.pud(fx + math.cos(a) * 3.75, fz + math.sin(a) * 3.75, 0, .55, 1.02, .62, a + math.pi / 2, '#3f5a2c', wierzch='#517038')
 def sad(s, p, h, fl): # Sąd Okręgowy, Słowackiego 5: jasny tynk, boniowany parter, łukowe okna pierwszego piętra, ryzalit z kolumnami, naczółkiem i rzeźbami w osi dziedzińca
     h = 14.9; c, k = '#e3ddcd', '#f3efe4'; o = dict(rama='#e9e6dd', opaska=k, dziel=(1, 1)); s.elewacja(p, 0, h, c, [(.25, .8, 1.1, 'p', dict(rama='#4a4844', dziel=(1, 0), opaska=None, parapet=False)), (1.9, 2.2, 1.3, 'p', o), (5.8, 3, 1.4, 'a', o), (10.9, 2.3, 1.35, 'p', o)], 3.1, ('#cfc8b8', 1.3), [(4.6, .4, .24, k), (9.8, .2, .14, k), (13.9, .3, .3, k), (14.3, .55, .65, k)], naroza=k)
     for y in (1.75, 2.3, 2.85, 3.4, 3.95, 5.5, 6.2, 6.9, 7.6, 8.3): q = p.buffer(.035, join_style='mitre'); s.sciany(q, y, y + .06, '#c9c2b1')
@@ -147,7 +159,7 @@ def sad(s, p, h, fl): # Sąd Okręgowy, Słowackiego 5: jasny tynk, boniowany pa
     s.wiel([T(-5.4, 14.7, 2.9), T(5.4, 14.7, 2.9), T(0, 17.3, 2.9)], k, w=T(0, 15, -3)); [s.wiel([T(e * 5.7, 14.65, 3.1), T(0, 17.5, 3.1), T(0, 17.5, -1), T(e * 5.7, 14.65, -1)], '#93aabb', w=T(0, 11, 0)) for e in (-1, 1)]
     for a, y, z in ((-1.3, 17, 1.7), (0, 17.5, 2.3), (1.3, 17, 1.7)): s.walec(*W(a, 2), .5, .3, y - .5, y + z * .6, '#d9d2c2', 7); s.kopula(*W(a, 2), .28, y + z * .6, .5, '#d9d2c2', 7, 3)
     s.drzwi(W(0, 1.65), N, 1.7, 3.1, '#4a3323', luk=True, y=1); napis(s, 'SĄD OKRĘGOWY', W(0, 3.95), N, 4.55, .42, '#6a5a3c', d=.1)
-    s.walec(2029.1, 920.7, 2.7, 2.7, 0, .7, '#c2bcae', 14, kol=True); s.walec(2029.1, 920.7, 2.4, 2.4, .7, .72, '#7fb4c4', 14); s.walec(2029.1, 920.7, .3, .2, .7, 2.2, '#c2bcae', 8); s.walec(2029.1, 920.7, 1, .2, 2, 2.3, '#c2bcae', 10) # fontanna
+    dziedziniec(s); s.walec(2029.1, 920.7, 2.7, 2.7, 0, .7, '#c2bcae', 14, kol=True); s.walec(2029.1, 920.7, 2.4, 2.4, .7, .72, '#7fb4c4', 14); s.walec(2029.1, 920.7, .3, .2, .7, 2.2, '#c2bcae', 8); s.walec(2029.1, 920.7, 1, .2, 2, 2.3, '#c2bcae', 10) # fontanna
     for a in (-4.2, 4.2): q = (2027.6 + a, 934.6 + a * .1); s.pud(*q, 0, 3, 1, 1, an, k, kol=True); s.pud(*q, 3, 3.25, 1.3, 1.3, an, k); s.kopula(*q, .38, 3.35, .75, '#fff6dc', 8, 4)
 def przesiadkowe(s, p, h, fl): # Powiatowe Centrum Przesiadkowe: jasne płyty, wąskie wysokie okna, na dachu grafitowy taras, ekran na słupie
     c = '#dcdad2'; s.elewacja(p, 0, 5.6, c, [(1.2, 3, 1.15, 'p', dict(rama='#3a3d42', dziel=(0, 0), nocne=.9))], 2.6, ('#b9b7ae', 1), [(5.2, .4, .06, '#cfcdc4')]); s.plaski(p, 5.6, '#e6e5e0', .3, '#cfcdc4')

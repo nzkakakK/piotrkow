@@ -1,5 +1,5 @@
-// Współrzędne na ekranie i zaznaczanie miejsc do poprawy, zawsze jednym kliknięciem: F1 i F2 piesi, F6 fałszywy koniec drogi, F7 brakujący parking, F8 auta stojące bez sensu, F9 coś innego
-const TYP = { F1: ['PIESZY NIE TU', 'pieszy nie tu'], F2: ['PIESZY WARIUJE', 'pieszy wariuje'], F6: ['KONIEC DROGI', 'fałszywy koniec drogi'], F7: ['PARKING', 'brak parkingu'], F8: ['AUTA', 'auta bez sensu'], F9: ['ŹLE', 'inny błąd'] };
+// Współrzędne na ekranie i zaznaczanie miejsc do poprawy, zawsze jednym kliknięciem: F1 i F2 piesi, F6 fałszywy koniec drogi, F7 brakujący parking, F8 auta stojące bez sensu, F9 coś innego, F10 parking, którego być nie powinno (2 m wokół auta)
+const TYP = { F1: ['PIESZY NIE TU', 'pieszy nie tu'], F2: ['PIESZY WARIUJE', 'pieszy wariuje'], F6: ['KONIEC DROGI', 'fałszywy koniec drogi'], F7: ['PARKING', 'brak parkingu'], F8: ['AUTA', 'auta bez sensu'], F9: ['ŹLE', 'inny błąd'], F10: ['BEZ PARKINGU', 'tu nie ma parkingu'] };
 const STARE = { P: 'F7', A: 'F8', X: 'F9' };
 export function createZglos({ cfg, save, toast, gdzie, auta, piesi, droga }) {
   const $ = q => document.querySelector(q), el = $('#wsp'), L = cfg.znaki ||= []; let t = 0; const ws = document.createElement('b'), op = document.createElement('small'), op2 = document.createElement('small'); el.append(ws, op, op2);
@@ -18,5 +18,5 @@ export function createZglos({ cfg, save, toast, gdzie, auta, piesi, droga }) {
   $('#mzglk').onclick = async () => { try { await navigator.clipboard.writeText(L.map(wiersz).join('\n') || 'brak'); toast('Skopiowano, wklej mi to w wiadomości'); } catch { toast('Przeglądarka nie pozwala kopiować, zrób zdjęcie listy'); } };
   $('#mzglu').onclick = () => { L.pop(); save(); lista(); }; $('#mzglc').onclick = () => { L.length = 0; save(); lista(); };
   op.textContent = ['F1', 'F2', 'F6'].map(k => `${k} ${TYP[k][1]}`).join('   ');
-  return { lista, update(dt, widac) { if ((t -= dt) > 0) return; t = .2; const g = widac && gdzie(); el.hidden = !g; if (!g) return; pamietaj(g); op2.textContent = ['F7', 'F8', 'F9'].map(k => `${k} ${TYP[k][1]}`).join('   ') + (L.length ? `   (${L.length})` : ''); ws.textContent = `${Math.round(g.x)}, ${Math.round(g.z)}  K${g.k}`; } };
+  return { lista, update(dt, widac) { if ((t -= dt) > 0) return; t = .2; const g = widac && gdzie(); el.hidden = !g; if (!g) return; pamietaj(g); op2.textContent = ['F7', 'F10', 'F8', 'F9'].map(k => `${k} ${TYP[k][1]}`).join('   ') + (L.length ? `   (${L.length})` : ''); ws.textContent = `${Math.round(g.x)}, ${Math.round(g.z)}  K${g.k}`; } };
 }

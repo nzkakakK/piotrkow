@@ -14,9 +14,12 @@ AMFI = Polygon([(1926, 998), (1962, 998), (1962, 1036), (1926, 1036)]); PLACJP =
 MLYN = Polygon([(1480.3, 905.3), (1501.6, 907.1), (1496.9, 962.9), (1476.5, 961.5)]); KAM54 = Polygon([(1203, 883), (1226, 886), (1224, 906), (1201, 903)]); RATUSZ = box(2320, 996, 2342, 1018)
 # trzciny w Słoneczku wzdłuż zachodniego brzegu, sięgające daleko w wodę
 TRZCINY = Polygon([(4720, 535), (4680, 530), (4620, 580), (4560, 630), (4505, 710), (4475, 760), (4452, 838), (4468, 836), (4487, 795), (4528, 772), (4545, 725), (4598, 668), (4640, 628), (4672, 578), (4716, 552)])
-PUSTE = [PLAZA, box(2119, 2105, 2143, 2141), WODNY.buffer(12), AMFI, PLACJP, KAM54, RATUSZ, box(1955, 2495, 1977, 2640)] # tu nie sadzimy drzew
+# dziedziniec przed Sądem Okręgowym, ze zdjęcia lotniczego: jasna posadzka, fontanna w pierścieniu żywopłotu, dwa zielone półksiężyce i kwatery przy ryzalicie; auta tu nie wjeżdżają
+SADD = Polygon([(2013.6, 899.6), (2047.6, 903.2), (2045, 935.4), (2024.4, 936.6), (2012.2, 932.2)]); FONT = (2029.3, 920.5)
+SADZ = [Polygon([(2013.9, 913.4), (2020.4, 913.6), (2019.2, 917), (2019.2, 922), (2020.6, 926.5), (2024.4, 931.8), (2012.8, 931.2)]), Polygon([(2039.2, 916.2), (2045.8, 916.9), (2044.2, 934.2), (2032, 932.8), (2036.6, 928.6), (2039.4, 923.6), (2040, 919.6)]), Polygon([(2015.1, 900.2), (2021.6, 900.8), (2021.6, 903.6), (2025.4, 904.2), (2025.3, 906.5), (2015, 906)]), Polygon([(2036, 905), (2039.4, 905.4), (2039.8, 903.2), (2047, 904), (2046.4, 909.4), (2036, 908.4)])]
+PUSTE = [SADD, PLAZA, box(2119, 2105, 2143, 2141), WODNY.buffer(12), AMFI, PLACJP, KAM54, RATUSZ, box(1955, 2495, 1977, 2640)] # tu nie sadzimy drzew
 BEZ2 = [box(4425, 945, 4500, 1025), box(2110, 2095, 2155, 2150), box(2316, 992, 2344, 1020)] # boiska i murki, których nie ma albo mają własny model
-bez = lambda g, i=0: USUN.contains(g.centroid) or i and any(b.contains(g.centroid) and g.area < 3000 for b in BEZ2)
+bez = lambda g, i=0: USUN.contains(g.centroid) or g.geom_type.endswith('LineString') and g.intersects(SADD) and g.intersection(SADD).length > .45 * g.length or g.geom_type.endswith('LineString') and g.length < 60 and g.distance(Point(2028.3, 936.5)) < 3 or SADD.contains(g.centroid) or i and any(b.contains(g.centroid) and g.area < 3000 for b in BEZ2)
 
 BIEL, STAL, DREW, KAM, BETON = '#f1f0ea', '#a9b0b4', '#a9794c', '#a8a39a', '#b9b6ae'
 def lin(s, x0, y0, z0, x1, y1, z1, w, c, a=0): s.belka((x0, y0, z0), (x1, y1, z1), w, c, a)

@@ -295,6 +295,8 @@ def boiska(): # murawa (piłka nożna i duże boiska), bieżnie, białe linie; r
 BO_, BI_, LI_ = boiska(); rest('linie', LI_); rest('boisko', BO_); rest('tartan', U(lambda r: r['class'] == 'pitch').union(BI_)); rest('soil', dirt.union(grzedy()))
 wood = unary_union([p for r in land if r['class'] in ('wood', 'forest') for p in polys(r['g'])]).intersection(DOM); scrub = unary_union([p for r in land if r['class'] == 'scrub' for p in polys(r['g'])]).intersection(DOM)
 rest('forest', wood); layers['grass'] = DOM.difference(occ)
+if MJ.SADD.intersects(DOM): # posadzka dziedzińca sądu, zieleń tylko w kwaterach
+    q_ = MJ.SADD.difference(unary_union(MJ.SADZ)).intersection(DOM).difference(BU); layers['paving'] = mpg(layers.get('paving', Polygon()).union(q_)); [layers.__setitem__(k_, mpg(v_.difference(MJ.SADD))) for k_, v_ in list(layers.items()) if k_ not in ('paving', 'grass')]; layers['grass'] = mpg(layers['grass'].difference(q_).union(unary_union(MJ.SADZ).intersection(DOM)))
 from shapely import set_precision, union_all
 polep = [[] for _ in range(6)]; ogr = unary_union([p.buffer(16) for p, _ in bl if p.area > 40] + ([PRB.buffer(16)] if PRok else [])) # pola uprawne: wąskie pasy z różnymi uprawami, wzdłuż dłuższego boku pola
 for r in use:
@@ -818,6 +820,9 @@ PKO_ = unary_union([q for q in parkp if q.area > 60] or [Polygon()]); slots = [q
 AUTO_ = unary_union([e['g'].buffer(e['w'] / 2 + 34) for e in drive if e['cl'] in ('motorway', 'trunk') or e['w'] > 10.5 and e['ow'] and not e['n']] or [Polygon()])
 if not AUTO_.is_empty:
     PK_ = unary_union([q for q in parkp if q.area > 60] or [Polygon()]); slots = [q for q in slots if not AUTO_.contains(Point(q[0], q[1])) or PK_.contains(Point(q[0], q[1])) and road.distance(Point(q[0], q[1])) > 6]
+# poprawki zaznaczone w grze: miejsca, w których nie ma parkingu
+BEZP_ = [tuple(map(float, l.split()[1:4])) for l in open(os.path.join(HERE, 'poprawki.txt'), encoding='utf8') if l.startswith('BEZ ')]
+slots = [q for q in slots if not MJ.SADD.contains(Point(q[0], q[1])) and not any(math.hypot(q[0] - x_, q[1] - z_) < r_ for x_, z_, r_ in BEZP_)]
 n0 = len(slots)
 from shapely import prepare
 zp = MultiPoint([(z[0], z[1]) for z in zebra if DOM.contains(Point(z[0], z[1]))]).buffer(9); jn = unary_union([Point(nodes[n]).buffer(11) for n, es in deg.items() if len(es) > 2 and DOM.contains(Point(nodes[n]))])
@@ -1042,6 +1047,8 @@ for p, r in bl:
             e_ = q_.exterior; n_ = max(6, int(e_.length // 8)); swiat += [[R2(c_.x), R2(c_.y)] for c_ in (e_.interpolate(i / n_, normalized=True) for i in range(n_)) if not BU.contains(c_)]
 trees = [t_ for t_ in trees if not any(w_.buffer(1.5).contains(Point(t_[0], t_[1])) for w_ in WIATY)]
 trees += [[R2(x), R2(z), k, round(s, 2)] for x, z, k, s in OSI.KRZEWY if inC(x, z)]
+KULE_ = [(2061, 944), (2069.8, 945), (2078.6, 946), (2087, 947), (2095.7, 948), (2007.6, 952.4), (2045.7, 956.4), (2054.5, 957.2), (2062.4, 957.9), (2070.2, 958.6), (2079, 959.4), (2087.4, 960.3), (2095.8, 961.2)] # Słowackiego przy sądzie: klony kuliste między ławkami
+trees = [t_ for t_ in trees if min(math.hypot(t_[0] - x, t_[1] - z) for x, z in KULE_) > 3.6 or t_[1] > 963] + [[R2(x), R2(z), 0, .46] for x, z in KULE_ if inC(x, z)]
 wies = [] # słupki drogowe (0) i słupy z drutami (1) przy drogach za miastem: x, z, kąt, rodzaj, numer w ciągu, numer drogi
 for ei, e in enumerate(RUR):
     if e['g'] is PRB or e['g'].length < 90: continue
@@ -1077,8 +1084,28 @@ if WEZLY.intersects(BIG): w4 = np.where(sh_.contains(WEZLY.buffer(-2), P4), 0, w
 w4 = gaussian_filter(w4.astype(np.float32), 1.0); w5 = np.array(Image.fromarray((w4 * 255).astype('u1')).resize((144 * 4, 144 * 4), Image.BILINEAR))[32:-32, 32:-32].astype(np.float32) / 255
 zi_ = ids[::2, ::2]; ziel = ((zi_ >= 11) & (zi_ <= 19)); od_ = distance_transform_edt(np.pad(ziel, 1, mode='edge'))[1:-1, 1:-1] * CS / 512; w5 *= np.clip((od_ - .4) / 4.2, .12, 1); w5 = np.where((Dr_ < 12.3) & ~(sh_.contains(WEZLY, sh_.points(*np.meshgrid(gx_, gz_))) if WEZLY.intersects(BIG) else np.zeros((512, 512), bool)), np.maximum(w5, np.clip((Dr_ - 1.2) / 5, 0, 1) * np.clip((np.array(Image.fromarray(dB_.astype('f4')).resize((576, 576), Image.BILINEAR))[32:-32, 32:-32] - 5) / 9, .15, 1)), w5)
 lk = gzip.compress((np.round((np.clip(Dr_, -3.5, 12.4) + 3.5) * 16).astype('u1')).tobytes() + (np.round(np.clip(w5, 0, 1) * 15) * 17).astype('u1').tobytes(), 6)
+LAWT_ = STRtree([e['g'] for e in edges]); FOOT_ = [e['g'] for e in foots]; LAWF_ = STRtree(FOOT_) if FOOT_ else None
+def lawki(): # ławka stoi równolegle do ulicy albo ścieżki, przodem do przejścia, nigdy na krawężniku
+    o = []
+    for r in infra:
+        if r['class'] != 'bench' or r['g'].geom_type != 'Point' or not ctr(r['g']): continue
+        x, z = r['g'].x, r['g'].y; p = r['g']; d = road.distance(p) if not road.is_empty else 99
+        if d < 6: # przy ulicy: tyłem do jezdni, przodem do chodnika
+            e = edges[int(LAWT_.nearest(p))]; q = e['g'].interpolate(e['g'].project(p)); a = dirat(e['g'], e['g'].project(p)); nx, nz = -math.sin(a), math.cos(a)
+            if (x - q.x) * nx + (z - q.y) * nz < 0: nx, nz = -nx, -nz
+            h = (x - q.x) * nx + (z - q.y) * nz; m = max(0, e['w'] / 2 + .95 - h) if h < e['w'] / 2 + .95 else 0
+            for _ in range(8):
+                if not road.is_empty and road.distance(Point(x + nx * m, z + nz * m)) < .7: m += .2
+            if BU.distance(Point(x + nx * m, z + nz * m)) > .5: x, z = x + nx * m, z + nz * m
+            f = math.atan2(nx, nz)
+        else: # na skwerze i w parku: przodem do najbliższej ścieżki
+            g = FOOT_[int(LAWF_.nearest(p))] if LAWF_ is not None else None; g = g if g is not None and g.distance(p) < 14 else edges[int(LAWT_.nearest(p))]['g']; t = g.project(p); q = g.interpolate(t); dx, dz = q.x - x, q.y - z; a = dirat(g, t); nx, nz = -math.sin(a), math.cos(a)
+            if dx * nx + dz * nz < 0: nx, nz = -nx, -nz
+            f = math.atan2(nx, nz)
+        o.append([R2(x), R2(z), round(f, 2)])
+    return o
 W = dict(firmy=firmy, lok=lok, swiat=swiat, graves=graves, marks=[m for m in cl2(marks) if not PRok or PRB.distance(Point(m[0], m[1])) > 4], wies=wies, slots=slots, street=street, fences=fences, trees=trees, lamps=lamps, stops=cl2(stops), buildings=colliders, balconies=[b for b in balc], doors=doors, fronts=fronts, labels=labels,
-    rails=[[a, XY(l, .03)] for g, a in railc for l in lines(g.intersection(CELL))], benches=[[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] == 'bench' and r['g'].geom_type == 'Point' and ctr(r['g'])],
+    rails=[[a, XY(l, .03)] for g, a in railc for l in lines(g.intersection(CELL))], benches=lawki(),
     pylons=[[R2(r['g'].centroid.x), R2(r['g'].centroid.y)] for r in infra if r['class'] == 'power_tower' and ctr(r['g'])], power=power,
     bins=[[R2(r['g'].x), R2(r['g'].y)] for r in infra if r['class'] in ('waste_basket', 'recycling', 'waste_disposal') and r['g'].geom_type == 'Point' and ctr(r['g'])],
     pitches=[[[R2(v) for v in c] for c in p.minimum_rotated_rectangle.exterior.coords][:4] for p in polys(layers['tartan']) + polys(BO_) if p.area > 150 and p.area > .6 * p.minimum_rotated_rectangle.area and ctr(p)], plays=[[R2(p.centroid.x), R2(p.centroid.y)] for p in polys(U(lambda r: r['class'] == 'playground')) if p.area > 40 and ctr(p) and not MJ.PLAZA.intersects(p)])
