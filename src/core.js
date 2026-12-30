@@ -30,9 +30,10 @@ export function arrayTex(cs, linear, an = 8) { const s = cs[0].width, d = new Ui
    Mapa cieni pozwala tylko porównywać, więc odległość tego, co zasłania, poznaje się po drugim porównaniu, przesuniętym o 2,2 m ku słońcu. Promień < .1 oznacza to światło i mówi, ile mapy przypada na metr */
 { const C = T.ShaderChunk, k = C.shadowmap_pars_fragment, i = k.indexOf('float getShadow( sampler2DShadow'), a = 'if ( frustumTest ) {', j = k.indexOf(a, i); if (i < 0 || j < 0) console.warn('miękki cień: zmienił się kod three.js'); else C.shadowmap_pars_fragment = k.slice(0, j) + `if ( frustumTest && shadowRadius < .1 ) {
       float phi = interleavedGradientNoise( gl_FragCoord.xy ) * .62, z = shadowCoord.z, zf = z - ${(2.2 / 519).toFixed(6)}, rW = .17 * shadowRadius; vec2 u = shadowCoord.xy, rN = 1. / shadowMapSize; /* obrót tylko o ułamek: pełny losowy dawał widoczną kratkę */
-      float a = texture( shadowMap, vec3( u, z ) ); for ( int i = 0; i < 6; i ++ ) { float t = float( i ) * 1.0472; a += texture( shadowMap, vec3( u + vec2( cos( t ), sin( t ) ) * rW, z ) ); }
-      if ( a < 6.99 ) { float b = 0.; for ( int i = 0; i < 16; i ++ ) b += texture( shadowMap, vec3( u + vogelDiskSample( i, 16, phi ) * rW, zf ) );
-        if ( b < .01 ) shadow = 0.; else { float n = 0., f = 0.; for ( int i = 0; i < 4; i ++ ) { vec2 q = u + ( vec2( float( i & 1 ), float( i >> 1 ) ) - .5 ) * rN * 1.5; n += texture( shadowMap, vec3( q, z ) ); f += texture( shadowMap, vec3( q, zf ) ); } shadow = b / 16. * ( f > .05 ? min( 1., n / f ) : 1. ); } }
+      float a = texture( shadowMap, vec3( u, z ) ); if ( gl_FragCoord.w < .022 ) { /* dalej niż 45 m miękkości nie widać */ for ( int i = 0; i < 4; i ++ ) a += texture( shadowMap, vec3( u + ( vec2( float( i & 1 ), float( i >> 1 ) ) - .5 ) * rN * 1.6, z ) ); shadow = a * .2; }
+      else { for ( int i = 0; i < 5; i ++ ) { float t = float( i ) * 1.2566; a += texture( shadowMap, vec3( u + vec2( cos( t ), sin( t ) ) * rW, z ) ); }
+      if ( a < 5.99 ) { float b = 0.; for ( int i = 0; i < 11; i ++ ) b += texture( shadowMap, vec3( u + vogelDiskSample( i, 11, phi ) * rW, zf ) );
+        if ( b < .01 ) shadow = 0.; else { float n = 0., f = 0.; for ( int i = 0; i < 4; i ++ ) { vec2 q = u + ( vec2( float( i & 1 ), float( i >> 1 ) ) - .5 ) * rN * 1.5; n += texture( shadowMap, vec3( q, z ) ); f += texture( shadowMap, vec3( q, zf ) ); } shadow = b / 11. * ( f > .05 ? min( 1., n / f ) : 1. ); } } }
     } else ` + k.slice(j); }
 export const U = { // wspólne dla wszystkich materiałów
   uTime: { value: 0 }, uPr: { value: 0 }, uDr: { value: null }, uSl: { value: null }, uSlC: { value: new T.Vector4(0, 0, 1, 0) }, uFa: { value: null }, uFaC: { value: new T.Vector4() }, uUnd: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uLamp: { value: 0 }, uNight: { value: 0 }, uLight: { value: null }, uB: { value: new T.Vector4() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Color() }, uWind: { value: 1 }, uSurf: { value: null }, uCam: { value: new T.Vector3() }, uCamR: { value: new T.Vector3() }, uRel: { value: null }, uRelB: { value: new T.Vector4(0, 0, 1, 0) },
@@ -66,6 +67,7 @@ export function patch(m, o = {}) {
   const fk = U.uFh.value && FAKT[(o.key || '').replace(/^col(?=.)/, '')];
   const kt = (o.key || '').replace(/^col(?=.)/, '');
   const ne = !!U.uFh.value, env = /^lag/.test(o.key || '') || ne && /^fleet/.test(o.key || '') || ne && !!o.odb;
+  m.name ||= o.key || ''; /* nazwa trafia do shadera, żeby zapis przycięć mówił, co się kompilowało */
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, o.uniforms || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uWind; ${o.vhead || ''}`)

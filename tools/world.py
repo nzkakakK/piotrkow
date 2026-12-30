@@ -618,6 +618,11 @@ MWIA = [r['g'] for r in bld if 6 < r['g'].area < 32] # murowana wiata narysowana
 for s in stops: s.append(int((any(math.hypot(g.x - s[0], g.y - s[1]) < 11 for g in WIATY) or s[0] > 4950 and 300 < s[1] < 1500) and not any(g.distance(Point(s[0], s[1])) < 11 for g in MWIA)))
 przyst = [s + [' '.join(sorted(linie_p.get(j, ()), key=int))] for j, s in enumerate(stops)]; print('przystanki', len(stops), 'dodane', dod, 'z wiatą', sum(s[4] for s in stops), 'bez linii MZK', sum(not s[5] for s in przyst))
 
+CHOD = {}
+for l in open(os.path.join(HERE, 'chodniki.txt'), encoding='utf8'):
+    if l[0] != '#': q = l.rstrip().split(';'); CHOD[q[0], q[1]] = float(q[2])
+for e in foots: e['sw'] = CHOD.get(('f', e['sid']))
+for e in drive: e['sk'] = CHOD.get(('r', e['n']), 1.9)
 # ---------------------------------------------------------------- graf pieszy i plik globalny
 def synth(e): return any(e['sd'])
 resid = [e for e in drive if e['cl'] in ('residential', 'living_street', 'unclassified') and not e['rb']]
@@ -625,14 +630,22 @@ pn, pe = {}, []
 def pnode(n): return pn.setdefault(n, len(pn))
 for e in foots:
     if e['tun'] or e['cl'] == 'cycleway' or e['g'].length < .4: continue
-    cr = []
-    for k in mt.query(e['g'], 'intersects'):
-        q = e['g'].intersection(drive[k]['g'])
-        for p in ([q] if q.geom_type == 'Point' else getattr(q, 'geoms', [])):
-            if p.geom_type == 'Point' and drive[k]['cl'] not in ('living_street', 'motorway'): cr.append([R2(e['g'].project(p)), R2(drive[k]['w'] / 2 + .6), int(k), R2(drive[k]['g'].project(p))])
-    pe.append([pnode(e['a']), pnode(e['b']), [[R2(v) for v in c] for c in e['g'].simplify(.2).coords], cr, 0])
+    # przejście = każdy kawałek ścieżki leżący na jezdni, także gdy w danych jest pocięte na jej środku; bez tego pieszy szedł nim jak chodnikiem
+    cr = []; zp_ = []
+    for k in mt.query(e['g'], 'dwithin', 9):
+        d_ = drive[k]
+        if d_['cl'] in ('living_street', 'motorway') or d_['g'].distance(e['g']) > d_['w'] / 2 - .9: continue
+        q_ = e['g'].intersection(d_['g'].buffer(d_['w'] / 2, cap_style='flat'))
+        for q in getattr(q_, 'geoms', [q_]):
+            if q.geom_type != 'LineString' or q.length < .5 or q.length > d_['w'] * 2.2 + 4 or q.distance(d_['g']) > d_['w'] / 2 - .9: continue
+            zp_.append([*sorted((e['g'].project(Point(q.coords[0])), e['g'].project(Point(q.coords[-1])))), int(k)])
+    for z_ in sorted(zp_):
+        if cr and z_[0] < cr[-1][1] + .4: cr[-1][1] = max(cr[-1][1], z_[1])
+        else: cr.append(z_)
+    cr = [[R2((z_[0] + z_[1]) / 2), R2((z_[1] - z_[0]) / 2 + .3), z_[2], R2(drive[z_[2]]['g'].project(e['g'].interpolate((z_[0] + z_[1]) / 2)))] for z_ in cr]
+    pe.append([pnode(e['a']), pnode(e['b']), [[R2(v) for v in c] for c in e['g'].simplify(.2).coords], cr, 0, R2(e['sw'] / 2 if e.get('sw') else {'pedestrian': 2, 'path': .9, 'steps': 1}.get(e['cl'], 1.15))]) # ostatnie: pół szerokości
 for e in resid: # chodniki przy ulicach osiedlowych
-    if e['g'].length > 6 and not e.get('prb'): pe.append([pnode(e['a']), pnode(e['b']), [[R2(v) for v in c] for c in e['g'].simplify(.2).coords], [], R2(e['w'] / 2 + (1 if synth(e) else -.6))])
+    if e['g'].length > 6 and not e.get('prb'): pe.append([pnode(e['a']), pnode(e['b']), [[R2(v) for v in c] for c in e['g'].simplify(.2).coords], [], R2(e['w'] / 2 + (e['sk'] / 2 if synth(e) else -.6))])
 used = sorted({n for e in drive for n in (e['a'], e['b'])}); mp = {n: i for i, n in enumerate(used)}; nms = sorted({e['n'] or '' for e in drive})
 sp = {'motorway': 130, 'trunk': 100, 'primary': 60, 'secondary': 50, 'tertiary': 50, 'residential': 30, 'living_street': 20, 'unclassified': 40, 'unknown': 30}
 CLS = ['living_street', 'unknown', 'residential', 'unclassified', 'tertiary', 'secondary', 'motorway']; ci_ = lambda c: CLS.index({'primary': 'secondary', 'trunk': 'motorway'}.get(c, c))
@@ -653,11 +666,6 @@ for e in edges:
             zb_cz = [q for q in polys(zb_bg[j].difference(zb_g)) if q.area > 12]
             if zb_cz: zb_bg[j] = bld[j]['g'] = zb_cz[0] if len(zb_cz) == 1 else __import__('shapely').MultiPolygon(zb_cz); zb_na += 1; print('narożnik', round(zb_cz[0].centroid.x), round(zb_cz[0].centroid.y))
 print('narożniki przycięte', zb_na)
-CHOD = {}
-for l in open(os.path.join(HERE, 'chodniki.txt'), encoding='utf8'):
-    if l[0] != '#': q = l.rstrip().split(';'); CHOD[q[0], q[1]] = float(q[2])
-for e in foots: e['sw'] = CHOD.get(('f', e['sid']))
-for e in drive: e['sk'] = CHOD.get(('r', e['n']), 1.9)
 if os.environ.get('ZRZUT'):
     json.dump(dict(f=[[e['sid'], e['cl'], list(e['g'].coords)] for e in foots if not e['tun']], r=[[e['n'], e['w'], [bool(v) for v in e['sd']], list(e['g'].coords)] for e in drive if any(e.get('sd') or ())]), open(os.environ['ZRZUT'], 'w')); sys.exit()
 if len(sys.argv) < 3 or sys.argv[2] == 'g':

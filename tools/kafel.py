@@ -1042,14 +1042,11 @@ for e in RUR:
     b = e['g'].buffer(e['w'] / 2 + 13).bounds; i0, i1 = np.searchsorted(gx_, (b[0], b[2])); j0, j1 = np.searchsorted(gz_, (b[1], b[3]))
     if i0 >= i1 or j0 >= j1: continue
     XX, ZZ = np.meshgrid(gx_[i0:i1], gz_[j0:j1]); Dr_[j0:j1, i0:i1] = np.minimum(Dr_[j0:j1, i0:i1], sh_.distance(e['g'], sh_.points(XX, ZZ)) - e['w'] / 2)
-# gdzie droga z malowaną krawędzią przechodzi w zwykłą ulicę, pole odległości biegnie dalej jej jezdnią; bez tego malowało półkole i piach w poprzek pasa
-for e in RUR:
-    for n_, pk_ in ((e['a'], e['g'].coords[0]), (e['b'], e['g'].coords[-1])):
-        for f in deg.get(n_, []):
-            if f.get('prb'): continue
-            i0, i1 = np.searchsorted(gx_, (pk_[0] - 17, pk_[0] + 17)); j0, j1 = np.searchsorted(gz_, (pk_[1] - 17, pk_[1] + 17))
-            if i0 >= i1 or j0 >= j1: continue
-            XX, ZZ = np.meshgrid(gx_[i0:i1], gz_[j0:j1]); d_ = sh_.distance(f['g'], sh_.points(XX, ZZ)) - f['w'] / 2; blisko = np.hypot(XX - pk_[0], ZZ - pk_[1]) < 16; Dr_[j0:j1, i0:i1] = np.where(blisko, np.minimum(Dr_[j0:j1, i0:i1], d_), np.where(d_ < .4, np.maximum(Dr_[j0:j1, i0:i1], 9), Dr_[j0:j1, i0:i1]))
+# krawędź i piach tylko tam, gdzie droga za miastem styka się z poboczem: na innej jezdni, wjeździe i placu pole przeskakuje na skraj skali, a cieniowanie pomija przeskoki
+if RUR:
+    RB_ = unary_union([e['g'].buffer(e['w'] / 2 + 14) for e in RUR]); zw_ = unary_union([buf(e) for e in drive if not e.get('prb') and e['g'].intersects(RB_) and not e['tun']] or [Polygon()]).buffer(.05); tw_ = pg(hard.intersection(RB_).difference(unary_union([buf(e) for e in RUR]).buffer(.6)).buffer(-.3))
+    XX, ZZ = np.meshgrid(gx_, gz_); m_ = Dr_ < 12.3; P_ = sh_.points(XX[m_], ZZ[m_]); D1 = Dr_[m_]
+    if len(P_): sh_.prepare(zw_); sh_.prepare(tw_); w_ = sh_.contains(zw_, P_); t_ = sh_.contains(tw_, P_); Dr_[m_] = np.where(w_, np.where(D1 < 0, -3.5, 12.4), np.where(t_, 12.4, D1))
 kos_ = unary_union([p for r in use if r['class'] in ('park', 'garden', 'grass', 'village_green', 'flowerbed', 'cemetery', 'recreation_ground', 'pitch', 'playground', 'school', 'residential', 'allotments', 'hospital', 'golf_course', 'stadium', 'college', 'university', 'kindergarten', 'commercial', 'retail', 'religious') for p in polys(make_valid(r['g']))] or [Polygon()]).intersection(DOM)
 dzi_ = unary_union([p for r in use if r['class'] in ('farmland', 'meadow', 'orchard', 'brownfield') for p in polys(make_valid(r['g']))] + [p for r in land if r['class'] in ('scrub', 'grassland', 'heath', 'wetland') for p in polys(make_valid(r['g']))] or [Polygon()]).intersection(DOM)
 g4x, g4z = np.meshgrid(X0_ + (np.arange(-8, 136) + .5) * CS / 128, Y0_ + (np.arange(-8, 136) + .5) * CS / 128); P4 = sh_.points(g4x, g4z); in4 = lambda g: np.zeros(g4x.shape, bool) if g.is_empty else sh_.contains(g, P4) if not sh_.prepare(g) else None

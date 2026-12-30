@@ -2,8 +2,8 @@
 import { T, U, NOISE, lerp, sstep, clamp, damp } from './core.js';
 const C = (...h) => h.map(x => new T.Color(x));
 const KEY = [ // wysokość słońca w stopniach: zenit, horyzont, zamglenie bliższych planów, kolor słońca, siła słońca, kolor cienia, siła cienia
-  [-14, ...C('#070b16', '#2b2a32', '#151820', '#000000'), 0, new T.Color('#4b5878'), .55],
-  [-7, ...C('#131c38', '#5c4f62', '#2c2b40', '#000000'), 0, new T.Color('#666f94'), .75],
+  [-14, ...C('#070b16', '#2b2a32', '#151820', '#000000'), 0, new T.Color('#4c596c'), .55],
+  [-7, ...C('#131c38', '#5a5560', '#2a2d38', '#000000'), 0, new T.Color('#69758a'), .75],
   [-1, ...C('#2b3a70', '#e8804e', '#84607a', '#ff6a3a'), .5, new T.Color('#8482ac'), 1.0],
   [4, ...C('#3d6299', '#f5a45e', '#c08a7c', '#ff8a40'), 3.0, new T.Color('#8490b8'), 1.1],
   [14, ...C('#3f76ae', '#ecc894', '#c6b09a', '#ffb870'), 4.0, new T.Color('#8fa2c4'), 1.2],

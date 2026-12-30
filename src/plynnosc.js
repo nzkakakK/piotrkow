@@ -2,7 +2,7 @@
 // Karta za wolna: spada rozdzielczość obrazu (i wraca, gdy jest zapas). Procesor za wolny: rzednie ruch na ulicach.
 const KLATKA = 1000 / 60, MIN = .6;
 export function createPlynnosc(gl, ustaw, tlum) {
-  const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'), wolne = [], leci = []; let gpu = 0, nr = 0, trwa = null, ft = KLATKA, cpu = 0, t = 0, n = 0, skala = 1, tl = 1, proba = null, blok = 0, zla = 0, sprawdz = null, darmo = 0, udzial = .5; /* jaka część czasu karty zależy od liczby pikseli; uczy się tego z każdej zmiany rozdzielczości */
+  const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'), wolne = [], leci = []; let gpu = 0, nr = 0, trwa = null, ft = KLATKA, cpu = 0, t = 0, n = 0, skala = 1, tl = 1, proba = null, blok = 0, zla = 0, dobra = 0, sprawdz = null, darmo = 0, udzial = .5; /* jaka część czasu karty zależy od liczby pikseli; uczy się tego z każdej zmiany rozdzielczości */
   const S = { probka: null,
     get skala() { return skala; }, get gpu() { return gpu; }, get cpu() { return cpu; }, get tlum() { return tl; },
     /* pomiar karty co czwartą klatkę; wynik przychodzi kilka klatek później, bez zatrzymywania gry */
@@ -22,7 +22,8 @@ export function createPlynnosc(gl, ustaw, tlum) {
       } else if (wolno && blok <= 0) { const z = skala; if (daj(skala - .25)) { /* duży krok, bo przy synchronizacji z ekranem mały nic nie pokazuje */ proba = { dol: true, ft, z }; return; } }
       else if (!wolno && skala < 1 && blok <= 0) { proba = { dol: false, ft, z: skala }; daj(skala + .05); blok = 6; return; }
       /* procesor nie wyrabia */
-      if (wolno && cpu > KLATKA * .7) { if (++zla > 3 && tl > .55) { tl = Math.max(.55, tl - .15); tlum(tl); zla = 0; } } else zla = Math.max(0, zla - 1);
+      /* tylko trochę i nie na stałe: gdy jest zapas, ruch wraca (dawniej kilka przycięć zostawiało pół ruchu do końca jazdy) */
+      if (wolno && cpu > KLATKA * .7) { dobra = 0; if (++zla > 5 && tl > .85) { tl = Math.max(.85, tl - .05); tlum(tl); zla = 0; } } else { zla = Math.max(0, zla - 1); if (tl < 1 && ++dobra > 12) { dobra = 0; tl = Math.min(1, tl + .05); tlum(tl); } }
     },
   };
   return S;

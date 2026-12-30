@@ -22,6 +22,7 @@ export function createRadioPanel(g) { // g: { radio, cfg, auto(): siedzi w aucie
   const otworz = () => { if (!g.auto() || ui.on) return; g.mapa?.(); ui.on = true; el.classList.add('on'); render(); }, zamknij = () => { if (!ui.on) return; if (el.contains(document.activeElement)) document.activeElement.blur(); ui.on = false; el.classList.remove('on'); render(); };
   return { ui, otworz, zamknij, przelacz: () => ui.on ? zamknij() : otworz(),
     /* klawisze działające tylko przy otwartym panelu; jazda działa dalej */
+    /* plus i minus działają też przy zamkniętym panelu */ glosnosc(d) { glos(d); return Math.round(g.cfg.radioV * 100); },
     klawisz(c) { if (!ui.on) return false; if (c === 'Escape') zamknij(); else if (/^Digit[1-9]$/.test(c)) { const k = +c[5] - 1; if (k < STACJE.length + (r.wlasna() ? 1 : 0)) r.ustaw(k); } else if (c === 'Digit0') r.wlacz(); else if (c === 'Minus' || c === 'NumpadSubtract') glos(-.1); else if (c === 'Equal' || c === 'NumpadAdd') glos(.1); else return false; render(); return true; },
     update(dt) { if ((t -= dt) > 0) return; t = .25; const a = g.auto(); if (el.hidden === a) el.hidden = !a; if (!a) return zamknij(); if (znak() !== klucz) render(); } };
 }

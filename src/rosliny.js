@@ -15,7 +15,8 @@ export const LAKG = `
 if(vWN.y>.5&&(vL<7.5||vL>8.5)&&vL<19.5){ vec2 lk=lak(vW.xz); float d=lk.x+2.8, n=fbm(vW.xz*.9), n2=vn(vW.xz*6.3); vec3 c=diffuseColor.rgb;
 
 #if KL==0
-  if(vL<1.5&&lk.x<.6){ vec3 pi=texture(uMd,vec3(vW.xz*.37,6.)).rgb*vec3(1.02,.98,.92), pe=texture(uMd,vec3(vW.xz*.23,15.)).rgb, pf=texture(uMd,vec3(vW.zx*.41+.3,15.)).rgb; float n3=fbm(vW.xz*.055+3.), br=smoothstep(1.1,2.5,d+(n-.5)*1.6); c*=mix(1.,clamp(pe.g*7.,.22,1.1),.35+.65*br)*mix(1.,clamp(pf.g*7.,.3,1.1),br*.8); c*=mix(vec3(1.12,1.10,1.06),vec3(1.32,1.27,1.16),smoothstep(.35,.6,n3)); c*=1.-.18*smoothstep(.35,.0,abs(d-.95))*(.6+n);
+  /* przeskok pola (wylot na inną jezdnię) to nie jest krawędź drogi */ float sk=length(vec2(dFdx(lk.x),dFdy(lk.x)))/max(length(vec4(dFdx(vW.xz),dFdy(vW.xz))),1e-4);
+  if(vL<1.5&&lk.x<.6&&sk<2.2){ vec3 pi=texture(uMd,vec3(vW.xz*.37,6.)).rgb*vec3(1.02,.98,.92), pe=texture(uMd,vec3(vW.xz*.23,15.)).rgb, pf=texture(uMd,vec3(vW.zx*.41+.3,15.)).rgb; float n3=fbm(vW.xz*.055+3.), br=smoothstep(1.1,2.5,d+(n-.5)*1.6); c*=mix(1.,clamp(pe.g*7.,.22,1.1),.35+.65*br)*mix(1.,clamp(pf.g*7.,.3,1.1),br*.8); c*=mix(vec3(1.12,1.10,1.06),vec3(1.32,1.27,1.16),smoothstep(.35,.6,n3)); c*=1.-.18*smoothstep(.35,.0,abs(d-.95))*(.6+n);
     float ln=smoothstep(.075,.05,abs(d-2.36))*smoothstep(.30,.62,n2*.45+n*.75); c=mix(c,vec3(.56,.55,.51),ln*.86); c=mix(c,pi*.9,smoothstep(2.5,2.78,d+(n-.5)*1.15+(n2-.5)*.18)); }
 
 #else
