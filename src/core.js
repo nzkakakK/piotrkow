@@ -80,12 +80,14 @@ export function ramka(R, swiatlaSceny) {
     const h = S.polsf; if (h) { h.updateMatrixWorld(); v.setFromMatrixPosition(h.matrixWorld).transformDirection(V).toArray(A, 72); pol(76, h.color, h.intensity); pol(80, h.groundColor, h.intensity); } };
   R.render = function (sc, cam) { wpisz(sc, cam); for (let i = 0; i < n; i++) if (A[i] !== B[i]) { B.set(A); gl.bindBuffer(gl.UNIFORM_BUFFER, b); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, A); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, b); break; } return f.call(this, sc, cam); };
 }
+/* każdy materiał gry utworzony przed startem: rozgrzewka kompiluje także te, których jeszcze nic nie używa (kabina, łodzie, warsztat) */
+export const REJ = { l: [] };
 export function patch(m, o = {}) {
   const gl = o.gloss === undefined || o.gloss === 0 ? (o.puddle ? 'pd' : '') : typeof o.gloss === 'number' ? o.gloss.toFixed(2) : o.gloss;
   const fk = U.uFh.value && FAKT[(o.key || '').replace(/^col(?=.)/, '')];
   const kt = (o.key || '').replace(/^col(?=.)/, '');
   const ne = !!U.uFh.value, env = /^lag/.test(o.key || '') || ne && /^fleet/.test(o.key || '') || ne && !!o.odb;
-  m.name ||= o.key || ''; /* nazwa trafia do shadera, żeby zapis przycięć mówił, co się kompilowało */
+  REJ.l?.push(m); m.name ||= o.key || ''; /* nazwa trafia do shadera, żeby zapis przycięć mówił, co się kompilowało */
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, o.uniforms || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uWind; ${o.vhead || ''}`)

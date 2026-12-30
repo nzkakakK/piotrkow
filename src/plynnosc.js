@@ -3,11 +3,11 @@
 const KLATKA = 1000 / 60, MIN = 1; /* obraz zawsze w pełnej rozdzielczości; suwak w ustawieniach dalej działa */
 export function createPlynnosc(gl, ustaw, tlum) {
   const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'), wolne = [], leci = []; let gpu = 0, nr = 0, trwa = null, ft = KLATKA, cpu = 0, t = 0, n = 0, skala = 1, tl = 1, proba = null, blok = 0, zla = 0, dobra = 0, sprawdz = null, darmo = 0, udzial = .5; /* jaka część czasu karty zależy od liczby pikseli; uczy się tego z każdej zmiany rozdzielczości */
-  const S = { probka: null,
+  const S = { probka: null, gpuT: 0,
     get skala() { return skala; }, get gpu() { return gpu; }, get cpu() { return cpu; }, get tlum() { return tl; },
     /* pomiar karty co czwartą klatkę; wynik przychodzi kilka klatek później, bez zatrzymywania gry */
-    start() { if (!ext || trwa || nr++ % 4 && !S.probka || leci.length > 5) return; trwa = wolne.pop() || gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, trwa); },
-    stop() { if (trwa) { gl.endQuery(ext.TIME_ELAPSED_EXT); leci.push(trwa); trwa = null; } while (leci.length && gl.getQueryParameter(leci[0], gl.QUERY_RESULT_AVAILABLE)) { const q = leci.shift(), v = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; if (!gl.getParameter(ext.GPU_DISJOINT_EXT) && v > 0 && v < 400) S.probka?.(v), gpu = gpu ? gpu + (v - gpu) * .15 : v; wolne.push(q); } },
+    start() { if (!ext || trwa || nr++ % 5 && !S.probka || leci.length > 5) return; trwa = wolne.pop() || gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, trwa); },
+    stop() { if (trwa) { gl.endQuery(ext.TIME_ELAPSED_EXT); leci.push(trwa); trwa = null; } while (leci.length && gl.getQueryParameter(leci[0], gl.QUERY_RESULT_AVAILABLE)) { const q = leci.shift(), v = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; if (!gl.getParameter(ext.GPU_DISJOINT_EXT) && v > 0 && v < 400) S.gpuT = v, S.probka?.(v), gpu = gpu ? gpu + (v - gpu) * .15 : v; wolne.push(q); } },
     /* raw: odstęp między klatkami [s], praca: czas liczenia klatki przez procesor [ms] */
     klatka(raw, praca) {
       if (raw > .4) return; ft += (Math.min(raw * 1000, 120) - ft) * .05; cpu += (praca - cpu) * .05; t += raw; n++; if (blok > 0) blok -= raw; if (t < .8 || n < 20) return; t = n = 0;
