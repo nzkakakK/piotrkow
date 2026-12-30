@@ -114,10 +114,13 @@ for wx, wz, wr in WEZ_:
     WEZLY += [Polygon(q.exterior) for q in polys(m_) if q.area > 3000]
 WEZLY = unary_union(WEZLY); wez_t = unary_union([e['g'].buffer(e['w'] / 2) for e in edges if e['cl'] == 'motorway' and e['g'].intersects(WEZLY)]); n_e, n_f, n_d = len(edges), len(foots), len(bld)
 wez_z = lambda e: not e['tun'] and e['g'].intersects(WEZLY) and (e['g'].intersection(WEZLY).length > .5 * e['g'].length or e['g'].intersects(wez_t))
-edges = [e for e in edges if not (e['cl'] in ('service', 'track') and wez_z(e))]; foots = [e for e in foots if not wez_z(e)]; bld = [r for r in bld if not (r['g'].centroid.within(WEZLY))]
+edges = [e for e in edges if not (e['cl'] in ('service', 'track') and wez_z(e) or not e['n'] and not e['tun'] and e['cl'] in ('residential', 'unclassified', 'living_street', 'unknown') and e['g'].intersects(WEZLY) and (e['g'].intersects(wez_t) or e['g'].intersection(WEZLY).length > .8 * e['g'].length))]; foots = [e for e in foots if not wez_z(e)]; bld = [r for r in bld if not (r['g'].centroid.within(WEZLY))]
 for l_ in (use, land):
     for r in l_:
         if r['g'].intersects(WEZLY): r['g'] = r['g'].buffer(0).difference(WEZLY)
+for r in water: # rowy i strumyki idą pod węzłem przepustem
+    if r['g'].geom_type.endswith('LineString') and r['g'].intersects(WEZLY): r['g'] = r['g'].difference(WEZLY.buffer(12))
+water = [r for r in water if not r['g'].is_empty]
 use = [r for r in use if not r['g'].is_empty]; land = [r for r in land if not r['g'].is_empty]; MJ.PUSTE.append(WEZLY.buffer(-1)) if isinstance(MJ.PUSTE, list) else setattr(MJ, 'PUSTE', list(MJ.PUSTE) + [WEZLY.buffer(-1)])
 print('węzły: usunięte drogi', n_e - len(edges), 'ścieżki', n_f - len(foots), 'budynki', n_d - len(bld), 'pow. ha', round(WEZLY.area / 1e4))
 # drogi wewnętrzne wchodzące w budynki: wjazd do garażu kończy się na ścianie, przejazd między budynkami dostaje przerwę, a przebieg sprzed budowy znika

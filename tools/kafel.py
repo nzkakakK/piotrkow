@@ -1073,7 +1073,7 @@ dB_ = np.minimum(60, sh_.distance(BU, P4)) if not BU.is_empty else np.full(g4x.s
 w4 *= np.clip((.105 - np.array(Image.fromarray(zb_).transform((144, 144), Image.AFFINE, (.0625, 0, 1, 0, .0625, 1), Image.BILINEAR))) / .06, 0, 1)
 w4 = np.where(in4(dzi_), np.maximum(w4, np.clip((dB_ - 5) / 9, 0, 1)), w4); w4 = np.where(in4(wood), .45, w4)
 if not AERO.is_empty: w4 = np.where(in4(AERO.buffer(25)), 0, w4)
-if WEZLY.intersects(BIG): w4 = np.where(in4(WEZLY.intersection(BIG).buffer(-2)), 0, w4) # węzły autostrad są koszone
+if WEZLY.intersects(BIG): w4 = np.where(sh_.contains(WEZLY.buffer(-2), P4), 0, w4) # węzły autostrad są koszone
 w4 = gaussian_filter(w4.astype(np.float32), 1.0); w5 = np.array(Image.fromarray((w4 * 255).astype('u1')).resize((144 * 4, 144 * 4), Image.BILINEAR))[32:-32, 32:-32].astype(np.float32) / 255
 zi_ = ids[::2, ::2]; ziel = ((zi_ >= 11) & (zi_ <= 19)); od_ = distance_transform_edt(np.pad(ziel, 1, mode='edge'))[1:-1, 1:-1] * CS / 512; w5 *= np.clip((od_ - .4) / 4.2, .12, 1); w5 = np.where((Dr_ < 12.3) & ~(sh_.contains(WEZLY, sh_.points(*np.meshgrid(gx_, gz_))) if WEZLY.intersects(BIG) else np.zeros((512, 512), bool)), np.maximum(w5, np.clip((Dr_ - 1.2) / 5, 0, 1) * np.clip((np.array(Image.fromarray(dB_.astype('f4')).resize((576, 576), Image.BILINEAR))[32:-32, 32:-32] - 5) / 9, .15, 1)), w5)
 lk = gzip.compress((np.round((np.clip(Dr_, -3.5, 12.4) + 3.5) * 16).astype('u1')).tobytes() + (np.round(np.clip(w5, 0, 1) * 15) * 17).astype('u1').tobytes(), 6)
