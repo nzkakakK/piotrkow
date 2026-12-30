@@ -134,14 +134,14 @@ export class Car {
     this.world = world; this.sp = spec; this.dmg = new Damage(spec.hl, spec.hw); this.t = 0; this.x = this.z = this.yaw = 0; this.u = this.v = this.w = 0; this.gear = 1; this.rpm = spec.idle; this.steer = 0; this.shift = 0; this.ax = this.ay = 0; this.on = true; this.tryb = !spec.tryby || spec.tryby.includes(1) ? 1 : spec.tryby[0]; this.bezEsp = !!spec.bezEsp; this.zga = false; this.roz = 0; this.moc = 0; this.dol = 0;
     const a = spec.wb * (1 - spec.cg), b = spec.wb * spec.cg; this.off = 0; // przesunięcie środka masy względem środka modelu
     this.wh = [[a, -1], [a, 1], [-b, -1], [-b, 1]].map(([x, s], i) => ({ x, y: s * spec.tr / 2, front: i < 2, om: 0, rot: 0, slip: 0, fz: spec.m * G / 4, h: 0, mu: 1, k: 0 }));
-    this.cgx = 0; this.pitch = this.roll = this.heave = 0; this.vp = this.vr = this.vh = 0; this.revT = 0; this.skid = 0; this.hit = 0; this.esp = false; this.odo = 0; this.acc = 0;
+    this.cgx = 0; this.pitch = this.roll = this.heave = 0; this.vp = this.vr = this.vh = 0; this.revT = 0; this.skid = 0; this.hit = 0; this.esp = false; this.odo = 0;
   }
   place(x, z, yaw, y0) { this.x = x; this.z = z; this.yaw = yaw; this.u = this.v = this.w = 0; this.gear = 1; const y = y0 ?? this.world.height(x, z); for (const w of this.wh) { w.om = 0; w.h = y; } this.gy = this.heave = y; this.vh = this.slope = 0; this.lot = this.luz = this.vz = 0; this.zg = undefined; for (const w of this.wh) { w.hp = undefined; w.dh = 0; } this.ax = this.ay = 0; }
   get speed() { return Math.hypot(this.u, this.v); }
   get kmh() { return Math.abs(this.u) * 3.6; }
   /* in: thr 0..1, brk 0..1, st -1..1 (prawo +), hb */
   update(dt, inp, wet, snow) { this.dtk = dt; this.zegK = (this.zegK || 0) + dt;
-    const S = this.sp; this.acc = Math.min(this.acc + dt, .1); const h = 1 / 240; let thr = inp.thr, brk = inp.brk;
+    const S = this.sp; /* kroki dzielą klatkę dokładnie. Stały krok 1/240 s z resztą przechodzącą na następną klatkę dawał przy 60 Hz raz 3, raz 5 kroków: auto, a za nim kamera i cały obraz, drgały przy każdej prędkości */ const ile = Math.max(1, Math.ceil(Math.min(dt, .1) * 240 - .25)), h = Math.min(dt, .1) / ile; let thr = inp.thr, brk = inp.brk;
     /* hamulec na postoju = wsteczny */
     if (Math.abs(this.u) < .6) { if (this.gear > 0 && brk > .3 && thr < .1) { if ((this.revT += dt) > .22) { this.gear = -1; this.revT = 0; } } else if (this.gear < 0 && thr > .1 && brk < .1) { if ((this.revT += dt) > .12) { this.gear = 1; this.revT = 0; } } else this.revT = 0; }
     /* pchnięte do przodu na wstecznym: skrzynia wraca na jedynkę, inaczej pedały działałyby odwrotnie */ if (this.gear < 0 && this.u > 1) { this.gear = 1; this.revT = 0; }
@@ -156,7 +156,7 @@ export class Car {
     this.krawezniki(dt); this.skok(dt);
     { const W = this.wh; this.gy = (W[0].h + W[1].h + W[2].h + W[3].h) / 4; const gr = this.world.grade?.(this.x, this.z, Math.cos(this.yaw), -Math.sin(this.yaw), S.wb) || 0, dg = clamp(gr - (this.gr ?? gr), -.03, .03); this.gr = gr; this.slope = this.lot > .03 ? 0 : clamp(((W[0].h + W[1].h) - (W[2].h + W[3].h)) / 2 / S.wb + gr, -.25, .25); this.pitch -= dg * .8; this.vh -= dg * this.u * .8; }
     /* prędkość pionowa samej jezdni na rampie: zawieszenie tłumi ruch względem niej, więc auto nie wisi na zjeździe i nie tonie na podjeździe */ { const W = this.wh, n = this.lot > .03 ? 0 : clamp((W[0].hg + W[1].hg - W[2].hg - W[3].hg) / 2 / S.wb, -.2, .2); const p = this.nd || 0; this.nd = damp(p, n, 22, dt); this.vdr = this.u * this.nd; this.dnd = clamp((this.nd - p) / Math.max(dt, .004), -.4, .4); }
-    let n = 0; while (this.acc >= h && n++ < 24) { this.acc -= h; this.step(h, thr, brk, inp.hb); }
+    for (let n = 0; n < ile; n++) this.step(h, thr, brk, inp.hb);
     /* nadwozie na sprężynach */
     const W = this.wh, hf = (W[0].h + W[1].h) / 2, hr = (W[2].h + W[3].h) / 2, hl = (W[0].h + W[2].h) / 2, hd = (W[1].h + W[3].h) / 2, k = S.zk, c = Math.max(S.zc, 1.55 * Math.sqrt(S.zk)) /* prawie krytyczne tłumienie: jedno ugięcie, bez kołysania */, miek = (1 + (S.roll - 1) * .4) * (S.tryby ? [1.12, 1, .68][this.tryb] : 1), idle = this.speed < 6 && this.pw ? 1 - this.speed / 6 : 0, tp = (hf - hr) / S.wb + (this.pn || 0) + clamp(this.ax, -11, 9) * .0050 * miek, tr = (hl - hd) / S.tr + (this.rn || 0) - clamp(this.ay, -10, 10) * .0056 * miek + idle * (Math.sin(this.t * 71) * .0011 + (this.rpm - (this.orpm ?? this.rpm)) * .00006), th = (hf + hr) / 2 - (this.sink || 0); this.orpm = damp(this.orpm ?? this.rpm, this.rpm, 5, dt); if (this.shift > .06 && !this.shk && thr > .3) { this.vp -= .07 * thr; this.shk = 1; } else if (this.shift <= 0) this.shk = 0;
     const m = Math.min(dt, .03); this.vp += ((tp - this.pitch) * k - (this.vp - (this.dnd || 0)) * c) * m; this.pitch += this.vp * m; this.vr += ((tr - this.roll) * k - this.vr * c) * m; this.roll += this.vr * m; this.vh += ((th - this.heave) * 130 - (this.vh - (this.vdr || 0)) * 17) * m; this.heave += this.vh * m;
