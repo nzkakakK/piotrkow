@@ -1,5 +1,11 @@
 # Piotrków — stan prac dla Claude’a i Codexa
 
+## Claude i Codex — dobór modelu i oszczędzanie kredytów
+
+Przed nowym zadaniem i przy zmianie jego trudności podaj po polsku krótką rekomendację. Wskaż konkretny model dostępny w używanym narzędziu, poziom rozumowania, jeśli można go ustawić, i czy warto go obniżyć, podnieść lub zostawić. Uzasadnij wybór jednym zdaniem. Po trudnym etapie przypomnij o powrocie do oszczędniejszych ustawień.
+
+Do rutynowych zmian i uruchamiania gotowych testów zalecaj niski poziom. Przy diagnozie, fizyce i optymalizacji dobieraj go do ryzyka błędu. Zachowaj potrzebne testy. Jeśli nie znasz cen lub dostępnych modeli, zaznacz to i nie obiecuj oszczędności na podstawie samej nazwy modelu.
+
 ## 30 grudnia 2026 · Codex · wersja 2d5bd87b95
 
 Punktem wyjścia był commit 4a0b4c2 i wersja 0c489ee2ae. Cel to 60 FPS na GTX 1050 Ti 4 GB przy 8 GB RAM, 1920 × 919, Ultra i 100% rozdzielczości. Nie zmieniałem jakości, zasięgu widzenia, ruchu, fizyki ani zasobów.
