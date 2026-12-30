@@ -122,6 +122,12 @@ for r in water: # rowy i strumyki idą pod węzłem przepustem
     if r['g'].geom_type.endswith('LineString') and r['g'].intersects(WEZLY): r['g'] = r['g'].difference(WEZLY.buffer(12))
 water = [r for r in water if not r['g'].is_empty]
 use = [r for r in use if not r['g'].is_empty]; land = [r for r in land if not r['g'].is_empty]; MJ.PUSTE.append(WEZLY.buffer(-1)) if isinstance(MJ.PUSTE, list) else setattr(MJ, 'PUSTE', list(MJ.PUSTE) + [WEZLY.buffer(-1)])
+# place magazynów: przejazdy szerokie na ciągnik z naczepą, bez domków z błędnych danych na placach
+MAGJ = json.load(open(os.path.join(HERE, '..', 'src', 'magazyny.json'))); MAGL = unary_union([LineString(t['p']) for t in MAGJ['tory'].values()]); MAGB = [(p[1], p[2]) for p in MAGJ['bramy']]
+MAGP = unary_union([MAGL.buffer(6)] + [Polygon([d['a'], d['b'], (d['b'][0] + 24 * nx_, d['b'][1] + 24 * nz_), (d['a'][0] + 24 * nx_, d['a'][1] + 24 * nz_)]) for d in MAGJ['docki'] for L_ in [math.dist(d['a'], d['b'])] for nx_, nz_ in [(-(d['b'][1] - d['a'][1]) / L_, (d['b'][0] - d['a'][0]) / L_)]])
+for e in edges:
+    if e['cl'] == 'service' and e['g'].intersection(MAGL.buffer(3)).length > .6 * e['g'].length: e['w'] = 4.8 if min(math.hypot(e['g'].centroid.x - x_, e['g'].centroid.y - z_) for x_, z_ in MAGB) < 16 and e['g'].length < 60 else 7
+n_m = len(bld); bld = [r for r in bld if not (r['g'].area < 400 and r['g'].centroid.within(MAGP))]; print('magazyny: usunięte domki z placów', n_m - len(bld))
 print('węzły: usunięte drogi', n_e - len(edges), 'ścieżki', n_f - len(foots), 'budynki', n_d - len(bld), 'pow. ha', round(WEZLY.area / 1e4))
 # drogi wewnętrzne wchodzące w budynki: wjazd do garażu kończy się na ścianie, przejazd między budynkami dostaje przerwę, a przebieg sprzed budowy znika
 zb_bg = [r['g'] for r in bld]; zb_bt = STRtree(zb_bg); zb_ub = zb_pr = zb_zw = 0

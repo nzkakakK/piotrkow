@@ -823,7 +823,7 @@ if not AUTO_.is_empty:
 # poprawki zaznaczone w grze: miejsca, w których nie ma parkingu
 BEZP_ = [tuple(map(float, l.split()[1:4])) for l in open(os.path.join(HERE, 'poprawki.txt'), encoding='utf8') if l.startswith('BEZ ')]
 slots = [q for q in slots if not MJ.SADD.contains(Point(q[0], q[1])) and not any(math.hypot(q[0] - x_, q[1] - z_) < r_ for x_, z_, r_ in BEZP_)]
-n0 = len(slots)
+slots = [q for q in slots if not MAGP.contains(Point(q[0], q[1]))]; n0 = len(slots)
 from shapely import prepare
 zp = MultiPoint([(z[0], z[1]) for z in zebra if DOM.contains(Point(z[0], z[1]))]).buffer(9); jn = unary_union([Point(nodes[n]).buffer(11) for n, es in deg.items() if len(es) > 2 and DOM.contains(Point(nodes[n]))])
 prepare(zp); prepare(jn); svc3 = svc.buffer(3); prepare(svc3)
@@ -1047,6 +1047,7 @@ for p, r in bl:
             e_ = q_.exterior; n_ = max(6, int(e_.length // 8)); swiat += [[R2(c_.x), R2(c_.y)] for c_ in (e_.interpolate(i / n_, normalized=True) for i in range(n_)) if not BU.contains(c_)]
 trees = [t_ for t_ in trees if not any(w_.buffer(1.5).contains(Point(t_[0], t_[1])) for w_ in WIATY)]
 trees += [[R2(x), R2(z), k, round(s, 2)] for x, z, k, s in OSI.KRZEWY if inC(x, z)]
+trees = [t_ for t_ in trees if not MAGP.contains(Point(t_[0], t_[1]))]
 KULE_ = [(2061, 944), (2069.8, 945), (2078.6, 946), (2087, 947), (2095.7, 948), (2007.6, 952.4), (2045.7, 956.4), (2054.5, 957.2), (2062.4, 957.9), (2070.2, 958.6), (2079, 959.4), (2087.4, 960.3), (2095.8, 961.2)] # Słowackiego przy sądzie: klony kuliste między ławkami
 trees = [t_ for t_ in trees if min(math.hypot(t_[0] - x, t_[1] - z) for x, z in KULE_) > 3.6 or t_[1] > 963] + [[R2(x), R2(z), 0, .46] for x, z in KULE_ if inC(x, z)]
 wies = [] # słupki drogowe (0) i słupy z drutami (1) przy drogach za miastem: x, z, kąt, rodzaj, numer w ciągu, numer drogi
