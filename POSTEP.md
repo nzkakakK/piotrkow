@@ -1,5 +1,11 @@
 # Piotrków — stan prac dla Claude’a i Codexa
 
+## Publikacja po każdym zakończonym etapie
+
+Claude i Codex, po sprawdzeniu zmian publikujcie je na bieżąco na main. Sprawdźcie wersję na GitHub Pages i kończcie raport stałym linkiem [Graj w Piotrków](https://nzkakakk.github.io/piotrkow/), bez wymuszania miejsca startu. Jeśli wdrożenie trwa, zaznaczcie to wprost.
+
+Do main włączono komplet zmian z gałęzi mapa/parking-osiedlowy wraz z gotową wersją a43c599b58. Wcześniejsze uwagi o oddzielnym podglądzie są historyczne.
+
 ## Claude i Codex — dobór modelu i oszczędzanie kredytów
 
 Przed nowym zadaniem i przy zmianie jego trudności podaj po polsku krótką rekomendację. Wskaż konkretny model dostępny w używanym narzędziu, poziom rozumowania, jeśli można go ustawić, i czy warto go obniżyć, podnieść lub zostawić. Uzasadnij wybór jednym zdaniem. Po trudnym etapie przypomnij o powrocie do oszczędniejszych ustawień.
