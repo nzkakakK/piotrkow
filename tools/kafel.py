@@ -541,16 +541,7 @@ def rects(p, depth=0): # podział obrysu na prostokąty
         o += k
     return o
 # Płaskie dachy bloków z pomiaru GUGiK 09.04.2024, tools/lidar_2024.csv.
-DACHY_LIDAR = {
-    (536.0, 569.4): 16.1,
-    (508.5, 523.5): 16.0,
-    (625.1, 468.4): 16.1,
-    (522.4, 452.8): 16.1,
-    (553.5, 415.1): 15.8,
-    (574.5, 460.5): 16.1,
-    (570.4, 500.8): 16.0,
-    (541.5, 498.0): 15.8,
-}
+from dachy import DACHY_LIDAR
 ELEW = [(float(q[0]), float(q[1]), int(q[2]), q[3]) for q in (l.split() for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'elewacje.txt'), encoding='utf8') if l[0] != '#')]; elew = lambda c: next((q for q in ELEW if abs(q[0] - c.x) < 1.5 and abs(q[1] - c.y) < 1.5), None)
 colliders = []; labels = []; balc = []; doors = []; fronts = []; cnt = {}
 roadlines = STRtree([e['g'] for e in edges] or [LineString([(CX, CZ), (CX + 1, CZ)])]); 
