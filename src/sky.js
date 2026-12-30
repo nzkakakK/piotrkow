@@ -55,7 +55,7 @@ ${CHMURY}
   const S = { hour: 15.5, speed: 1, w: { ...WEATHER.slonecznie }, id: 'slonecznie', wet: 0, snow: 0, elev: 30, flashT: 6, thunder: null, expo: 1 };
   const top = new T.Color(), hor = new T.Color(), sc = new T.Color(), gray = new T.Color(); const hz = new T.Color(), sh = new T.Color();
   let fc = null; const dal = () => { if (!far || !fc) return; const d = U.uSun.value, now = performance.now(), m = Math.hypot(fc.x - fq.x, fc.z - fq.z); if (m < 40 && d.dot(fq.d) > .99996 && now - fq.t < (now - fq.t0 < 9000 ? 900 : 4000)) return; if (m > 300) fq.t0 = now; fq.x = fc.x; fq.z = fc.z; fq.t = now; fq.d.copy(d); far.target.position.set(fc.x, 0, fc.z); far.position.copy(far.target.position).addScaledVector(d, 700); far.target.updateMatrixWorld(); far.updateMatrixWorld(); far.shadow.needsUpdate = true; zdarz('daleki cień'); };
-  return { get dalCzeka() { return !!far?.shadow.needsUpdate; }, chmury, dome, S, sun, hemi, snowPts: snow, dal,
+  return { swiatla: { scena: scene, kier: far ? [sun, far] : [sun], polsf: hemi, refl: null }, get dalCzeka() { return !!far?.shadow.needsUpdate; }, chmury, dome, S, sun, hemi, snowPts: snow, dal,
     set(id, now) { S.id = id; if (now) { S.w = { ...WEATHER[id] }; S.wet = S.w.wet; S.snow = S.w.snow; } },
     update(dt, cam, focus) {
       fc = focus; S.hour = (S.hour + dt * S.speed / 60) % 24; const g = WEATHER[S.id]; for (const k of ['cl', 'ov', 'fog', 'rain', 'snow', 'wind']) S.w[k] = damp(S.w[k], g[k], .5, dt); S.wet = damp(S.wet, g.wet, g.wet > S.wet ? .2 : .05, dt); S.snow = damp(S.snow, g.snow, g.snow > S.snow ? .12 : .2, dt);

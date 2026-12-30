@@ -1,0 +1,11 @@
+[
+  { "k": "AUTA_CHAOS", "n": "Chaos z autami", "o": "cały plac lub stacja: auta poza wyznaczonymi miejscami znikną, reszta stanie równo", "r": 45, "co": "auta" },
+  { "k": "PARKING_BRAK", "n": "Brakuje parkingu", "o": "dorobię miejsca postojowe według zdjęcia lotniczego", "r": 30, "co": "" },
+  { "k": "PARKING_ZBEDNY", "n": "Tu nie ma parkingu", "o": "usunę miejsca i auta do 2 m od Ciebie", "r": 2, "co": "auta" },
+  { "k": "PIESZY_MIEJSCE", "n": "Pieszy w złym miejscu", "o": "wytnę tę trasę pieszych", "r": 40, "co": "piesi" },
+  { "k": "PIESZY_WARIUJE", "n": "Pieszy wariuje", "o": "sprawdzę jego ostatnie 6 sekund ruchu", "r": 40, "co": "slad" },
+  { "k": "DROGA", "n": "Droga urwana lub zła", "o": "połączę albo poprawię jezdnię, krawężnik, chodnik", "r": 25, "co": "drogi" },
+  { "k": "OBIEKT", "n": "Coś źle stoi", "o": "ławka, znak, słup, drzewo, płot: przesunę, obrócę albo usunę", "r": 8, "co": "rzeczy" },
+  { "k": "WYGLAD", "n": "Nie jak naprawdę", "o": "budynek lub otoczenie: porównam ze zdjęciami i przebuduję", "r": 40, "co": "" },
+  { "k": "INNE", "n": "Inne", "o": "napisz własnymi słowami, o co chodzi", "r": 20, "co": "auta" }
+]
