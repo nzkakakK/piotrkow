@@ -22,6 +22,8 @@ W repo jest 85 modułów JS w src. Przejrzałem zależności i wybrane ścieżki
 - sh tools/publikuj.sh zbudował grę. Worker bez zmian. Testy uderzenie.mjs, materialy_uderzen.mjs i magazyny.mjs zgłosiły po 0 błędów.
 - sh tools/ruch.sh dworzec 1 w jednej symulacji dał 35 aut, 40 pieszych, średnio 29 km/h, 0 styków, 0 potrąceń i 0 przejazdów na czerwonym.
 - node tools/przyciecia.mjs sprawdza sztuczne opóźnienie wyniku, recykling zapytania, identyczne czasy i unieważnienie pomiaru. Próbne awarie skryptów zwróciły oczekiwane kody 17, 1 i 19.
+- Chromium z programowym WebGL, okno 800 × 480, ?dbg&go&place=dworzec&quality=ultra. Pierwsza próba kliknięcia podczas ładowania przekroczyła 60 s. Druga z automatycznym startem doszła do Laguny przy dworcu bez zgłoszonych błędów JS i kompilacji shaderów. Tryb dbg pomija dodatkowe rozgrzewanie. Bez przejazdu i porównania obrazów.
+- sh tools/linie.sh zakończył się kodem 0. Wszystkie 20 kierunków z kompletem przystanków, bez przerw. W symulacji pieszych odnotowano krążenie na rynku (4/88), na Słowackiego (4/82) i w scenariuszu armii (5/98). Do odtworzenia przed zmianami w trasach.
 - Brak sprzętowego GPU w środowisku Cloud. Nie znam zysku w ms, nie potwierdziłem stałych 60 FPS ani jakości obrazu na sprzęcie gracza.
 
 ### Następny pomiar i podział pracy
