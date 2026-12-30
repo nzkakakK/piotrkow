@@ -24,6 +24,7 @@ W repo jest 85 modułów JS w src. Przejrzałem zależności i wybrane ścieżki
 - node tools/przyciecia.mjs sprawdza sztuczne opóźnienie wyniku, recykling zapytania, identyczne czasy i unieważnienie pomiaru. Próbne awarie skryptów zwróciły oczekiwane kody 17, 1 i 19.
 - Chromium z programowym WebGL, okno 800 × 480, ?dbg&go&place=dworzec&quality=ultra. Pierwsza próba kliknięcia podczas ładowania przekroczyła 60 s. Druga z automatycznym startem doszła do Laguny przy dworcu bez zgłoszonych błędów JS i kompilacji shaderów. Tryb dbg pomija dodatkowe rozgrzewanie. Bez przejazdu i porównania obrazów.
 - sh tools/linie.sh zakończył się kodem 0. Wszystkie 20 kierunków z kompletem przystanków, bez przerw. W symulacji pieszych odnotowano krążenie na rynku (4/88), na Słowackiego (4/82) i w scenariuszu armii (5/98). Do odtworzenia przed zmianami w trasach.
+- Pełne sh tools/ludzie.sh, przejazd 50 km/h przez 15 minut symulacji. Liczniki pokazały 332 osoby w promieniu 8 m, 118 osób ze stanem paniki i 8 krzyków. Zbiory osób są liczone niezależnie. Sprawdzić ciągłość ruchu gracza pomiędzy odcinkami testu przed zmianą progów paniki w grze.
 - Brak sprzętowego GPU w środowisku Cloud. Nie znam zysku w ms, nie potwierdziłem stałych 60 FPS ani jakości obrazu na sprzęcie gracza.
 
 ### Następny pomiar i podział pracy
