@@ -1,0 +1,32 @@
+# Piotrków — stan prac dla Claude’a i Codexa
+
+## 30 grudnia 2026 · Codex · wersja 2d5bd87b95
+
+Punktem wyjścia był commit 4a0b4c2 i wersja 0c489ee2ae. Cel to 60 FPS na GTX 1050 Ti 4 GB przy 8 GB RAM, 1920 × 919, Ultra i 100% rozdzielczości. Nie zmieniałem jakości, zasięgu widzenia, ruchu, fizyki ani zasobów.
+
+### Diagnoza
+
+Budżet klatki wynosi 16,67 ms. Ostatnie zgłoszone 17,1 ms GPU przekracza ten budżet o 0,43 ms. Wyniki pochodzą sprzed poprawek Claude’a. Czasy CPU i GPU mogą się nakładać. Osobno trzeba zbadać skoki do 50–133 ms.
+
+W repo jest 85 modułów JS w src. Przejrzałem zależności i wybrane ścieżki wykonania, głównie pętlę gry, pomiary, odbicia i auta. core.js jest importowany przez 64 moduły. Zmiany wspólnego materiału mogą wpłynąć też na budynki i wodę. Na razie ograniczyłem optymalizację grafiki do pojazdów.
+
+### Co się zmieniło
+
+- W src/vehicles.js shader kabiny pobiera tło za drugą szybą dopiero po sprawdzeniu, czy widać je przez wnętrze. Od 40 m pomija oba odczyty mapy otoczenia, których udział spadał tam do zera. Zachowane są fotele, osoby, przyciemnienie i płynne przejście między odbiciami.
+- Zamiast co klatkę budować tablice modeli, cieni i atrybutów, kod przechodzi po istniejących kolekcjach. Dla cieni kontaktowych, poświat i plam świateł oznacza do aktualizacji używaną część bufora. Pierwsze utworzenie bufora nadal wymaga pełnej alokacji.
+- W src/plynnosc.js i src/przyciecia.js opóźniona próbka GPU trafia do wpisu za właściwą poprzednią klatkę. Pomiar obejmuje renderowanie, nie całą pracę przeglądarki. Zwykle próbkujemy co piątą klatkę, jeśli przeglądarka udostępnia licznik. Brak wyniku nie oznacza zera. Identyczne czasy kolejnych zapytań liczą się osobno. Spadek użycia sterty JS nie dowodzi, że sprzątanie zatrzymało grę.
+- W src/main.js usunąłem też powtórzone gettery mzk i act z trybu debugowania. Skrypty build.sh i stery.sh przekazują teraz błąd pierwszej kompilacji lub testu do powłoki.
+
+### Weryfikacja
+
+- sh tools/publikuj.sh zbudował grę. Worker bez zmian. Testy uderzenie.mjs, materialy_uderzen.mjs i magazyny.mjs zgłosiły po 0 błędów.
+- sh tools/ruch.sh dworzec 1 w jednej symulacji dał 35 aut, 40 pieszych, średnio 29 km/h, 0 styków, 0 potrąceń i 0 przejazdów na czerwonym.
+- node tools/przyciecia.mjs sprawdza sztuczne opóźnienie wyniku, recykling zapytania, identyczne czasy i unieważnienie pomiaru. Próbne awarie skryptów zwróciły oczekiwane kody 17, 1 i 19.
+- Brak sprzętowego GPU w środowisku Cloud. Nie znam zysku w ms, nie potwierdziłem stałych 60 FPS ani jakości obrazu na sprzęcie gracza.
+
+### Następny pomiar i podział pracy
+
+1. Na docelowym komputerze porównać obie wersje przy dworcu w tych samych warunkach. Po rozgrzaniu wykonać po trzy identyczne przejazdy po 60 s. Zachować raporty Esc → Testy, w tym p95, p99, najgorszą klatkę i liczbę przycięć. Osobno użyć F4 do porównania kosztu aut i materiału. Sprawdzić szyby z bliska i z daleka, światła nocą, cienie i drgania podczas jazdy.
+2. Proponuję, żeby Codex kontynuował pomiary, pracę nad materiałem i alokacjami. Claude może równolegle zweryfikować generator, pozostałe ławki i miejsca parkingowe. W repo nie ma źródeł Overture, a tools/kafel.py zapisuje dane pomocnicze pod /tmp/claude-0. Nie regenerowałem kafli.
+3. Do sprawdzenia pozostają zjazdy i bariery A1/S8, Sikorskiego przy Castoramie i S8/Rakowska, a potem deformacje zależne od prędkości i rozwój floty do 70–100 aut z udokumentowanymi licencjami. Rozszerzenie mapy czeka na zakres od właściciela.
+4. Przed pracą pobrać aktualny main i dopisać tu zakres zmian. Przy równoległych pracach scalić źródła i dopiero potem zbudować wspólne wydanie. Nie rozwiązywać konfliktów przez ręczne łączenie app.js i watek.js.

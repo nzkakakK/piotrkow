@@ -21,14 +21,18 @@ const CAB = env => `
     float a=cT; eo(p,d,h,vec3(.105,.135,.085),sk); if(cT<a){ vec3 q=p+d*cT-h; if(q.y>.055+q.x*.35||q.x<-.03&&q.y>-.07) cC=hf(fract(n*3.7)); else if(q.x>.05&&abs(q.y-.012)<.012&&abs(abs(q.z)-.032)<.017) cC*=fract(n*9.1)<.3?.12:.62; else if(q.x>.05&&abs(q.y+.062)<.007&&abs(q.z)<.028) cC*=vec3(.85,.68,.66); }
     a=cT; eo(p,d,h+vec3(-.03,.035,0.),vec3(.112,.118,.098),hf(fract(n*3.7))); if(cT<a&&fract(n*3.7)>.0&&(p+d*cT-h).x>.055) cT=cT; eo(p,d,h-vec3(.03,.16,0.),vec3(.06,.10,.055),sk*.8); eo(p,d,h-vec3(.05,.46,0.),vec3(.135,.29,.215),kol); eo(p,d,h-vec3(.03,.27,0.),vec3(.09,.075,.235),kol);
     if(prow>.5) for(int i=0;i<2;i++){ float s=i==0?-1.:1.; eo(p,d,h+vec3(.12,-.40,s*.20),vec3(.17,.055,.05),kol*.9); eo(p,d,h+vec3(.31,-.37,s*.165),vec3(.13,.036,.036),fract(n*7.7)<.5?kol*.9:sk); eo(p,d,h+vec3(.43,-.33,s*.155),vec3(.04,.045,.03),sk); } }
-  vec3 cabin(vec3 gl,vec3 p){ if(vSt.y<.1) return vec3(.012,.016,.02); vec3 I=normalize(vW-uCam),d=normalize(p-vCL); d+=vec3(1e-4); bool dwa=vSt.w>1.5||vSt.w<.5; vec3 hi=vec3(vSt.x+1.08,vSt.y+.20,abs(vSt.z)+.36),lo=vec3(vSt.x-(dwa?1.95:.62),vSt.y-.85,-hi.z); p=clamp(p,lo,hi);
+  vec3 cabin(vec3 gl,vec3 p){ if(vSt.y<.1) return vec3(.012,.016,.02); vec3 d=normalize(p-vCL); d+=vec3(1e-4); bool dwa=vSt.w>1.5||vSt.w<.5; vec3 hi=vec3(vSt.x+1.08,vSt.y+.20,abs(vSt.z)+.36),lo=vec3(vSt.x-(dwa?1.95:.62),vSt.y-.85,-hi.z); p=clamp(p,lo,hi);
     vec3 tt=max((lo-p)/d,(hi-p)/d); float t=min(tt.x,min(tt.y,tt.z)); vec3 q=p+d*t; float u=vSt.x-q.x,pas=vSt.y-.29; bool okno=false; vec3 sw=uHor*.62+uTop*.18+uSunC*.16; sw+=uLamp*vec3(.05,.034,.016)+vFl.y*vec3(.62,.50,.33);
     cT=t; cN=vec3(0.,1.,0.); cC=vec3(.018); if(tt.y<=t) cC=d.y>0.?vec3(.15,.145,.135):vec3(.012); else if(tt.z<=t) okno=q.y>pas&&q.y<vSt.y+.145&&!(u>.20&&u<.31)&&!(u>1.10&&u<1.19)&&u<(dwa?1.72:.30)&&u>-.62-(vSt.y-q.y)*1.2; else okno=q.y>pas+(d.x>0.?-.02:.03)&&q.y<vSt.y+.13&&(d.x>0.||dwa)&&abs(q.z)<hi.z-.13;
-    vec3 ob=mix(uHaze*vec3(.17,.17,.15),mix(uHaze*.46,uHor,smoothstep(.06,.4,I.y)),smoothstep(-.02,.03,I.y)); ${env ? 'if(uEnvK>.5) ob=mix(ob,min(pow(max(mix(textureLod(uEnv2,vec3(-I.x,I.yz),2.).rgb,textureLod(uEnv,vec3(-I.x,I.yz),2.).rgb,uEnvM),0.),vec3(2.2)),vec3(2.)),smoothstep(40.,12.,length(vW-uEnvC)));' : ''}
     for(int i=0;i<2;i++){ float z=i==0?-vSt.z:vSt.z; vec3 s=vec3(vSt.x-.17,vSt.y-.43,z); eo(p,d,s,vec3(.10,.40,.23),vec3(.030,.030,.034)); eo(p,d,s+vec3(-.03,.47,0.),vec3(.055,.095,.135),vec3(.036,.036,.040)); } if(dwa){ eo(p,d,vec3(vSt.x-1.06,vSt.y-.50,0.),vec3(.13,.36,hi.z-.08),vec3(.028,.028,.032)); for(int i=0;i<2;i++) eo(p,d,vec3(vSt.x-1.10,vSt.y-.11,i==0?-.36:.36),vec3(.05,.07,.12),vec3(.032)); }
     eo(p,d,vec3(vSt.x+.98,vSt.y-.50,0.),vec3(.44,.21,hi.z+.3),vec3(.022,.022,.024)); { float sx=vSt.x+.50,tw=(sx-p.x-(p.y-vSt.y+.36)*.35)/(d.x+d.y*.35); vec2 k=(p+d*tw).yz-vec2(vSt.y-.35,-vSt.z); float r=length(k); if(tw>0.&&tw<cT&&(abs(r-.175)<.015||r<.055||r<.17&&abs(k.x+.01)<.018)){ cT=tw; cC=vec3(.014); cN=vec3(-.5,.8,0.); } }
     if(vSt.w>.5){ osoba(p,d,-vSt.z,vRd,1.); if(fract(vRd*7.31)<.36&&vRd<.985) osoba(p,d,vSt.z,fract(vRd*3.17+.31),0.); }
-    vec3 c; if(cT<t){ vec3 h=p+d*cT; float gora=smoothstep(vSt.y-.75,vSt.y-.05,h.y); c=cC*sw*(.35+.75*max(cN.y,0.)+.55*abs(cN.z)+.45*max(cN.x,0.))*(.25+.9*gora); } else c=okno?ob*.62:cC*sw*(.3+.5*smoothstep(vSt.y-.7,vSt.y,q.y));
+    vec3 c; if(cT<t){ vec3 h=p+d*cT; float gora=smoothstep(vSt.y-.75,vSt.y-.05,h.y); c=cC*sw*(.35+.75*max(cN.y,0.)+.55*abs(cN.z)+.45*max(cN.x,0.))*(.25+.9*gora); } else if(okno){
+      /* Tło widać tylko przez drugą szybę, gdy po drodze nie ma fotela ani pasażera. */
+      vec3 I=normalize(vW-uCam);
+      vec3 ob=mix(uHaze*vec3(.17,.17,.15),mix(uHaze*.46,uHor,smoothstep(.06,.4,I.y)),smoothstep(-.02,.03,I.y)); ${env ? 'if(uEnvK>.5 && distance(vW,uEnvC)<40.) ob=mix(ob,min(pow(max(mix(textureLod(uEnv2,vec3(-I.x,I.yz),2.).rgb,textureLod(uEnv,vec3(-I.x,I.yz),2.).rgb,uEnvM),0.),vec3(2.2)),vec3(2.)),(1.-smoothstep(12.,40.,length(vW-uEnvC))));' : ''}
+      c=ob*.62;
+    } else c=cC*sw*(.3+.5*smoothstep(vSt.y-.7,vSt.y,q.y));
     float ciem=vDm.x<vSt.x-.24&&dwa?(fract(vRd*11.7)<.55?.30:.62):.84; return c*ciem*vec3(.93,1.,.97)+uHaze*.004; }`;
 /* siatka na daleki plan: wierzchołki z jednej kratki (i tej samej części auta) schodzą się w jeden */
 /* Kierunki powierzchni w prostszej siatce brane z dokładnego modelu: gotowe siatki dalekie miały je połamane i lakier dostawał czarne plamy, a światło na nim przeskakiwało przy zmianie odległości */
@@ -133,7 +137,37 @@ export function createFleet({ buf, at, head }, scene, Q, AU) {
   const tablica = t => { const c = uTab.value.image; rysujTablice(c.getContext('2d'), 3 * 768, 0, 768, 192, t); uTab.value.needsUpdate = true; };
   /* po jednym przykładzie każdej odmiany pogiętej blachy: kompilują się przed jazdą, a nie przy pierwszej stłuczce */
   const wzoryGiecia = () => { const b = new Set(), o = []; for (const t of Object.values(types)) for (const cz of [0, 1]) { const m = (t.M || M0)(cz, 1), k = Object.entries(m.defines).join(); if (b.has(k)) continue; b.add(k); const q = new T.InstancedMesh(t.l[t.l.length - 1].g, m, 1); q.receiveShadow = true; o.push(q); } return o; };
-  return { wzoryGiecia, get wzorCienia() { const t = Object.values(types).find(t => t.now); return t && { g: t.l[t.l.length - 1].g, m: t.l[t.l.length - 1].m.material, d: fdm }; }, grzej, nowe, tablica, wytnijCzesc, plat, wysokosc, szybaGora, dodaj, usun, pochodne, ma: k => !!types[k], AU, texy, types, drzwi, glow, cien, begin(kam, m) { kam.updateMatrixWorld(); fr.setFromProjectionMatrix(fm.multiplyMatrices(kam.projectionMatrix, fm.copy(m || kam.matrixWorld).invert())); kd.c = ck.c = 0; for (const t of Object.values(types)) if (t.ci) for (const c of t.ci) c.c = 0; styk.count = 0; for (const t of Object.values(types)) { for (const l of t.kl ? [...t.l, ...t.kl] : t.l) { l.c = 0; l.hurt = false; } if (t.hp) t.hp.c = 0; } for (const w of wl) w.c = 0; ng = 0; pools.count = 0; pools.material.color.setRGB(.34, .32, .28).multiplyScalar(U.uNight.value * .8); },
+  // Przygotowujemy wyłącznie używany fragment bufora, bez składania list atrybutów w każdej klatce.
+  function wyslij(a, ile) {
+    if (!ile) return;
+    a.clearUpdateRanges();
+    a.addUpdateRange(0, ile * a.itemSize);
+    a.needsUpdate = true;
+  }
+  function zeruj(l) { l.c = 0; l.hurt = false; }
+  function instancje(p) {
+    p.m.count = p.c;
+    p.m.visible = p.c > 0;
+    wyslij(p.m.instanceMatrix, p.c);
+  }
+  function karoseria(p) {
+    instancje(p);
+    if (!p.c) return;
+    const a = p.g.attributes;
+    wyslij(a.iCol, p.c);
+    wyslij(a.iLt, p.c);
+    if (p.hurt) { wyslij(a.iA, p.c); wyslij(a.iB, p.c); }
+  }
+  return { wzoryGiecia, get wzorCienia() { const t = Object.values(types).find(t => t.now); return t && { g: t.l[t.l.length - 1].g, m: t.l[t.l.length - 1].m.material, d: fdm }; }, grzej, nowe, tablica, wytnijCzesc, plat, wysokosc, szybaGora, dodaj, usun, pochodne, ma: k => !!types[k], AU, texy, types, drzwi, glow, cien, begin(kam, m) { kam.updateMatrixWorld(); fr.setFromProjectionMatrix(fm.multiplyMatrices(kam.projectionMatrix, fm.copy(m || kam.matrixWorld).invert())); kd.c = ck.c = 0;
+      styk.count = 0;
+      for (const k in types) {
+        const t = types[k];
+        if (t.ci) for (const c of t.ci) c.c = 0;
+        t.l.forEach(zeruj);
+        t.kl?.forEach(zeruj);
+        if (t.hp) t.hp.c = 0;
+      }
+      for (const w of wl) w.c = 0; ng = 0; pools.count = 0; pools.material.color.setRGB(.34, .32, .28).multiplyScalar(U.uNight.value * .8); },
     add(type, x, y, z, yaw, col, o = {}, cam) { // o: pitch, roll, steer, rot, head, brake, l, r, wh, far
       const t = types[type] || types.hatch5, d = Math.hypot(x - cam.x, z - cam.z); if (d > (o.parked ? 230 * Q.dist : 420)) return; kula.center.set(x, y + .8, z); kula.radius = t.hl + .7; const poza = !fr.intersectsSphere(kula); /* poza kadrem zostaje tylko cień bliskich aut i prosta bryła do odbić w lakierze */ if (poza && d > 30) return; const pz = t.pz || 0; let nr = d < (t.now ? 18 : 42) * Q.dist && t.l[pz].c < t.l[pz].n ? pz : pz + 1; if (t.now && nr > pz && (d > 60 * Q.dist || t.l[pz + 1].c >= t.l[pz + 1].n)) nr = pz + 2; if (pz && d < 7.5 * Q.dist && t.l[0].c < t.l[0].n) nr = 0; if (poza) nr = t.l.length - 1; const sr = !t.now || poza ? null : nr === pz && d > 17.5 ? t.sA : nr === pz + 1 && d > 36 ? t.sB : null; const l = (t.rim ? 2 : 0) + (d < 28 ? 0 : 1), D0 = o.dm?.any && d < 160; if ((D0 || d < 20) && !t.hp) zamow(t, 12, t.H === 2 ? 1.27 : t.H || .9, big(type) ? .5 : t.H ? .34 : .26, D0 || o.dm); const D = D0 && t.hp?.ok ? o.dm : null, P = D ? t.hp : sr && sr.c < sr.n ? sr : t.l[nr]; if (P.c >= P.n) return; const i = P.c++; if (d < 110) cien(x, o.gy ?? y, z, yaw, t.hl, t.hw, o.nach || 0); e.set(o.roll || 0, yaw, o.pitch || 0, 'YXZ'); A.compose(p.set(x, y, z), q.setFromEuler(e), s1); P.m.setMatrixAt(i, A); if (!D && d < Q.shadowR * 1.55) { const c = cienA(t)[d < 26 ? 0 : 1]; if (c.c < c.n) c.m.setMatrixAt(c.c++, A); } P.g.attributes.iCol.array.set([col.r, col.g, col.b, o.parked ? -(((x * .377 + z * .613) % 1 + 1) % 1) - 1 : o.nr ?? (col.r * 37 + col.g * 71) % 1], i * 4); const hd = o.head || 0; P.g.attributes.iLt.array.set([hd, Math.min(1, o.brake || 0) + (o.rev ? 2 : 0) + (o.kabina ? 4 : 0) + (o.okna ? 8 : 0), o.l || 0, o.r || 0], i * 4); if (D) { P.g.attributes.iA.array.set(D.a, i * 4); P.g.attributes.iB.array.set(D.b, i * 4); P.hurt = true; }
       if (d < 150 * Q.dist) { e.set(0, yaw, 0); B.compose(p.set(x, o.gy || 0, z), q.setFromEuler(e), s1); const [xf, xr, rf, tr, rr = rf, tr2 = tr] = t.w, bl = d < 26, W = poza || d > 34 * Q.dist ? kd : t.kl ? (al => d > 8.5 && d < 16 * Q.dist && t.km[al] && t.km[al].c < t.km[al].n - 3 ? t.km[al] : t.kl[al + (d < 14 * Q.dist && t.kl[al].c < t.kl[al].n - 3 ? 0 : 1)])(t.nk > 2 && (o.al !== undefined ? o.al : (col.r * 311 + col.g * 197 + col.b * 71 + (o.id ?? o.nr ?? 0) * 13) % 1 > .56) ? 2 : 0) : wl[l]; for (let k = 0; k < 4 && W.c < W.n; k++) { const f = k < 2, sd = k % 2 ? 1 : -1, w = o.wh?.[k], r = f ? rf : rr; const m = new T.Matrix4().compose(p.set(f ? xf : xr, r + ((w ? w.h : y - (o.gy || 0) - (o.dm?.flat[k] ? .05 : 0))), sd * (f ? tr : tr2)), q.setFromEuler(e.set((o.dm ? o.dm.bend[k] : 0) * .2, (sd < 0 ? Math.PI : 0) - (f ? o.steer || 0 : o.steer2 || 0), 0, 'YXZ')), cv.setScalar(r / .331)); m.premultiply(B); m.multiply(new T.Matrix4().makeRotationZ(-sd * (w ? w.rot : o.rot || 0))); W.m.setMatrixAt(W.c, m); if (bl && ck.c < ck.n) ck.m.setMatrixAt(ck.c++, m); W.g.attributes.iCol.array.set([0, 0, 0, 0], W.c * 4); W.g.attributes.iLt.array.set([t.rim ? 1.1 : .55 + (col.r * 53 + col.b * 17) % 1 * .75, 0, 0, 0], W.c * 4); W.c++; } }
@@ -148,5 +182,23 @@ export function createFleet({ buf, at, head }, scene, Q, AU) {
     /* belka: podwójny błysk na przemian lewa i prawa strona, z poświatą */
     beacon(x, y, z, yaw, t, k = 'radiowoz', pitch = 0, roll = 0) { const L = types[k]?.kog; if (!L) return; e.set(roll, yaw, pitch, 'YZX'); A.compose(p.set(x, y, z), q.setFromEuler(e), s1); const f = t * 1.9 % 1, m = f % .5 / .5, on = m < .22 || m > .34 && m < .56; if (!on) return; for (const [a, b, c] of L) if (c > 0 === f < .5 || L.length < 2) { addGlow(A, a, b, c, .35, .8, 9); addGlow(A, a - .13, b, c * 1.1, .2, .5, 7); addGlow(A, a + .13, b, c * 1.1, .2, .5, 7); addGlow(A, a, b + .02, c, .8, 1.2, 3); } },
     lights(x, z, yaw, lt, y = 0, D) { const ok = (f, s) => !D || D.lamp(f, s > 0); e.set(0, yaw, 0); A.compose(p.set(x, y, z), q.setFromEuler(e), s1); if (lt.head > .05) for (const s of [-.6, .6]) { if (ok(1, s)) addGlow(A, 2.2, .72, s, .8, .8, .75, 1); if (ok(0, s)) addGlow(A, -2.3, .87, s * 1.25, .1, .004, .004, -1); } if (lt.rev) for (const s of [-.66, .66]) if (ok(0, s)) addGlow(A, -2.3, .84, s, .5, .49, .45, -1); if (lt.brake > .1) for (const s of [-.8, .8]) if (ok(0, s)) addGlow(A, -2.3, .87, s, .22 * lt.brake, .008, .006, -1); for (const [v, s] of [[lt.l, -.78], [lt.r, .78]]) if (v > .1) { if (ok(1, s)) addGlow(A, 1.98, .74, s, .9 * v, .34 * v, 0, 1); if (ok(0, s)) addGlow(A, -2.24, .88, s, .9 * v, .34 * v, 0, -1); } },
-    end() { styk.instanceMatrix.needsUpdate = true; const f = P => { P.m.count = P.c; P.m.visible = P.c > 0; if (P.c) { for (const a of [P.m.instanceMatrix, P.g.attributes.iCol, P.g.attributes.iLt, ...(P.hurt ? [P.g.attributes.iA, P.g.attributes.iB] : [])]) { a.clearUpdateRanges(); a.addUpdateRange(0, P.c * a.itemSize); a.needsUpdate = true; } } }; for (const t of Object.values(types)) { t.l.forEach(f); if (t.hp) f(t.hp); t.kl?.forEach(f); } wl.forEach(f); f(kd); for (const c of [ck, ...Object.values(types).flatMap(t => t.ci || [])]) { c.m.count = c.c; c.m.visible = c.c > 0; if (c.c) { const a = c.m.instanceMatrix; a.clearUpdateRanges(); a.addUpdateRange(0, c.c * 16); a.needsUpdate = true; } } gg.setDrawRange(0, ng); gg.attributes.position.needsUpdate = gg.attributes.color.needsUpdate = gg.attributes.gs.needsUpdate = true; pools.visible = pools.count > 0; pools.instanceMatrix.needsUpdate = true; } };
+    end() {
+      wyslij(styk.instanceMatrix, styk.count);
+      for (const k in types) {
+        const t = types[k];
+        t.l.forEach(karoseria);
+        if (t.hp) karoseria(t.hp);
+        t.kl?.forEach(karoseria);
+        t.ci?.forEach(instancje);
+      }
+      wl.forEach(karoseria);
+      karoseria(kd);
+      instancje(ck);
+      gg.setDrawRange(0, ng);
+      wyslij(gg.attributes.position, ng);
+      wyslij(gg.attributes.color, ng);
+      wyslij(gg.attributes.gs, ng);
+      pools.visible = pools.count > 0;
+      wyslij(pools.instanceMatrix, pools.count);
+    } };
 }

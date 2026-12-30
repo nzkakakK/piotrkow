@@ -1,0 +1,38 @@
+// Uruchom przez node tools/przyciecia.mjs
+import assert from 'node:assert/strict';
+import { createPlynnosc } from '../src/plynnosc.js';
+import { createPrzyciecia } from '../src/przyciecia.js';
+
+let gotowe = false, niewazne = false, wynik = 18;
+const gl = {
+  getExtension: () => ({}), createQuery: () => ({}),
+  beginQuery() {}, endQuery() {}, deleteQuery() {},
+  QUERY_RESULT_AVAILABLE: 1, QUERY_RESULT: 2,
+  getQueryParameter: (_, k) => k === 1 ? gotowe : wynik * 1e6,
+  getParameter: () => niewazne
+};
+const p = createPlynnosc(gl), dziennik = createPrzyciecia(gl, () => ({}));
+for (let i = 0; i < 30; i++) dziennik.klatka(.08, 5, null);
+dziennik.czysc();
+function klatka(dt = .016) {
+  p.start();
+  p.stop();
+  dziennik.klatka(dt, 5, p.pomiar);
+}
+klatka();
+klatka(.06);
+const wpis = dziennik.lista[0];
+assert.doesNotMatch(wpis.c, /GPU/);
+gotowe = true;
+klatka(.05);
+assert.match(wpis.c, /GPU poprzedniej klatki 18.0 ms/);
+assert.doesNotMatch(dziennik.lista[1].c, /GPU/);
+wynik = 12;
+for (let i = 0; i < 160; i++) klatka();
+assert.match(wpis.c, /18.0 ms/);
+assert.match(dziennik.tekst(), /Karta: zwykle 12.0/);
+niewazne = true;
+for (let i = 0; i < 3; i++) klatka();
+klatka(.06);
+assert.doesNotMatch(dziennik.lista.at(-1).c, /GPU/);
+console.log('OK – opóźnienie, ponowne użycie zapytania, równe czasy i nieważny pomiar');
