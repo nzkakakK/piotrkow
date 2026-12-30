@@ -540,6 +540,17 @@ def rects(p, depth=0): # podział obrysu na prostokąty
         if k is None: return None
         o += k
     return o
+# Płaskie dachy bloków z pomiaru GUGiK 09.04.2024, tools/lidar_2024.csv.
+DACHY_LIDAR = {
+    (536.0, 569.4): 16.1,
+    (508.5, 523.5): 16.0,
+    (625.1, 468.4): 16.1,
+    (522.4, 452.8): 16.1,
+    (553.5, 415.1): 15.8,
+    (574.5, 460.5): 16.1,
+    (570.4, 500.8): 16.0,
+    (541.5, 498.0): 15.8,
+}
 ELEW = [(float(q[0]), float(q[1]), int(q[2]), q[3]) for q in (l.split() for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'elewacje.txt'), encoding='utf8') if l[0] != '#')]; elew = lambda c: next((q for q in ELEW if abs(q[0] - c.x) < 1.5 and abs(q[1] - c.y) < 1.5), None)
 colliders = []; labels = []; balc = []; doors = []; fronts = []; cnt = {}
 roadlines = STRtree([e['g'] for e in edges] or [LineString([(CX, CZ), (CX + 1, CZ)])]); 
@@ -562,6 +573,8 @@ for bi, (p, r) in enumerate(bl):
         continue
     ko = code(r['g'].centroid) if abs(r['g'].area - p.area) < 5 else None; srod = SRODEK(p.centroid); p = p.simplify(.12); st, h, fl, dk, sp = opis(p, ko) if ko else (*classify(p, r), None, None); ce = p.centroid; el_ = elew(ce)
     if el_ and el_[3] != '-': h, fl = (float(el_[3][1:]), fl) if el_[3][0] == 'h' else (h / max(fl, 1) * int(el_[3]) if fl else h, int(el_[3]))
+    if st in ('block', 'modern') and h == 15 and fl == 5 and not sp and not el_:
+        h = DACHY_LIDAR.get((round(ce.x, 1), round(ce.y, 1)), h)
     cnt[st] = cnt.get(st, 0) + 1; o = out(ce.x, ce.y); seed = random.randrange(256)
     if bi in fr and LIS(ce) and p.area > 80:
         m, n, L, s_ = fr[bi]; dd_, par_, nr_ = frd[bi]
@@ -761,12 +774,13 @@ if tb:
 
 # ---------------------------------------------------------------- parkingi
 slots = []
+from zatoki import przedluz_rzad
 svl = unary_union([e['g'].buffer(2.3) for e in serv] + [road.buffer(.3)]); from shapely import prepare as _pp; _pp(svl); _pp(BUb)
 for p in parkp:
     if not DOM.contains(p) or p.area < 25: continue
     m = np.array(p.minimum_rotated_rectangle.exterior.coords); L = [m[1] - m[0], m[2] - m[1]]; k = int(np.linalg.norm(L[1]) > np.linalg.norm(L[0])); u = L[k] / np.linalg.norm(L[k]); v = np.array([-u[1], u[0]]); W, H = np.linalg.norm(L[k]), np.linalg.norm(L[1 - k]); c0 = np.array(p.minimum_rotated_rectangle.centroid.coords[0])
     if p.buffer(-3.6).is_empty: # wąska zatoka przy drodze, często po łuku: miejsca układa się wzdłuż drogi, a nie w prostokącie
-        naj_ = []
+        rzedy_ = []
         for e in serv + drive:
             if e['tun'] or e['cl'] in ('motorway', 'trunk') or e['g'].distance(p) > e['w'] / 2 + 3.5: continue
             for sd in (-1, 1):
@@ -780,7 +794,8 @@ for p in parkp:
                             if not l_ or math.dist(c, l_[-1][:2]) >= (5.6 if par or l_[-1][3] else 2.45): l_.append((c[0], c[1], a, par))
                             else: k_ = .2
                     s_ += k_
-                if len(l_) > len(naj_): naj_ = l_
+                if l_: rzedy_.append(l_)
+        naj_ = przedluz_rzad(rzedy_, p, svl)
         if len(naj_) >= 2:
             for x_, z_, a, _ in naj_:
                 if inC(x_, z_) and not rotate(box(x_ - 2.1, z_ - .9, x_ + 2.1, z_ + .9), a, use_radians=True).intersects(BUb) and not any(math.hypot(x_ - q[0], z_ - q[1]) < 2.3 for q in slots): slots.append([R2(x_), R2(z_), round(a, 3)])
