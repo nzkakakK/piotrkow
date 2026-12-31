@@ -295,7 +295,7 @@ export function patch(m, o = {}) {
         ` : ''}
         { float ao=${o.ao ?? '1.-lm.g*.5'}; reflectedLight.indirectDiffuse*=ao; ${o.light || ''} }`)
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);').replace('#include <opaque_fragment>', '#include <opaque_fragment>').replace('#include <colorspace_fragment>', '').replace('gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);', 'gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);\n#include <colorspace_fragment>');
-    s.vertexShader = '#define USE_RELIEF\n' + s.vertexShader; o.after?.(s); zRamka(s);
+    s.vertexShader = '#define USE_RELIEF\n' + s.vertexShader; o.after?.(s); REJ.proba?.(s, o.key); zRamka(s);
   };
   m.userData.klucz = o.key || ''; m.customProgramCacheKey = () => 'p' + (fk ? 'akt_' : '') + (o.odb ? 'odb' : '') + (o.key || JSON.stringify([o.vert, o.color, o.snow, o.wet, o.emis, o.map])) + gl;
   return m;

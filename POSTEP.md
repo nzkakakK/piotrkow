@@ -6,6 +6,13 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · próba przy dworcu · 04a0ce28f0
+
+- [Otwórz próbę](https://nzkakakk.github.io/piotrkow/?proba=dworzec) albo Esc → Testy → Próba grafiki. Własny tryb na obecnej mapie, bez modyfikacji kafli i fizyki. Ultra 100%, TAA, stała godzina 10, słonecznie, liczba aut w ruchu i pieszych ustawiona na zero. Zapis konfiguracji i stanu gry w tym trybie wyłączony.
+- Pierwsze ujęcie skierowane na okna dworca. Kamera jedzie ok. 702 m przez POW i Słowackiego do placu Kościuszki w kierunku Rynku. Spacja zatrzymuje lub uruchamia kamerę, strzałki lewo/prawo przesuwają ją o 10 m, góra/dół ustawiają 15, 50 lub 100 km/h. G przełącza na auto, F6 wraca do początku. F10 dzień/noc, F8 zmiana AA, F3 licznik. Test kamery nie mierzy pełnego obciążenia ruchem i odbiciami samochodu gracza.
+- F9 przełącza A (obecne szyby) i B (uproszczone szkło z ciągłym odbiciem nieba, bez proceduralnego wnętrza na wyniku). Dotyczy materiałów colstg i bld. To diagnoza migotania, wariant B wciąż liczy bazowy shader. Nie wdrażać go globalnie bez porównania. Po zmianie czyścimy historię TAA. W zwykłej grze GLSL próby się nie dołącza.
+- Kod i sterowanie w src/probaDworca.js. Testy: sh tools/cienie.sh proba_dworca.mjs oraz sh tools/cienie.sh witryna.mjs. Poprawiona nierówna prędkość kamery na łączeniach. Nadal potrzebne porównanie w ruchu na GTX 1050 Ti.
+
 ### Codex · audyt obrazu i płynności · df52677d5b
 
 - [Raport, pliki, wyniki i procedura testu](AUDYT_GRAFIKI.md). F8 przełącza klasyczne AA i TAA w 100% rozdzielczości. F3 pokazuje też koszty CPU/GPU, rysowania, światła i poświaty. Nie zmieniałem fizyki ani mapy.

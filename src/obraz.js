@@ -113,7 +113,7 @@ export function createObraz(R, Q) {
     if (k0 === API.k) return; k0 = API.k; const k = API.k / m; uKs.value.set(k, k); for (const t of [A, ao, ao2, od, ray, ...dn, ...up.slice(1)]) wsz(t, t.width * k, t.height * k); mOut.uniforms.pa.value.set(1 / A.vw, 1 / A.vh);  };
   const pass = (draw, m, to) => { quad.material = m; R.setRenderTarget(to); draw(sc, oc); };
   let historia;
-  const API = { dt:1/60, taa: false, k: 1, A, mOut, /* smugi słońca i mokre odbicia rysują się rzadko; raz za ekranem wczytywania, żeby nie kompilowały się w jeździe */ grzej(draw) { size(); const t = R.getRenderTarget(); pass(draw, mRay, ray); pass(draw, mOd, od); R.setRenderTarget(t); }, render(draw, scene, cam) {
+  const API = { resetHistorii(){ historia?.reset(); }, dt:1/60, taa: false, k: 1, A, mOut, /* smugi słońca i mokre odbicia rysują się rzadko; raz za ekranem wczytywania, żeby nie kompilowały się w jeździe */ grzej(draw) { size(); const t = R.getRenderTarget(); pass(draw, mRay, ray); pass(draw, mOd, od); R.setRenderTarget(t); }, render(draw, scene, cam) {
     size(); R.setRenderTarget(A);
     const taa = this.taa && !this.tylko && cam.isPerspectiveCamera;
     mOut.uniforms.czasowe.value = !!taa;

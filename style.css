@@ -158,3 +158,12 @@ details{border-bottom:1px solid var(--line);color:var(--dim);font-size:15px;padd
 #tlot label{display:grid;grid-template-columns:1fr auto;gap:0 10px;margin:8px 0;font-size:15px}#tlot label input{grid-column:1/3;width:100%;height:30px;accent-color:var(--hot)}#tlot output{font-variant-numeric:tabular-nums;color:#fff}#tlot label span{color:#cfd8de}#tlot pre{margin:6px 0;font:500 13px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
 #znacz{position:absolute;inset:0;width:100%;height:100%}
 .szyb #hint{bottom:calc(20px + var(--sb));text-align:center}@media (max-width:1250px){.szyb #hint{bottom:auto;top:calc(16px + var(--st))}}
+
+.probaLink{display:block;color:#86efd1;padding:.8em 0;font-weight:600}
+#probaDworca{position:fixed;right:16px;top:17%;z-index:39;pointer-events:none;background:rgba(7,19,29,.84);border:1px solid #ffffff30;border-radius:12px;padding:13px 16px;color:#f6fafc;font:500 14px/1.5 Saira,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 6px 24px #0002}
+body:not(.play) #probaDworca{display:none}
+#probaDworca small{color:#6eebc5;letter-spacing:.07em;font-size:10px;font-weight:700}
+#probaDworca strong{display:block;font-size:18px;margin:4px 0}
+#probaDworca progress{width:100%;height:6px;accent-color:#5ceac4}
+#probaDworca p{white-space:pre;margin:5px 0 0;color:#d1dee4;font-size:12px}
+@media(max-width:850px){#probaDworca{transform:scale(.75);transform-origin:top right;right:6px;top:8px}}
