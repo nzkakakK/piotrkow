@@ -6,6 +6,13 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Odłożone przez właściciela (31 grudnia 2026)
+
+Do zrobienia później, kompleksowo i ręcznie, na podstawie zdjęć od właściciela. Nie zaczynać bez jego sygnału:
+- zjazdy i bariery na węzłach A1/S8, Sikorskiego przy Castoramie i S8/Rakowska.
+
+Prawdopodobnie tym samym sposobem: parkingi na osiedlach, bryły niektórych budynków i ławki. Zapis miejsc w grze (F7) zostaje, przyda się do tego.
+
 ### Claude: sprawdzenie wersji 83258ad41d
 
 - Bez błędów: uderzenie, materialy_uderzen, magazyny, korony, przyciecia, test_zatoki oraz gra na Ultra w Chromium z programowym WebGL. Bez pomiaru na GTX.
