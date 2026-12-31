@@ -1,5 +1,6 @@
 // Wspólne narzędzia: wczytywanie plików, jakość, uniformy świata i łatka materiałów (latarnie, mokro, śnieg, cienie przy ścianach)
 import * as T from 'three';
+import { BLASK } from './powloka.js';
 export { T };
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 export const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = a => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
@@ -114,7 +115,32 @@ float fbm(vec2 p){ return texture2D(uNz,p/32.).r; }
 float vn0(vec2 p){ return textureLod(uNz,p/32.,0.).g; }`;
 /* mgła warstwowa: bliżej kolor zamglenia, dalej kolor horyzontu, pod słońce poświata; wspólna dla wszystkich materiałów */
 /* uUnd > 0: kamera pod wodą, wartość to jasność dnia */
-export const HAZE = 'uniform float uUnd; vec3 haze(vec3 c, vec3 w){ vec3 V=w-uCam; float d=length(V); V/=d; if(uUnd>0.){ float k=clamp(V.y*.55+.42,0.,1.); vec3 m=mix(vec3(.012,.04,.034),vec3(.085,.24,.185),k*k)*uUnd; m*=1.+.5*smoothstep(.45,.9,vn(V.xz/(abs(V.y)+.35)*5.+uTime*.15))*max(V.y,0.); return mix(c*exp(-d*vec3(.16,.05,.08)),m,1.-exp(-d*.135)); } float f=1.-exp(-max(d-25.,0.)*uFog.x*(1.-.76*smoothstep(10.,130.,uCam.y))); vec3 h=mix(uHaze,uHor,smoothstep(.35,.95,f)); h+=uGlow*pow(max(dot(V,uSun),0.),5.)*f; return mix(c,h,f*uFog.y); }';
+export const HAZE = `
+uniform float uUnd;
+vec3 haze(vec3 c, vec3 w){
+  vec3 V=w-uCam;
+  float d=length(V);
+  if(uUnd<=0. && d<=25.) return c;
+  V/=max(d,.001);
+  if(uUnd>0.){
+    float k=clamp(V.y*.55+.42,0.,1.);
+    vec3 m=mix(vec3(.012,.04,.034),vec3(.085,.24,.185),k*k)*uUnd;
+    m*=1.+.5*smoothstep(.45,.9,vn(V.xz/(abs(V.y)+.35)*5.+uTime*.15))*max(V.y,0.);
+    return mix(c*exp(-d*vec3(.16,.05,.08)),m,1.-exp(-d*.135));
+  }
+  // Zamglenie zależy od średniej wysokości drogi światła nad terenem.
+  // Gdy patrzymy z góry, ulice pozostają w gęstszej warstwie powietrza.
+  float wysokosc=max(0.,(uCam.y+w.y)*.5);
+  float gestosc=1.-.76*smoothstep(8.,120.,wysokosc);
+  float f=1.-exp(-(d-25.)*uFog.x*gestosc);
+  float slonce=clamp(dot(V,uSun),0.,1.);
+  float s2=slonce*slonce;
+  vec3 h=mix(uHaze,uHor,smoothstep(.26,.94,f));
+  h=mix(h,uTop,.28*smoothstep(.02,.58,V.y));
+  // Rozproszenie do przodu przy niskim słońcu, chłodniejszy cień po przeciwnej stronie.
+  h+=uGlow*(s2*s2*slonce)*(.42+.58*f);
+  return mix(c,h,f*uFog.y);
+}`;
 /* Lekki materiał gry: zwykły Lambert, a do niego światło latarni z mapy, cień przy ścianach, mokro, śnieg, mgła i (opcjonalnie) płaski odblask nieba.
    o.vert / o.map / o.color / o.emis / o.normal: dodatkowe fragmenty GLSL; o.snow, o.wet: podatność 0..1; o.gloss: siła odblasku (liczba albo wyrażenie GLSL) */
 /* materiały nieruchome, które na PC dostają drobną fakturę: [siła barwy, siła nierówności] */
@@ -215,6 +241,7 @@ export function patch(m, o = {}) {
             rc=mix(uHaze*.16,rc,smoothstep(-.02,.02,rr.y));
           }` : o.warstwa ? 'rc*=mix(.72+.55*zabudowa.r,1.,smoothstep(sk-.08,sk+.08,rr.y));' : 'rc*=mix(1.,.6+.9*vn(vec2(sa.x*40.,rr.y*30.)),smoothstep(0.,.03,rr.y)*(1.-smoothstep(sk-.04,sk+.04,rr.y)));'}
           float silaMaterialu=(${gl});
+          ${o.warstwa ? 'float szorstkosc=.24;' : ''}
           ${env ? `{ /* obraz.js wymusza sRGB także w CubeCamera. Przybliżenie sRGB do liniowego RGB przed mieszaniem.
                Dla tekstur z kamery Three.js kierunek X pozostaje bez zmian. */
           // Ograniczona paralaksa. Przesunięcie ma długość poniżej 0.5,
@@ -228,9 +255,11 @@ export function patch(m, o = {}) {
           vec3 dx2=dFdx(ray2)*rozmycieO, dy2=dFdy(ray2)*rozmycieO;
           float wO=1.-smoothstep(${o.odb ? '18.,34.' : '10.,40.'},distance(vW,uEnvC));
           if(uEnvK>.5 && wO>0. && silaMaterialu>0.){
-            vec3 poprzedni=odbLin(textureGrad(uEnv2,ray2,dx2,dy2).rgb);
-            vec3 aktualny=odbLin(textureGrad(uEnv,ray1,dx1,dy1).rgb);
-            vec3 er=mix(poprzedni,aktualny,uEnvM);
+            // Łącz w przestrzeni percepcyjnej. Pojedynczy jasny refleks
+            // nie rozjaśnia całego przejścia po wyjeździe z cienia.
+            vec3 probka=textureGrad(uEnv,ray1,dx1,dy1).rgb;
+            if(uEnvM<.999) probka=mix(textureGrad(uEnv2,ray2,dx2,dy2).rgb,probka,uEnvM);
+            vec3 er=odbLin(probka);
             ${/^fleet|^lag/.test(o.key || '') ? 'float jas=dot(er,vec3(.3,.6,.1)); er*=mix((.32+.62*jas)/(1.+jas*(.38+.62*jas)),1.,uNight);' : ''}
             rc=mix(rc,min(er,vec3(3.)),wO);
           } }` : ''}
@@ -238,10 +267,10 @@ export function patch(m, o = {}) {
           totalEmissiveRadiance+=rc*fr*silaMaterialu;
           // Rozszerzenie wąskiego błysku na krawędziach bez zwiększania jego energii.
           vec3 rozmycie=fwidth(rr);
-          float ostrosc=480./(1.+40.*dot(rozmycie,rozmycie));
           float kierunek=clamp(dot(rr,uSun),0.,1.);
+          ${o.warstwa ? BLASK : `float ostrosc=480./(1.+40.*dot(rozmycie,rozmycie));
           blaskSlonca=uSunC*${o.metal ? (1 + o.metal * 2).toFixed(1) + '*' : ''}silaMaterialu*
-            (.72*(ostrosc/480.)*pow(kierunek,ostrosc)+.15*pow(kierunek,45.)); }` : ''}`)
+            (.72*(ostrosc/480.)*pow(kierunek,ostrosc)+.15*pow(kierunek,45.));`} }` : ''}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         ${gl ? 'totalEmissiveRadiance+=blaskSlonca*widokSlonca;' : ''}
         ${o.key === 'ground' && fk ? `
@@ -253,9 +282,12 @@ export function patch(m, o = {}) {
             float brzeg=1.-clamp(dot(oczy,vWN),0.,1.);
             float polysk=(.008+.035*gladkosc+.034*uWet)*(1.-sn)*(1.-pd)*vK;
             float slonce=max(dot(reflect(-oczy,vWN),uSun),0.);
-            float pas=slonce*slonce; pas*=pas; pas*=pas;
-            totalEmissiveRadiance+=polysk*(uHor*brzeg*brzeg*.52+
-              uSunC*widokSlonca*pas*mix(.24,.62,gladkosc));
+            // Rozkład odblasku zwęża się na wygładzonym, mokrym kruszywie.
+            float szer=mix(.14,.016,gladkosc);
+            float pas=szer/(szer+(1.-slonce)*.5);
+            float fresnel=brzeg*brzeg;
+            totalEmissiveRadiance+=polysk*(mix(uHor,uTop,.28*(1.-brzeg))*fresnel*(.44+.24*uWet)+
+              uSunC*widokSlonca*pas*pas*mix(.24,.86,gladkosc));
           }
         #endif
         ` : ''}

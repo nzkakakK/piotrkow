@@ -31,11 +31,20 @@ export function createObraz(R, Q) {
   /* mokra jezdnia: odbicie szukane w gotowym obrazie, tylko na powierzchniach poziomych */
   const mw = { value: new T.Matrix4() }, vup = { value: new T.Vector3() }, pr = { value: new T.Matrix4() };
   const mOd = M(`${DEP} ${LIN} ${NOISE} uniform sampler2D t; uniform vec2 tan,px; uniform mat4 mw,pr; uniform vec3 vup; uniform float uWet; vec3 P(vec2 u){ float z=dep(u); return vec3((u*2.-1.)*tan*z,-z); }
-    void main(){ gl_FragColor=vec4(0.); vec3 p=P(v); float z=-p.z; if(z>120.) return; vec3 a=P(v+vec2(px.x,0.))-p, b=p-P(v-vec2(px.x,0.)), c=P(v+vec2(0.,px.y))-p, d=p-P(v-vec2(0.,px.y)); vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d)); float up=dot(n,vup); if(up<.93) return;
-      vec3 w=(mw*vec4(p,1.)).xyz; float pud=smoothstep(.5,.74,fbm(w.xz*.16+4.)+uWet*.1); float rn=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
-      vec2 rip=(vec2(vn(w.xz*3.1),vn(w.zx*3.3+7.))-.5)*mix(.16,.014,pud); vec3 N=normalize(vup+(viewMatrixN(rip))), V=normalize(p), r=reflect(V,N); float s=.25+rn*.35; vec2 q=v; float hit=0.; for(int i=0;i<${Q.post > 1 ? 34 : 22};i++){ vec3 h=p+r*s; vec4 k=pr*vec4(h,1.); if(k.w<.1) break; q=k.xy/k.w*.5+.5; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.) break; float dz=-h.z-dep(q); if(dz>.02&&dz<.6+s*.35){ hit=1.; break; } s*=${Q.post > 1 ? '1.2' : '1.32'}; }
-      if(hit<.5&&s>20.&&r.y>0.){ hit=.7; } vec2 e=smoothstep(vec2(0.),vec2(.12),q)*smoothstep(vec2(0.),vec2(.08),1.-q); float fr=.12+.88*pow(1.-max(dot(-V,vup),0.),3.5); gl_FragColor=vec4(min(lin(texture2D(t,clamp(q,.001,.999)).rgb),vec3(9.)),hit*e.x*e.y*fr*uWet*mix(.28,.92,pud)*(1.-smoothstep(70.,120.,z))); }`.replace('viewMatrixN(rip)', '(vec4(rip.x,0.,rip.y,0.)*mw).xyz'), { t: { value: A.texture }, px, mw, pr, vup, uWet: U.uWet, uNz: U.uNz });
-  const mOut = M(`${LIN} ${DEP} uniform sampler2D t,tA,tB,tR,tO; uniform bool czasowe; uniform float uWet; uniform vec2 px; uniform vec3 uHaze,uHor; uniform float uNight,uUnd,uTime,uPr,uOst; uniform vec2 pa;
+    void main(){ gl_FragColor=vec4(0.); vec3 p=P(v); float z=-p.z; if(z>120.) return; vec3 a=P(v+vec2(px.x,0.))-p, b=p-P(v-vec2(px.x,0.)), c=P(v+vec2(0.,px.y))-p, d=p-P(v-vec2(0.,px.y)); vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d)); float up=dot(n,vup); if(up<.90) return;
+      vec3 w=(mw*vec4(p,1.)).xyz; float pud=smoothstep(.5,.74,fbm(w.xz*.16+4.)+uWet*.1);
+      vec2 rip=(vec2(vn(w.xz*3.1),vn(w.zx*3.3+7.))-.5)*mix(.16,.014,pud); vec3 N=normalize(vup+(viewMatrixN(rip))), V=normalize(p), r=reflect(V,N); float s=.35, d0=0.; vec2 q=v, uv0=v; float hit=0.; for(int i=0;i<${Q.post > 1 ? 34 : 22};i++){ vec3 h=p+r*s; vec4 k=pr*vec4(h,1.); if(k.w<.1) break; q=k.xy/k.w*.5+.5; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.) break; float dz=-h.z-dep(q); if(dz>.02&&dz<.6+s*.35){
+          // Odszukaj brzeg odbicia między próbkami zamiast przeskakiwać o cały krok.
+          // Zachowaj poprzednią próbkę, bez drugiego odczytu głębi.
+          if(d0<0.) q=mix(uv0,q,clamp(-d0/(dz-d0),0.,1.));
+          hit=1.-smoothstep(.43+s*.24,.6+s*.35,dz);
+          break;
+        }
+        uv0=q; d0=dz;
+        s*=${Q.post > 1 ? '1.2' : '1.32'};
+      }
+      if(hit==0.&&s>20.) hit=.7*smoothstep(.0,.15,dot(r,vup)); vec2 e=smoothstep(vec2(0.),vec2(.12),q)*smoothstep(vec2(0.),vec2(.08),1.-q); float fr=.12+.88*pow(1.-max(dot(-V,vup),0.),3.5); gl_FragColor=vec4(min(lin(texture2D(t,clamp(q,.001,.999)).rgb),vec3(9.)),hit*e.x*e.y*fr*uWet*smoothstep(.05,.16,uWet)*smoothstep(.90,.98,up)*mix(.28,.92,pud)*(1.-smoothstep(70.,120.,z))); }`.replace('viewMatrixN(rip)', '(vec4(rip.x,0.,rip.y,0.)*mw).xyz'), { t: { value: A.texture }, px, mw, pr, vup, uWet: U.uWet, uNz: U.uNz });
+  const mOut = M(`${LIN} ${DEP} uniform sampler2D t,tA,tB,tR,tO; uniform bool czasowe; uniform float uWet; uniform vec2 px; uniform vec3 uHaze,uHor; uniform float uNight,uUnd,uPr,uOst; uniform vec2 pa;
     float lum(vec3 c){ return dot(min(c,1.),vec3(.299,.587,.114)); }
     /* wygładzenie krawędzi i odzyskanie ostrości: obraz sceny może mieć mniejszą rozdzielczość niż ekran */
     vec3 wez(vec2 u){ vec3 m=texture2D(t,u).rgb, a=texture2D(t,u+vec2(-pa.x,-pa.y)*.75).rgb, b=texture2D(t,u+vec2(pa.x,-pa.y)*.75).rgb, e=texture2D(t,u+vec2(-pa.x,pa.y)*.75).rgb, f=texture2D(t,u+pa*.75).rgb; float lm_=lum(m), la=lum(a), lb=lum(b), le=lum(e), lf=lum(f), mn=min(lm_,min(min(la,lb),min(le,lf))), mx=max(lm_,max(max(la,lb),max(le,lf))), rz=mx-mn;
@@ -49,8 +58,8 @@ export function createObraz(R, Q) {
         if(uPr>.001){ /* barwy z drogi za miastem: zieleń przygaszona w stronę oliwki, ciepłe światła, głębszy cień */ float gr=clamp((c.g-max(c.r,c.b))/max(c.g,.001)*2.2,0.,1.); vec3 k=mix(vec3(l),c,.84); k=mix(k,vec3(k.g*.98,k.g*.93,k.b*.92),gr*.45); k*=mix(vec3(.93,.97,1.02),vec3(1.05,1.005,.93),smoothstep(.02,.42,l)); c=mix(c,max(k,0.),uPr*(1.-uNight*.6)); } }
       /* krzywa filmowa: głębsze cienie i miękkie światła zamiast obcięcia do bieli */
       c*=1.12; c=clamp(c*(2.51*c*.62+.06)/(c*(2.43*c*.62+.46)+.14),0.,1.);
-      vec2 q=v-.5; c*=1.-dot(q,q)*.30; c=enc(c); c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+(czasowe ? 0. : fract(uTime)*61.),vec2(.06711056,.00583715))))-.5)*.016; gl_FragColor=vec4(c,1.); }`,
-    { czasowe: { value: false }, t: { value: A.texture }, tA: { value: ao2.texture }, tB: { value: up[0].texture }, tR: { value: ray.texture }, tO: { value: od.texture }, uWet: U.uWet, px: { value: new T.Vector2() }, pa: { value: new T.Vector2() }, uOst: { value: .2 }, uHaze: U.uHaze, uHor: U.uHor, uNight: U.uNight, uUnd: U.uUnd, uTime: U.uTime, uPr: U.uPr });
+      vec2 q=v-.5; c*=1.-dot(q,q)*.30; c=enc(c); c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.005; gl_FragColor=vec4(c,1.); }`,
+    { czasowe: { value: false }, t: { value: A.texture }, tA: { value: ao2.texture }, tB: { value: up[0].texture }, tR: { value: ray.texture }, tO: { value: od.texture }, uWet: U.uWet, px: { value: new T.Vector2() }, pa: { value: new T.Vector2() }, uOst: { value: .2 }, uHaze: U.uHaze, uHor: U.uHor, uNight: U.uNight, uUnd: U.uUnd, uPr: U.uPr });
   const S = new T.Vector2(); let W = 0, H = 0; const w = new T.Vector3(), f = new T.Vector3();
   let k0 = 0; const wsz = (t, w, h) => { t.vw = Math.max(2, Math.round(w)); t.vh = Math.max(2, Math.round(h)); t.viewport.set(0, 0, t.vw, t.vh); t.scissor.set(0, 0, t.vw, t.vh); };
   const size = () => { R.getDrawingBufferSize(S); const m = Math.max(1, API.k), w = Math.max(64, Math.round(S.x * m)), h = Math.max(36, Math.round(S.y * m)); if (w !== W || h !== H) { W = w; H = h; k0 = 0; const r = k => [Math.max(2, W >> k), Math.max(2, H >> k)]; A.setSize(W, H); ao.setSize(...r(1)); ao2.setSize(...r(1)); od.setSize(...r(1)); ray.setSize(...r(2)); dn.forEach((d, i) => d.setSize(...r(i + 1))); up.forEach((d, i) => d.setSize(...r(i + 1))); }

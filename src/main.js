@@ -386,7 +386,17 @@ function odbicia(s, draw) { if (!kub) { /* trzy komplety: dwa widać (stary prze
   }
 }
 /* co klatkę: przejście między odbiciami i ich położenie względem auta; opóźnienie przy dużej prędkości ograniczone do 9 m, żeby obraz się nie rozciągał */
-function odbiciaKlatka() { if (!kub?.ok) return; const C = U.uEnvC.value.set(P.x, P.y + 1.1, P.z); U.uEnvM.value = kub.jeden ? 1 : rytmOdbic.waga; for (const [u, k] of [[U.uEnvP, kub.k[0]], [U.uEnvP2, kub.k[kub.jeden ? 0 : 1]]]) { u.value.copy(k.p).sub(C); u.value.clampLength(0, 9).add(C); } }
+function odbiciaKlatka() {
+  if (!kub?.ok) return;
+  const C = U.uEnvC.value, mapa = kub.k[0];
+  // Po wyjściu z auta odbicie zostaje przy miejscu rejestracji.
+  // Dawniej kamera niosła obraz tej ulicy także do innej dzielnicy.
+  if (P.car && !P.spirit) C.set(P.x, P.y + 1.1, P.z);
+  else C.copy(mapa.p);
+  U.uEnvM.value = kub.jeden ? 1 : rytmOdbic.waga;
+  U.uEnvP.value.copy(mapa.p).sub(C).clampLength(0, 9).add(C);
+  U.uEnvP2.value.copy(kub.jeden ? mapa.p : kub.k[1].p).sub(C).clampLength(0, 9).add(C);
+}
 /* kamera postawiona na prawdziwej wysokości terenu i pochylona razem ze zboczem; zwraca funkcję, która cofa zmianę */
 const KQ = new T.Quaternion(), KD = V(0, 0, 0), KM = new T.Matrix4();
 function podnies(c) {
@@ -406,7 +416,7 @@ function relCam() {
   R.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || kolejn(a.material) - kolejn(b.material) || a.material.id - b.material.id || (a.object.isInstancedMesh ? 1 : 0) - (b.object.isInstancedMesh ? 1 : 0) || a.z - b.z || a.id - b.id);
   const draw = R.render.bind(R), ob = Q.post && (R.extensions.has("EXT_color_buffer_float") || R.extensions.has("EXT_color_buffer_half_float")) && !qs.has('bezobrazu') ? createObraz(R, Q) : null; obraz = ob; if (ob) ob.taa = !!cfg.taa; R.render = (s, c) => {
     if (c !== cam) return draw(s, c); const p = c.position, cofnij = podnies(c), au = s.matrixWorldAutoUpdate; if (au) { s.updateMatrixWorld(); s.matrixWorldAutoUpdate = false; } /* raz na klatkę, a nie przy każdym przebiegu */
-    U.uCamR.value.copy(p); sky.dal?.(); neon?.draw(draw, p.x, p.z); if (ob && !R.userKub && Q.post > 1 && P.car && (!kub?.ok || rytmOdbic.krok(sky.dalCzeka))) odbicia(s, draw); odbiciaKlatka(); c.matrixWorldInverse.copy(c.matrixWorld).invert(); schowajKafle(c); if (ob) ob.render(draw, s, c); else draw(s, c); for (const g of kafU) g.visible = true; s.matrixWorldAutoUpdate = au; cofnij();
+    U.uCamR.value.copy(p); sky.dal?.(); neon?.draw(draw, p.x, p.z); if (ob && !R.userKub && Q.post > 1 && P.car && !P.spirit && (!kub?.ok || rytmOdbic.krok(sky.dalCzeka, car.speed))) odbicia(s, draw); odbiciaKlatka(); c.matrixWorldInverse.copy(c.matrixWorld).invert(); schowajKafle(c); if (ob) ob.render(draw, s, c); else draw(s, c); for (const g of kafU) g.visible = true; s.matrixWorldAutoUpdate = au; cofnij();
   };
 }
 

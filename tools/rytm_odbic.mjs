@@ -24,3 +24,16 @@ for (let i=0; i<60; i++) assert.equal(r.krok(true),false);
 assert.equal(r.waga,1);
 assert.equal(r.krok(false),true);
 console.log('OK, przyspieszanie, hamowanie i odroczenie przy dalekim cieniu');
+const postoj = new RytmOdbic();
+postoj.zacznij(0);
+let liczba=0;
+for(let i=0;i<36;i++) if(postoj.krok(false,0)) liczba++;
+assert.equal(liczba,6);
+assert.equal(postoj.waga,1);
+postoj.zacznij(0);
+for(let i=0;i<12;i++){
+  const w=postoj.waga;
+  postoj.krok(false,i<6 ? 0 : 6);
+  assert.ok(postoj.waga>=w && postoj.waga-w<.08);
+}
+console.log('OK, postój i ruszanie');

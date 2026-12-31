@@ -91,7 +91,11 @@ if(vN>.5&&vWN.y>.5){ float dc=length(vW-uCam); vec2 P=mat2(.963,.269,-.269,.963)
 #endif
 `;
 const UV = c => [(c % 4) / 4 + .003, 1 - ((c >> 2) + 1) / 4 + .003, 1 / 4 - .006, 1 / 4 - .006]; // pole tablicy: u, v, szerokość, wysokość
-const LODA = 'vec2 sx=dFdx(vRo*2048.), sy=dFdy(vRo*2048.); float mi=max(0.,.5*log2(max(dot(sx,sx),dot(sy,sy)))); diffuseColor.a=min(1.,diffuseColor.a*(1.+mi*.17));';
+// Nie wzmacniaj bez ograniczeń półprzezroczystych otworów pomiędzy
+// liśćmi. Z daleka zlewały się w duże, pełne płaty.
+const LODA = `vec2 sx=dFdx(vRo*2048.), sy=dFdy(vRo*2048.);
+  float mi=.5*log2(max(1.,max(dot(sx,sx),dot(sy,sy))));
+  diffuseColor.a=min(1.,diffuseColor.a*(1.+.17*min(mi,3.8)));`;
 let tR = null; const tablica = (img, Q) => { if (tR) return tR; tR = new T.Texture(img); tR.colorSpace = T.SRGBColorSpace; tR.anisotropy = Q.an; tR.generateMipmaps = true; tR.minFilter = T.LinearMipmapLinearFilter; tR.needsUpdate = true; return tR; };
 const buf = () => ({ P: [], N: [], C: [], K: [], I: [] }), done = b => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(b.P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(b.N, 3)); g.setAttribute('aCol', new T.Float32BufferAttribute(b.C, 4)); if (b.K.length) g.setAttribute('uv', new T.Float32BufferAttribute(b.K, 2)); g.setIndex(b.I); return g; };
 const czworo = (b, p0, p1, p2, p3, n, c) => { const v = b.P.length / 3; col.set(c); for (const q of [p0, p1, p2, p3]) { b.P.push(q.x, q.y, q.z); b.N.push(n.x, n.y, n.z); b.C.push(col.r, col.g, col.b, 0); } b.I.push(v, v + 2, v + 1, v, v + 3, v + 2); };
@@ -150,14 +154,29 @@ export function drzewa(img, Q) {
     float wysokosc=smoothstep(.4,10.,baza.y);
     vCol.rgb*=mix(vec3(.86,.95,.94),vec3(1.09,1.04,.82),odmiana)
               *mix(vec3(.89,.94,.98),vec3(1.08,1.045,.98),wysokosc);
+    // Środek korony jest chłodniejszy i ciemniejszy. Wysunięte gałązki
+    // łapią więcej światła. Położenie pozostaje lokalne dla każdego drzewa.
+    float brzeg=smoothstep(.35,2.9,length(baza.xz));
+    float mlode=smoothstep(.3,1.,.52*wysokosc+.48*brzeg);
+    vCol.rgb*=mix(vec3(.79,.88,.90),vec3(1.11,1.08,.95),mlode);
     float faza=uTime*1.12+dot(pien,vec2(.083,.047));
     float fala=sin(faza+.24*baza.y)+.28*sin(2.17*faza+odmiana*6.);
     transformed.xz+=vec2(.84,.46)*(.012*uWind*max(baza.y,0.)*fala);
-    transformed+=vec3(sin(uTime*2.7+baza.x*3.+pien.x),sin(uTime*2.3+baza.z*4.),cos(uTime*2.5+baza.y*3.))*.024*uWind;`,
-    rest: { normal: 'normal=normalize(vNormal);', map: `#include <map_fragment>\n vec2 vRo=vMapUv; ${LODA} float lisz=0.; if(uSnow>.35){ vec2 kq=vRo*4., p=fract(kq)-.5; float ce=floor(kq.x)+4.*(3.-floor(kq.y)); if(ce<9.5||ce>11.5&&ce<13.5){ lisz=1.; float r=length(p), q=1e3; float px=length(fwidth(vRo))*2.8, h0=h21(vec2(ce,3.7)); for(int i=0;i<13;i++){ float fi=float(i), an=fi*2.39996+h0*6., ro=fi<5.?0.:.07+.022*fi; vec2 d0=vec2(cos(an),sin(an)), o=d0*ro, d1=normalize(d0+vec2(-d0.y,d0.x)*(fract(fi*.618)-.5)*1.5); vec2 w=p-o; float t=dot(w,d1), L=fi<5.?.44:.24; w-=d1*clamp(t,0.,L)+vec2(-d1.y,d1.x)*.018*sin(t*34.+fi); q=min(q,length(w)-mix(.0075,.0022,clamp(t/L,0.,1.))); float t2=fract(t/.055)-.5, sd=sign(dot(p-o,vec2(-d1.y,d1.x))), ds=abs(dot(p-o,vec2(-d1.y,d1.x))); if(t>.03&&t<L) q=min(q,abs(t2*.055-ds*.75+.02)*.8-.0016+step(.075*(1.-t/L)+.012,ds)); }
+    // Drobny ruch gałązek zanika, zanim stanie się mniejszy od piksela.
+    vec2 doDrzewa=pien-uCam.xz;
+    float detal=1.-smoothstep(625.,6400.,dot(doDrzewa,doDrzewa));
+    if(detal>0.) transformed+=vec3(sin(uTime*2.7+baza.x*3.+pien.x),sin(uTime*2.3+baza.z*4.),cos(uTime*2.5+baza.y*3.))*.024*uWind*detal*(.45+.70*brzeg);`,
+    rest: { normal: 'normal=normalize(vNormal);', map: `#include <map_fragment>\n vec2 vRo=vMapUv; ${LODA}
+      // Przyciemnij nasadę i rozluźnij obrys każdej kępki. Bez dodatkowego
+      // odczytu tekstury ani losowania pikseli w przestrzeni ekranu.
+      vec2 lokalne=fract(vRo*4.)-.5;
+      float obrzeze=smoothstep(.08,.255,dot(lokalne,lokalne));
+      diffuseColor.a*=1.-obrzeze*.48;
+      diffuseColor.rgb*=mix(vec3(.92,.95,.94),vec3(1.10,1.075,.98),.5+lokalne.y);
+      float lisz=0.; if(uSnow>.35){ vec2 kq=vRo*4., p=fract(kq)-.5; float ce=floor(kq.x)+4.*(3.-floor(kq.y)); if(ce<9.5||ce>11.5&&ce<13.5){ lisz=1.; float r=length(p), q=1e3; float px=length(fwidth(vRo))*2.8, h0=h21(vec2(ce,3.7)); for(int i=0;i<13;i++){ float fi=float(i), an=fi*2.39996+h0*6., ro=fi<5.?0.:.07+.022*fi; vec2 d0=vec2(cos(an),sin(an)), o=d0*ro, d1=normalize(d0+vec2(-d0.y,d0.x)*(fract(fi*.618)-.5)*1.5); vec2 w=p-o; float t=dot(w,d1), L=fi<5.?.44:.24; w-=d1*clamp(t,0.,L)+vec2(-d1.y,d1.x)*.018*sin(t*34.+fi); q=min(q,length(w)-mix(.0075,.0022,clamp(t/L,0.,1.))); float t2=fract(t/.055)-.5, sd=sign(dot(p-o,vec2(-d1.y,d1.x))), ds=abs(dot(p-o,vec2(-d1.y,d1.x))); if(t>.03&&t<L) q=min(q,abs(t2*.055-ds*.75+.02)*.8-.0016+step(.075*(1.-t/L)+.012,ds)); }
       float g=exp2(floor(log2(max(px,.0008)*2.)))*1.5; float ln=1.-smoothstep(px*.25,px*.9,q), dz=step(h21(floor(p/g)+ce),.26*smoothstep(.49,.22,r)); diffuseColor.a=mix(ln,dz,smoothstep(.006,.014,px)); diffuseColor.rgb=mix(vec3(.17,.14,.115),vec3(.62,.65,.70),.12+.4*smoothstep(.5,.75,vn(vRo*200.))); } } { vec3 fn=normalize(cross(dFdx(vW),dFdy(vW))); diffuseColor.a*=smoothstep(.16,.50,abs(dot(fn,normalize(vW-uCam)))); }`, emis: '', light: `{
         float podSlonce=max(dot(normalize(vW-uCam),uSun),0.);
-        float swiatlo=.018+.26*podSlonce*podSlonce*podSlonce;
+        float swiatlo=(.019+.245*podSlonce*podSlonce*podSlonce)*(.9+.28*obrzeze);
         totalEmissiveRadiance+=diffuseColor.rgb*uSunC*swiatlo*(.18+.82*widokSlonca)*vec3(1.08,1.,.53);
       }` }, color: 'if(uSnow>.01) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.88,.95),(1.-lisz)*uSnow*.88*smoothstep(.42,.80,vWN.y*.55+dot(diffuseColor.rgb,vec3(1.1))+(vn(vRo*330.)-.5)*.8));' }); lm.alphaToCoverage = true;
   const wm = colMat({}, { key: 'tree', wet: .3, snow: .5 });
