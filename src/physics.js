@@ -4,6 +4,7 @@ import { Damage, BR } from './szkody.js';
 import { sprawdz as sprawdzPrzewrot, krok as krokPrzewrotu } from './dachowanie.js';
 import { NOWE, KLASA, WYMIARY } from './nowe.js';
 import { zbuduj, zbudujWersje } from './budowa.js';
+import { przeswit } from './poligon.js';
 import { podzial, srodek, rodzajNapedu } from './naped.js';
 import { JAZDA, TRYBY, NAW, OPONY, krzywa, przyczepnosc, grzej, tarcza } from './opony.js';
 export { JAZDA, OPONY };
@@ -116,6 +117,7 @@ for (const k in SPECS) { SPECS[k].tryby = maTryby(k, 0); SPECS[k].hyb = HYB(k, S
 /* w tych wersjach w rzeczywistości był manual */ for (const k of ['gc8', 'wrxsti', 'evox', 'focusc', 'hilux']) SPECS[k].aut = 0;
 for (const k in SPECS) { const S = SPECS[k]; S.zk ||= S.big ? 46 : 60; S.zc ||= S.big ? 5.4 : 6; S.zw ||= S.big ? .8 : .8; S.ks ||= .85; S.turbo = S.elek || [MAL, FSO, WOL].includes(S.T) ? 0 : 1; S.bezAbs = S.bezEsp && !S.big ? 1 : 0; S.wolny = S.aut ? .05 : S.bezAbs || S.big ? .3 : .19; /* przyczepność opon bez dawnego zawyżenia */ S.gr = S.big ? S.mu : S.mu / 1.42; }
 /* szpera na osi napędzanej; reszta ma zwykły mechanizm różnicowy */ for (const k of ['wrxsti', 'gc8', 'evox', 'focusc', 'm3g80', 'm5f90', 'amggt', 'mustangl', 'e90', 'urus', 'gensuv', 'hilux', 'gklasa']) if (SPECS[k]) SPECS[k].szp = 1;
+/* dawne najprostsze modele: fizyka zostaje dla ciągników z naczepą, w menu i na ulicach ich nie ma */ for (const k of ['burtowy', 'ciezarowka', 'smieciarka']) SPECS[k].hid = SPECS[k].usun = 1;
 for (const k in SPECS) rodzajNapedu(SPECS[k]);
 zbuduj(SPECS);
 /* gotowa specyfikacja wybranej wersji silnika */
@@ -162,7 +164,7 @@ export class Car {
     const rate = S.ks * (this.zga ? .55 : 1) * (Math.abs(tgt) < Math.abs(this.steer) || tgt * this.steer < 0 ? 6 : 3.6) * lerp(1, .5, sstep(8, 36, v)) * (inp.analog ? 2 : 1) * (S.tryby ? [.88, 1, 1.2][this.tryb] : 1); this.steer += clamp(tgt - this.steer, -rate * dt, rate * dt); this.steer = clamp(this.steer, -S.lock, S.lock);
     for (const w of this.wh) { const p = this.wpos(w.x, w.y), gy = this.gy || 0, id = this.world.surface(p[0], p[1], gy); w.id = id; { const n = this.world.nawierzchnia?.(p[0], p[1]); przyczepnosc(w, n ? n[0] : id, Math.max(n ? n[1] : 0, wet * WODA), this.speed, snow, OPONY[this.opony] || OPONY.cal, p[0], p[1], S.gr * TRYBY[JAZDA.m].mu); w.naw = n ? n[0] : id; } const wi = this.wh.indexOf(w); w.fl = hurt ? D.flat[wi] : 0; w.bd = hurt ? D.bend[wi] : 0; w.mu *= (this.lot > .03 ? .02 : 1) * (1 - .97 * (this.afl || 0)) * (1 - .16 * w.bd) * (w.fl ? .74 : 1); const hg = this.world.height(p[0], p[1], gy) - (D.flat[wi] ? .055 : 0) + (id === 7 || id > 8 && id < 15 ? .042 * Math.sin(p[0] * 2.3) * Math.sin(p[1] * 1.9) + .018 * Math.sin(p[0] * 5.1 + p[1] * 3.7) : id > 2 && id < 7 ? .011 * Math.sin(p[0] * 7.1) * Math.sin(p[1] * 6.3) : .0045 * Math.sin(p[0] * 1.7 + p[1] * .6) * Math.sin(p[1] * 1.3 - p[0] * .4)); { /* miękki grunt: koła grzęzną, buksujące zakopują się głębiej, ale mocny gaz zawsze wyciąga */ const sf = Math.max(id === 9 ? this.world.miekko?.(p[0], p[1]) ?? .2 : id === 14 ? .5 : 0, id > 6 && id !== 8 && id !== 10 && id !== 15 ? .35 * snow : 0), u = Math.abs(this.u); w.sf = sf; w.dig = clamp((w.dig || 0) + dt * (w.k > .25 && u < 3.5 ? sf * .8 : u > 1.5 ? -1.4 : -.05), 0, sf); } w.hg = hg; w.h += (this.vdr || 0) * dt; const zawis = this.lot > .03 ? Math.min(.07, this.lot) : 0; w.h = damp(w.h, hg + (this.lot || 0) - zawis - w.sf * .035 - w.dig * .09, this.lot ? 60 : 28, dt); }
     if (this.prz) { const W = this.wh; this.gy = (W[0].h + W[1].h + W[2].h + W[3].h) / 4; krokPrzewrotu(this, dt); this.hit = Math.max(0, this.hit - dt * 3); this.thr = 0; this.brk = 0; this.rpm = this.zga ? Math.max(0, this.rpm - 1800 * dt) : damp(this.rpm, S.idle, 3, dt); this.collide(); this.odo += this.speed * dt; return; }
-    this.krawezniki(dt); this.skok(dt);
+    this.krawezniki(dt); this.skok(dt); if (this.world.wTerenie?.(this.x, this.z)) this.podwozie(dt); else this.brzuch = 0;
     { const W = this.wh; this.gy = (W[0].h + W[1].h + W[2].h + W[3].h) / 4; const gr = this.world.grade?.(this.x, this.z, Math.cos(this.yaw), -Math.sin(this.yaw), S.wb) || 0, dg = clamp(gr - (this.gr ?? gr), -.03, .03); this.gr = gr; this.slope = this.lot > .03 ? 0 : clamp(((W[0].h + W[1].h) - (W[2].h + W[3].h)) / 2 / S.wb + gr, -.6, .6); { const p = (W[0].h + W[2].h - W[1].h - W[3].h) / 2 / S.tr; this.bok = this.lot > .03 || Math.abs(p) < .09 ? 0 : clamp(p, -.7, .7); } this.pitch -= dg * .8; this.vh -= dg * this.u * .8; }
     /* prędkość pionowa samej jezdni na rampie: zawieszenie tłumi ruch względem niej, więc auto nie wisi na zjeździe i nie tonie na podjeździe */ { const W = this.wh, n = this.lot > .03 ? 0 : clamp((W[0].hg + W[1].hg - W[2].hg - W[3].hg) / 2 / S.wb, -.5, .5); const p = this.nd || 0; this.nd = damp(p, n, 22, dt); this.vdr = this.u * this.nd; this.dnd = clamp((this.nd - p) / Math.max(dt, .004), -.4, .4); }
     for (let n = 0; n < ile; n++) this.step(h, thr, brk, inp.hb);
@@ -271,6 +273,8 @@ export class Car {
     if (Math.abs(this.u) < .12 && Math.abs(this.v) < .15 && thr < .02 && (brk > .02 || hb)) { this.u *= .8; this.v *= .8; this.w *= .8; }
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw); this.x += (c * this.u + s * this.v) * h; this.z += (-s * this.u + c * this.v) * h; this.yaw -= this.w * h;
   }
+  /* podwozie szoruje o grunt, gdy pod środkiem auta teren jest wyżej, niż pozwala prześwit */
+  podwozie(dt) { let m = 0; const W = this.wh, c = Math.cos(this.yaw), s = Math.sin(this.yaw), S = this.sp, hf = (W[0].h + W[1].h) / 2, hr = (W[2].h + W[3].h) / 2, wb = S.wb; for (const t of [.25, .5, .75]) { const x = W[2].x + wb * t; m = Math.max(m, this.world.height(this.x + c * x, this.z - s * x, this.gy) - (hr + (hf - hr) * t)); } m -= przeswit(S); this.brzuch = m > 0 && this.lot < .03 ? Math.min(1, m * 8) : 0; if (this.brzuch) { const d = Math.min(Math.abs(this.u), this.brzuch * 5.5 * dt); this.u -= Math.sign(this.u) * d; this.w *= 1 - Math.min(1, this.brzuch * 3 * dt); if (Math.abs(this.u) > 6 && this.dmg.on) this.dmg.ciek = Math.min(1, (this.dmg.ciek || 0) + this.brzuch * dt * .02); } }
   /* przy ciężkim uderzeniu auto przez ok. 0,1 s jeszcze jedzie, a skraca się jego przód albo tył: dzięki temu zgnieciony zderzak dotyka przeszkody, a nie wisi przed nią */
   zgniatanie(dt) { const q = this.zgn; if (!q) return; const p = q.t; q.t = Math.min(1, q.t + dt / .11); const e = 1 - (1 - q.t) ** 3, e0 = 1 - (1 - p) ** 3; this.x += q.x * (e - e0); this.z += q.z * (e - e0); if (q.t >= 1) this.zgn = null; }
   /* impuls w punkcie (układ świata) o normalnej n skierowanej do auta */
