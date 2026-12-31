@@ -9,7 +9,7 @@ export class Lot {
   /* c: stery pilota. Zwraca listę zdarzeń z podwozia */
   licz(dt, c) {
     const S = this.S, wy = this.wy; wy.zdarz.length = 0; this.res += Math.min(dt, .12); while (this.res >= KROK) { this.res -= KROK; this.p0 = [S.p[0], S.p[1], S.p[2]]; this.q0 = S.q; this.env.plyn?.(KROK);
-      let u = c; if (this.pomoc.noga && !c.noga) u = { ...c, kier: clamp((c.kier || 0) + (wy.naZiemi ? 0 : (wy.be || 0) * 2.6 + c.lotki * .18 - (S.w[1] || 0) * 0), -1, 1) }; krok(this.geo, S, u, this.env, KROK, wy);
+      let u = c; if (this.pomoc.noga && !c.noga) { /* nogi pilota: pracują razem z lotkami, ale spóźniają się i nie kasują całego ślizgu */ const n = wy.naZiemi ? 0 : clamp((wy.be || 0) * 2.2 + S.st.lotki * .34, -.8, .8); this.nog = (this.nog || 0) + (n - (this.nog || 0)) * KROK * 4.5; u = { ...c, kier: clamp((c.kier || 0) + this.nog, -1, 1) }; } krok(this.geo, S, u, this.env, KROK, wy);
       const E = S.p[1] + wy.V * wy.V / 19.613; if (this.te !== null) { const w = (E - this.te) / KROK; this.wario += (w - this.wario) * KROK / 1.1; } this.te = E; /* wariometr energii całkowitej: nie reaguje na samo ściągnięcie drążka */ this.warioN += (S.v[1] - this.warioN) * KROK / .8; if (!wy.naZiemi) { this.nMax = Math.max(this.nMax, wy.n); this.nMin = Math.min(this.nMin, wy.n); }
       if (this.lp++ % CO === 0) this.zapisz(); if (!Number.isFinite(S.p[1] + S.q[0] + S.w[0])) { this.kraksa = 'Błąd obliczeń'; break; } }
     return wy.zdarz;

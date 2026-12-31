@@ -248,3 +248,4 @@ Po ponownym wygenerowaniu kafla uruchomić python3 tools/parking_osiedlowy.py. S
 - Naprawiony starszy błąd: drugi start samolotem lub śmigłowcem z menu zawieszał się na ośrodku jazdy (`ja()` w `src/poligonZderzen.js`).
 - Kontrola: `sh tools/stery.sh` z `szybowiec.mjs`, `atmosfera.mjs`, `start.mjs`, `klawisze.mjs` oraz `sh tools/lot.sh`.
 - Uwagi właściciela po pierwszej wersji (toporne, mało dynamiczne, niewidoczne stery, brak dźwięków, klawiatura): nowy model, ugięcie skrzydeł, kamera, dźwięki, trzy tryby klawiatury, ściąga na ekranie. Razem z nimi wyciągarka i hol. Czeka na ocenę.
+- Uwagi po drugiej wersji (brak odczucia szybowca, nabieranie i wytracanie prędkości, widok z kabiny, nitka): pomoc klawiatury nie trzyma już położenia nosa, tylko tłumi; drobne wiry, mniejszy statecznik, trymer na ok. 95 km/h, kamera na sprężynie, nitka liczona z opływu, nowe wnętrze kabiny. Pomiary: `lotnosc.mjs`, `powietrze.mjs`. Czeka na ocenę.

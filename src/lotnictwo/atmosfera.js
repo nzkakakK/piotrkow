@@ -11,13 +11,13 @@ function szum(x, y, z, s) {
   const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = x - i, v = y - j, w = z - k, f = t => t * t * t * (t * (t * 6 - 15) + 10), a = f(u), b = f(v), c = f(w), g = (di, dj, dk) => { const h = hasz(i + di, j + dj, k + dk, s) * PI2, q = hasz(i + di, j + dj, k + dk, s + 71) * 2 - 1, r = Math.sqrt(1 - q * q); return r * Math.cos(h) * (u - di) + r * Math.sin(h) * (v - dj) + q * (w - dk); };
   return 3.9 * lerp(lerp(lerp(g(0, 0, 0), g(1, 0, 0), a), lerp(g(0, 1, 0), g(1, 1, 0), a), b), lerp(lerp(g(0, 0, 1), g(1, 0, 1), a), lerp(g(0, 1, 1), g(1, 1, 1), a), b), c);
 }
-const SK = [[38, .30], [95, .36], [240, .42], [620, .46]]; /* skala wirów [m] i ich udział; suma kwadratów około .6 */
+const SK = [[9, .28], [19, .36], [38, .43], [95, .44], [240, .42], [620, .46]]; /* skala wirów [m] i ich udział według prawa 5/3: energia maleje z rozmiarem. Najmniejsze czuć jako stuki i drżenie, średnie kołyszą skrzydłami, duże unoszą i duszą */
 const OCZKO = 950, ZYCIE = 1150; /* siatka źródeł termiki [m] i długość życia komina [s] */
 export class Atmosfera {
   /* o.teren(x, z): wysokość gruntu; o.grunt(x, z): { g: nagrzewanie 0..1, z0: szorstkość [m] } */
   constructor(o = {}) {
     this.teren = o.teren || (() => 0); this.grunt = o.grunt || (() => ({ g: .5, z0: .05 })); this.t = o.t ?? 5000; this.kom = new Map(); this.krok = 0;
-    this.P = { kier: 250, wiatr: 4, T0: 22, p0: 1015, slonce: .75, turb: 1, termika: 1, podstawa: 1300, ...o.P }; /* kier: skąd wieje [stopnie]; wiatr: 10 m nad ziemią [m/s]; podstawa: wysokość podstaw chmur nad terenem [m] */
+    this.P = { kier: 250, wiatr: 4, T0: 22, p0: 1015, slonce: .75, turb: 1, spokoj: 1, termika: 1, podstawa: 1300, ...o.P }; /* kier: skąd wieje [stopnie]; wiatr: 10 m nad ziemią [m/s]; podstawa: wysokość podstaw chmur nad terenem [m] */
     this.ust();
   }
   ustaw(p) { Object.assign(this.P, p); this.ust(); }
@@ -48,8 +48,9 @@ export class Atmosfera {
     const P = this.P, w = wy.w ||= [0, 0, 0], a = this._a ||= [0, 0], h = Math.max(0, y - this.teren(x, z)), sz = this.grunt(x, z).z0; this.sredni(h, a); const zb = this.zbocze(x, h, z, a), te = this.termika(x, h, z), us = .4 * P.wiatr / Math.log(10 / clamp(sz, .005, 1.2)), zi = P.podstawa, zz = clamp(h / zi, 0, 1.2), kon = this.ww * P.termika;
     /* odchylenia prędkości: część mechaniczna słabnie z wysokością, konwekcyjna rośnie w dolnej części warstwy. Duże kominy liczone są osobno, tu zostaje drobna część */
     const mech = Math.exp(-h / 380), sw = Math.sqrt((1.25 * us * mech) ** 2 + .30 * kon * kon * Math.cbrt(zz) ** 2 * Math.max(0, 1 - .8 * zz) ** 2) * P.turb, su = Math.sqrt((2.3 * us * mech) ** 2 + .12 * kon * kon * (zz < 1 ? 1 : Math.max(0, 1 - 5 * (zz - 1)))) * P.turb;
-    let u = 0, v = 0, q = 0; if (P.turb > 0) { /* wiry niesie średni wiatr: stojąc czuje się podmuchy, lecąc przecina się je szybciej */ const X = x - this.nies(0), Z = z - this.nies(1); for (let i = 0; i < 4; i++) { const [L, k] = SK[i], b = 1 / L, t = this.t * .35 / L * 3, m = sst(.08, .9, h / L) /* przy ziemi wiry większe od wysokości nie mają składowej pionowej */; if (su > .001) { u += k * szum(X * b, h * b * 1.4 + t, Z * b, 31 + i); v += k * szum(X * b + 40, h * b * 1.4 + t, Z * b, 41 + i); } if (sw > .001) q += k * m * szum(X * b, h * b + t, Z * b + 80, 51 + i); } }
-    w[0] = a[0] + u * su * 1.25; w[1] = zb + te + q * sw * 1.3; w[2] = a[1] + v * su * 1.25; wy.ro = gestosc(y, P.T0, P.p0); wy.te = te; wy.zb = zb; wy.tu = q * sw * 1.3; wy.h = h; return wy;
+    /* burzliwość jest nierówna: spokojne płaty, a w kominach i na ich brzegach wrze */ const zyw = P.turb > 0 ? (1 + .45 * szum((x - this.nies(0)) / 420, h / 300, (z - this.nies(1)) / 420, 91) + .85 * sst(.25, 2.2, Math.abs(te))) * P.spokoj : 0;
+    let u = 0, v = 0, q = 0, dr = 0; if (P.turb > 0) { /* wiry niesie średni wiatr: stojąc czuje się podmuchy, lecąc przecina się je szybciej */ const X = x - this.nies(0), Z = z - this.nies(1); for (let i = 0; i < SK.length; i++) { const [L, k] = SK[i], b = 1 / L, t = this.t * .35 / L * 3, m = sst(.08, .9, h / L) /* przy ziemi wiry większe od wysokości nie mają składowej pionowej */; if (su > .001) { u += k * szum(X * b, h * b * 1.4 + t, Z * b, 31 + i); v += k * szum(X * b + 40, h * b * 1.4 + t, Z * b, 41 + i); } if (sw > .001) { const s = k * m * szum(X * b, h * b + t, Z * b + 80, 51 + i); q += s; if (i > 1 && i < 4) dr += s; } } }
+    const tm = te > 0 ? te * clamp(1 + .55 * dr, .4, 1.7) : te; /* komin nie jest gładki: rdzeń pulsuje bąblami */ w[0] = a[0] + u * su * zyw * 1.25; w[1] = zb + tm + q * sw * zyw * 1.3; w[2] = a[1] + v * su * zyw * 1.25; wy.ro = gestosc(y, P.T0, P.p0); wy.te = te; wy.zb = zb; wy.tu = q * sw * zyw * 1.3; wy.h = h; return wy;
   }
   /* droga, którą wiry przebyły z wiatrem (całkowana, żeby zmiana wiatru nie przesuwała ich skokiem) */
   nies(k) { return (this.dr ||= [0, 0])[k]; }
@@ -58,4 +59,4 @@ export class Atmosfera {
 /* nagrzewanie i szorstkość według nawierzchni gry (kody z rastrów kafli i mapy) */
 export const GRUNT = { 0: [.95, .02], 1: [.95, .02], 2: [.95, .05], 3: [.85, .3], 4: [.85, .3], 5: [.8, .3], 7: [.82, .02], 8: [.05, .0005], 9: [.92, .01], 10: [.42, .6], 11: [.55, .03], 12: [.38, .9], 13: [.60, .04], 14: [.45, .4], 15: [.8, .5] };
 /* pora dnia, chmury i mokry grunt wyznaczają siłę słońca oraz wysokość warstwy wymieszanej */
-export function pogodaNaNiebo(w, elew, godz, mokro = 0, snieg = 0) { const sl = Math.max(0, Math.sin(elew * Math.PI / 180)) / .86, op = clamp(1 - .92 * clamp(w.ov, 0, 1) - .35 * w.rain - w.snow, 0, 1), dzien = sst(8, 13.5, godz) * (1 - .55 * sst(17, 20.5, godz)); return { slonce: clamp(sl * op * (1 - .55 * mokro) * (1 - .7 * snieg), 0, 1), podstawa: lerp(350, 1500, dzien * lerp(.55, 1, op)), wiatr: 1.2 + w.wind * 2.6, T0: (snieg > .3 ? -2 : 17) + 8 * sl * op }; }
+export function pogodaNaNiebo(w, elew, godz, mokro = 0, snieg = 0) { const sl = Math.max(0, Math.sin(elew * Math.PI / 180)) / .86, op = clamp(1 - .92 * clamp(w.ov, 0, 1) - .35 * w.rain - w.snow, 0, 1), dzien = sst(8, 13.5, godz) * (1 - .55 * sst(17, 20.5, godz)); return { slonce: clamp(sl * op * (1 - .55 * mokro) * (1 - .7 * snieg), 0, 1), podstawa: lerp(350, 1500, dzien * lerp(.55, 1, op)), wiatr: 1.2 + w.wind * 2.6, /* wieczorem i pod pełnym zachmurzeniem powietrze się wygładza */ spokoj: lerp(.45, 1, sst(.04, .45, sl * op)), T0: (snieg > .3 ? -2 : 17) + 8 * sl * op }; }

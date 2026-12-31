@@ -10,15 +10,15 @@ export const PUCHACZ = {
     /* profil Wortmann [D]; współczynniki [S] dopasowane do prędkości przeciągnięcia i krzywej opadania */
     prof: { a: 6.05, a0: -4.3 * st, max: 1.72, min: -.95, cd: .0073, k: .0050, clo: .55, cm: -.095, mie: 2.2 * st },
     lotka: { od: .56, do: .97, tau: .47, gora: 30 * st, dol: 15 * st /* [S] */ },
-    hamulec: { od: .30, do: .50, cda: 1.18, dcl: .75 } /* [S] płyty nad i pod skrzydłem */ },
+    hamulec: { od: .30, do: .50, cda: 1.75, dcl: .75 } /* [S] płyty nad i pod skrzydłem */ },
   ugiecie: { k: 2650, m: 9.5, tl: .03, cz: .72 } /* [S] końcówka unosi się ok. 25 cm w locie prostym, własne drgania 2,7 Hz */,
-  poziomy: { b: 4.2 /* [D] */, S: 2.0 /* [S] skuteczna */, x: 5.42, y: .42 /* [S] usterzenie krzyżowe [D] */, klin: -.9 * st, a: 4.35, max: 1.2, cd: .009, tau: .74, gora: 35 * st, dol: 20 * st },
-  pionowy: { h: 1.5, S: 2.1 /* [S] */, x: 5.55, y: .48, a: 3.0, max: 1.1, cd: .010, tau: .42, wych: 30 * st },
-  kadlub: { cda: .060 /* [S] opór kadłuba i połączeń, dopasowany do krzywej opadania */, obj: 1.7, bok: [[-1.55, .9, .8], [.1, 1.45, 1], [2.6, .95, .62], [4.4, .7, .45]] /* [położenie, pole boczne, pole od dołu] [S] */, dl: 8.38 /* [D] */, nos: -2.32 },
+  poziomy: { b: 4.2 /* [D] */, S: 2.0 /* [S] skuteczna */, x: 5.42, y: .42 /* [S] usterzenie krzyżowe [D] */, klin: .9 * st, a: 4.7, strugi: 1.5 /* odchylenie strug za skrzydłem względem prędkości indukowanej na skrzydle */, max: 1.2, cd: .009, tau: .74, gora: 35 * st, dol: 20 * st },
+  pionowy: { h: 1.5, S: 1.4 /* [S] pole i skuteczność steru dobrane do ślizgu: lotki bez nogi odchylają nos o kilkanaście stopni */, x: 5.55, y: .48, a: 2.9, max: 1.1, cd: .010, tau: .62, wych: 30 * st },
+  kadlub: { cda: .060 /* [S] opór kadłuba i połączeń, dopasowany do krzywej opadania */, obj: 1.4, bok: [[-1.55, .9, .8], [.1, 1.45, 1], [2.6, .95, .62], [4.4, .7, .45]] /* [położenie, pole boczne, pole od dołu] [S] */, dl: 8.38 /* [D] */, nos: -2.32 },
   podwozie: { /* [S] położenia, sztywności i tłumienia */
     kola: [{ n: 'główne', x: .47, y: -.74, z: 0, k: 62000, c: 5200, mu: .028, bok: .75, ham: .5 }, { n: 'przednie', x: -1.42, y: -.67, z: 0, k: 42000, c: 3400, mu: .032, bok: .55 }, { n: 'ogon', x: 5.45, y: -.06, z: 0, k: 26000, c: 1500, mu: .22, bok: .4 }],
     plozy: [{ n: 'lewe skrzydło', x: .2, y: .60, z: -8.2, k: 5200, c: 520, mu: .32, bok: .32 }, { n: 'prawe skrzydło', x: .2, y: .60, z: 8.2, k: 5200, c: 520, mu: .32, bok: .32 }, { n: 'nos', x: -2.1, y: -.24, z: 0, k: 50000, c: 5000, mu: .5, bok: .5, kraksa: 1 }, { n: 'grzbiet', x: .3, y: .75, z: 0, k: 50000, c: 5000, mu: .5, bok: .5, kraksa: 1 }, { n: 'statecznik', x: 5.6, y: 1.28, z: 0, k: 20000, c: 2000, mu: .5, bok: .5, kraksa: 1 }],
-    oko: [-1.25, .40, 0] },
+    oko: [-1.27, .465, 0] },
   /* prędkości w km/h przyrządowej: nie przekraczać, rozrzut (burzliwe powietrze), manewrowa, wyciągarka [D] */
   V: { ne: 215, ra: 160, a: 150, w: 110, dosk: 85, opad: 75 }, n_: [5.3, -2.65] /* [D] */,
   drazek: { sila: 230, k: 1 } /* [S] największa siła pilota na drążku */,

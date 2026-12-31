@@ -8,7 +8,7 @@ Zasada nadrzędna: najpierw jakość fundamentów, później ilość zawartości
 | --- | --- | --- |
 | 0.1 fundament aerodynamiczny | model, silnik lotu, stery, przeciągnięcie, korkociąg, start z zadanej wysokości, diagnostyka | zrobione, do oceny właściciela |
 | 0.2 powietrze | wiatr, podmuchy, turbulencja, kominy, duszenia, zbocza, wpływ słońca i podłoża | zrobione, do oceny właściciela |
-| 0.3 jakość pilotażu | kabina, przyrządy, trymer, hamulce, animacje, dźwięki, kamery, kontakt z ziemią | druga wersja: nowy model, kamera, dźwięki, klawiatura; do oceny właściciela |
+| 0.3 jakość pilotażu | kabina, przyrządy, trymer, hamulce, animacje, dźwięki, kamery, kontakt z ziemią | trzecia wersja: energia i stateczność, drobna turbulencja, nitka, poprawiona kabina i kamera; do oceny właściciela |
 | 0.4 operacje na lotnisku | hangar, wypchnięcie, wyciągarka, lina, hol za samolotem, pełny lot od startu do lądowania | wyciągarka, lina i hol zrobione, do oceny; hangar i wypychanie nie zaczęte |
 | 0.5 szybownictwo | szkolenie, instruktor, licencja SPL, przeloty, dziennik lotów, szybowce innych pilotów | nie zaczęte |
 
@@ -39,7 +39,7 @@ Bryła sztywna o sześciu stopniach swobody. Skrzydło ma 20 pasów, każdy z w�
 
 ### Atmosfera (`atmosfera.js`)
 
-Jedno ciągłe pole w przestrzeni i czasie: ten sam punkt o tej samej chwili daje zawsze ten sam ruch powietrza. Wiatr rośnie z wysokością zależnie od szorstkości podłoża. Kominy powstają nad gruntem, który lepiej się nagrzewa (z mapy miasta), żyją ok. 19 minut, dryfują z wiatrem i mają wokół duszenia. Suma ruchu pionowego jest zerowa. Turbulencja jest polem nieruchomym względem powietrza. Chmury kłębiaste stoją nad prawdziwymi kominami.
+Jedno ciągłe pole w przestrzeni i czasie: ten sam punkt o tej samej chwili daje zawsze ten sam ruch powietrza. Wiatr rośnie z wysokością zależnie od szorstkości podłoża. Kominy powstają nad gruntem, który lepiej się nagrzewa (z mapy miasta), żyją ok. 19 minut, dryfują z wiatrem i mają wokół duszenia. Suma ruchu pionowego jest zerowa. Turbulencja jest polem nieruchomym względem powietrza, z wirami od 9 do 620 m: małe stukają, średnie kołyszą skrzydłami, duże unoszą i duszą. Mocniejsza jest w kominach i na ich brzegach, a wieczorem i pod chmurami cichnie. Chmury kłębiaste stoją nad prawdziwymi kominami.
 
 ## Dlaczego Puchacz
 
@@ -80,7 +80,7 @@ Pad jest podstawą: lewa gałka drążek, LT i RT nogi, RB i LB hamulce aerodyna
 
 Klawiatura ma trzy tryby, przełącza je T:
 
-- **Wspomagane** (domyślne): klawisz rusza drążkiem, im dłużej trzymany, tym dalej, Shift od razu do oporu. Po puszczeniu szybowiec utrzymuje położenie, w zakręcie nos sam idzie po łuku, a gdy brakuje prędkości, opada. Nic nie jest zablokowane: pętla, beczka, przeciągnięcie i korkociąg są możliwe.
+- **Wspomagane** (domyślne): klawisz rusza drążkiem, im dłużej trzymany, tym dalej, Shift od razu do oporu. Po puszczeniu drążek wraca do położenia z trymera, a resztę robi płatowiec: nadmiar prędkości sam unosi nos, brak go opuszcza, podmuch przechyla. Ręka tylko lekko tłumi kołysanie, dociąga w zakręcie, powoli prostuje skrzydło i popuszcza powyżej ok. 4 g. Nic nie jest zablokowane: pętla, beczka, przeciągnięcie i korkociąg są możliwe.
 - **Pełne**: klawisze to wprost wychylenia sterów.
 - **Proste**: zadaje się przechył i prędkość.
 
@@ -105,6 +105,24 @@ Z klawiatury (poza trybem pełnym) i z włączonym instruktorem układ prowadzi 
 - Szybkość przechylania zależy od prędkości: 18°/s przy 80, 26 przy 110 i 35 przy 150 km/h.
 - Dźwięki: wariometr słychać w każdym widoku, przerywany ton w noszeniu, niski w mocnym duszeniu; ostrzeżenie o prędkości, zamki hamulców, ząbki trymera, trzeszczenie skorupy, koło, zaczep, pęknięcie liny.
 
+- Kamera z tyłu leci na sprężynie za torem lotu, więc widać podmuchy, noszenie i ślizg.
+- Nitka na osłonie (`nitka.js`) to łańcuch punktów niesiony przez opływ, przylepiony do szkła. Pokazuje ślizg z przesadą (powietrze przyspiesza nad kabiną), łopocze z prędkością, na postoju opada. Ten sam rachunek czytają sprawdziany.
+
+### Zachowanie w liczbach (`lotnosc.mjs`, `powietrze.mjs`, dwie osoby, jeśli nie podano inaczej)
+
+Wartości pól usterzenia i siły hamulców są dobrane [S], nie pochodzą z dokumentów.
+
+| Próba | Wynik |
+| --- | --- |
+| neutralny drążek, trymer na zero | ok. 100 km/h |
+| 90 → 160 km/h w nurkowaniu 20° | 7,2 s i 82 m (z samej energii 69 m, reszta to opór) |
+| 168 → 87 km/h w locie poziomym | 57 s |
+| świeca z 200 do 86 km/h | +111 m (z samej energii 128 m) |
+| przejście 45° na −45° przy 95 km/h | 4,1 s, bez nóg ślizg do 14° |
+| pełne hamulce przy 90 km/h | opadanie 4,2 m/s |
+| lot na wprost w słoneczne popołudnie, 500 m | przeciążenie 0,7 do 1,3, nitka do 8° |
+| to samo wieczorem | przeciążenie 0,9 do 1,2, nitka do 3° |
+
 ## Tryb testowy (klawisz K, na padzie X)
 
 Start z dowolnej wysokości i prędkości, masy załogi, wiatr, turbulencja, noszenia, słońce, podstawa chmur, temperatura, wektory sił, kominy, strzałki ruchu powietrza, ślad lotu, odczyty na żywo, powtórka z regulacją tempa i dowolną kamerą, plik CSV z zapisem lotu oraz lot wzorcowy rysowany białą linią do porównywania zmian.
@@ -113,6 +131,8 @@ Start z dowolnej wysokości i prędkości, masy załogi, wiatr, turbulencja, nos
 
 - `sh tools/stery.sh szybowiec.mjs`: osiągi, przeciągnięcie, korkociąg, lądowanie, postój.
 - `sh tools/stery.sh atmosfera.mjs`: ciągłość pola, zerowa suma ruchu pionowego, krążenie w kominie, niezależność od liczby klatek.
+- `sh tools/stery.sh lotnosc.mjs`: pomiar zachowania płatowca: stateczność, energia, przechylanie, ślizg.
+- `sh tools/stery.sh powietrze.mjs`: ile ruchu powietrza czuć w locie i co pokazuje nitka.
 - `sh tools/lot.sh`: samolot i śmigłowiec na dawnym modelu.
 
 ## Plan
