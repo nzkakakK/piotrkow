@@ -185,3 +185,10 @@ Po ponownym wygenerowaniu kafla uruchomić python3 tools/parking_osiedlowy.py. S
 - Ryzyko śmierci: głowa z HIC (rozszerzone krzywe Prasada i Mertza), klatka z przeciążenia 3 ms, reszta z wciśnięcia kabiny. Mnożniki dla pozostałych miejsc są szacunkiem, bez danych pomiarowych.
 - Usunięte modele: burtowy, ciężarówka, śmieciarka, kangoo, citaro. Trzy pierwsze zostały w fizyce, bo korzystają z nich zestawy z naczepą.
 - Menu ośrodka: Enter w aucie na terenie ośrodka, zatrzymanie przy recepcji albo hali, F przy drzwiach pieszo (gra sama sadza gracza w aucie). W hali kursor jest wolny. Programy i zestawy testów: `src/programy.js`, kontrola `sh tools/stery.sh programy.mjs`.
+- Poligon zderzeń (`src/arena.js`) używa tej samej klasy `Car` co gracz. „Co by było, gdyby…” odtwarza nagrane ruchy kierowcy z innym autem, prędkością albo podłożem.
+- Krzaki i żywopłoty mają siłę gięcia (`gest`) i drogę położenia (`dlu`) w `src/szkody.js`, nie są ścianą. Łączny opór roślin ma limit. Położona część żywopłotu już nie trzyma.
+- Lekkie przedmioty (kosze, znaki, słupki) pchane powoli przewracają się po przekroczeniu progu `pch`.
+- Zaparkowane auto po uderzeniu staje się pełnym autem (`src/ruszone.js`): sunie na ręcznym, obraca się, może trafić następne, potem zasypia w nowym miejscu.
+- Ruszanie pod górę: hamulce trzymają, dopóki silnik nie uciągnie auta (`trzyma`), a sprzęgło pozwala wejść na obroty (`slz`). Na płaskim osiągi się nie zmieniły.
+- Wynik jazdy nie zależy od liczby klatek na sekundę (`tools/klatki.mjs`).
+- Audyt mapy: automat jeździł z pełnym gazem w kilkudziesięciu miejscach Laguną i maluchem. Szukał zakleszczeń, skoków wysokości, wystrzeleń i błędów liczb. Zostało jedno rzadkie zaklinowanie między ścianami bliżej siebie niż długość auta (okolice 3850, 1550). Gra podpowiada wtedy klawisz R.
