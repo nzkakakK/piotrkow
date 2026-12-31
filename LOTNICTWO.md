@@ -8,7 +8,7 @@ Zasada nadrzędna: najpierw jakość fundamentów, później ilość zawartości
 | --- | --- | --- |
 | 0.1 fundament aerodynamiczny | model, silnik lotu, stery, przeciągnięcie, korkociąg, start z zadanej wysokości, diagnostyka | zrobione, do oceny właściciela |
 | 0.2 powietrze | wiatr, podmuchy, turbulencja, kominy, duszenia, zbocza, wpływ słońca i podłoża | zrobione, do oceny właściciela |
-| 0.3 jakość pilotażu | kabina, przyrządy, trymer, hamulce, animacje, dźwięki, kamery, kontakt z ziemią | trzecia wersja: energia i stateczność, drobna turbulencja, nitka, poprawiona kabina i kamera; do oceny właściciela |
+| 0.3 jakość pilotażu | kabina, przyrządy, trymer, hamulce, animacje, dźwięki, kamery, kontakt z ziemią | czwarta wersja: rachunek energii i kominów, widoczne stery i prądy, wskaźnik piszczyka; do oceny właściciela |
 | 0.4 operacje na lotnisku | hangar, wypchnięcie, wyciągarka, lina, hol za samolotem, pełny lot od startu do lądowania | wyciągarka, lina i hol zrobione, do oceny; hangar i wypychanie nie zaczęte |
 | 0.5 szybownictwo | szkolenie, instruktor, licencja SPL, przeloty, dziennik lotów, szybowce innych pilotów | nie zaczęte |
 
@@ -40,6 +40,10 @@ Bryła sztywna o sześciu stopniach swobody. Skrzydło ma 20 pasów, każdy z w�
 ### Atmosfera (`atmosfera.js`)
 
 Jedno ciągłe pole w przestrzeni i czasie: ten sam punkt o tej samej chwili daje zawsze ten sam ruch powietrza. Wiatr rośnie z wysokością zależnie od szorstkości podłoża. Kominy powstają nad gruntem, który lepiej się nagrzewa (z mapy miasta), żyją ok. 19 minut, dryfują z wiatrem i mają wokół duszenia. Suma ruchu pionowego jest zerowa. Turbulencja jest polem nieruchomym względem powietrza, z wirami od 9 do 620 m: małe stukają, średnie kołyszą skrzydłami, duże unoszą i duszą. Mocniejsza jest w kominach i na ich brzegach, a wieczorem i pod chmurami cichnie. Chmury kłębiaste stoją nad prawdziwymi kominami.
+
+Komin ma równy rdzeń, wyraźny brzeg i szerokie, słabe duszenie dookoła (`profilK`). Słoneczne popołudnie daje w rdzeniu 2,5 do 3,8 m/s, więc krążąc zyskuje się ok. 1 do 2 m/s, na 200 m rzadko ponad 1. Duże wiry turbulencji są w pionie stłumione, żeby poza kominem nic długo nie niosło.
+
+**Widoczne prądy (`prady.js`, klawisz V):** smużki w kominach do 3 km i 230 m wokół szybowca. Położenie, szybkość i siła pochodzą z tej samej atmosfery, którą czuje szybowiec, tylko bez turbulencji. Żółte i pomarańczowe idą w górę, niebieskie w dół.
 
 ## Dlaczego Puchacz
 
@@ -76,7 +80,7 @@ Znane odchyłki: z wysuniętymi hamulcami przeciągnięcie wypada ok. 58 i 65 km
 
 ## Sterowanie
 
-Pad jest podstawą: lewa gałka drążek, LT i RT nogi, RB i LB hamulce aerodynamiczne, krzyżak góra i dół trymer, B trymuje w bieżącym położeniu drążka, A hamulec koła, prawa gałka rozglądanie, R3 patrz przed siebie, L3 znaczniki miejsc, krzyżak w lewo od nowa, w prawo mapa, X panel testowy, View kamera.
+Pad jest podstawą: lewa gałka drążek, LT i RT nogi, RB i LB hamulce aerodynamiczne, krzyżak góra i dół trymer, B trymuje w bieżącym położeniu drążka, A hamulec koła, prawa gałka rozglądanie, R3 patrz przed siebie, L3 kolejno miejsca, prądy, wyłączone, krzyżak w lewo od nowa, w prawo mapa, X panel testowy, View kamera.
 
 Klawiatura ma trzy tryby, przełącza je T:
 
@@ -84,7 +88,7 @@ Klawiatura ma trzy tryby, przełącza je T:
 - **Pełne**: klawisze to wprost wychylenia sterów.
 - **Proste**: zadaje się przechył i prędkość.
 
-Układ: prawa ręka na strzałkach (drążek), lewa na A D (nogi), W S (hamulce), Z X (trymer), Q (trymuj tu), Spacja (wyrównanie, na ziemi hamulec koła), E (odczep linę), 1 i 2 (wyciągarka, hol), C kamera, N znaczniki, K panel, H ściąga. Panel pozwala przenieść drążek na WASD i odwrócić górę z dołem. Ściąga z lewej strony pokazuje klawisze i rzeczywiste położenie sterów, H zmienia ją na sam schemat albo chowa.
+Układ: prawa ręka na strzałkach (drążek), lewa na A D (nogi), W S (hamulce), Z X (trymer), Q (trymuj tu), Spacja (wyrównanie, na ziemi hamulec koła), E (odczep linę), 1 i 2 (wyciągarka, hol), C kamera, N miejsca i odległości, V prądy, J opis piszczyka, K panel, H ściąga. Panel pozwala przenieść drążek na WASD i odwrócić górę z dołem. Ściąga z lewej strony pokazuje klawisze i rzeczywiste położenie sterów, H zmienia ją na sam schemat albo chowa. Pod drążkiem jest szybowiec widziany od tyłu z ruchomymi powierzchniami. Na modelu wszystko, co się rusza, jest pomarańczowe, a płyty hamulców czerwone.
 
 ## Start z ziemi (`lina.js`, `ziemia.js`)
 
@@ -97,6 +101,19 @@ Lina to łańcuch mas połączonych sprężyście, z ciężarem, oporem powietrz
 | hol do 600 m | ok. 3,5 min, 3,2 m/s |
 
 Z klawiatury (poza trybem pełnym) i z włączonym instruktorem układ prowadzi po torze startu, a gracz poprawia. Z pada startuje się samemu. Limity 110 km/h za wyciągarką i 150 km/h za samolotem oraz bezpiecznik: [karta danych BGA](https://members.gliding.co.uk/wp-content/uploads/sites/3/2015/04/Puchacz-Data-sheet1.pdf).
+
+## Piszczyk (`dzwiek.js`, `piszczyk.js`)
+
+Dźwiękowy wariometr energii całkowitej: tylko informuje, nie zmienia lotu, na samo ściągnięcie drążka nie reaguje. Opóźnienie ok. 1,5 s.
+
+| Wskazanie | Dźwięk |
+| --- | --- |
+| powyżej +0,1 m/s | pikanie, szybsze i wyższe w mocniejszym prądzie |
+| −0,35 do +0,1 | rzadkie tykanie |
+| −1,7 do −0,35 | cisza, zwykłe opadanie |
+| poniżej −1,7 | niski ciągły ton |
+
+Pasek nad zegarami (w kabinie z prawej na dole) ma skalę ±3, ±6 albo ±10 m/s dobieraną do siły prądu, kreskę wartości chwilowej, trójkąt średniej i lampkę zapalaną razem z dźwiękiem. Progi dźwięku, paska i opisu są jedne (`PROG`). J otwiera opis.
 
 ## Odczucie lotu (`wrazenia.js`, `dzwiek.js`)
 
@@ -123,6 +140,22 @@ Wartości pól usterzenia i siły hamulców są dobrane [S], nie pochodzą z dok
 | lot na wprost w słoneczne popołudnie, 500 m | przeciążenie 0,7 do 1,3, nitka do 8° |
 | to samo wieczorem | przeciążenie 0,9 do 1,2, nitka do 3° |
 
+### Rachunek energii (`bilans.mjs`, dwie osoby)
+
+| Próba | Wynik |
+| --- | --- |
+| opadanie w spokoju przy 75, 95, 143, 200 km/h | 0,73, 0,87, 2,00, 5,04 m/s |
+| największa doskonałość | ok. 30 przy 85 do 95 km/h |
+| krążenie 30°, 45°, 60° | 1,04, 1,46, 2,44 m/s |
+| pompowanie i szarpanie sterami | nigdy nie dodaje energii |
+| przelot na wprost w słońcu | średnio −0,92 m/s (w spokoju −0,86) |
+| noszenie poza kominami | 0,3 do 0,4% drogi |
+| puszczony drążek | wraca do 91 do 94 km/h |
+| ślizg pełną nogą przy 90 km/h | opadanie 2,4 m/s |
+| pełne hamulce w locie poziomym | ze 150 do 89 km/h w 6 s |
+
+Poprawione po uwadze właściciela: ponad połowa noszeń była poza kominami (przypadkowe duże wiry), ślizg hamował za słabo (1,9 m/s), a szybowiec z puszczonym drążkiem wracał do 103 km/h.
+
 ## Tryb testowy (klawisz K, na padzie X)
 
 Start z dowolnej wysokości i prędkości, masy załogi, wiatr, turbulencja, noszenia, słońce, podstawa chmur, temperatura, wektory sił, kominy, strzałki ruchu powietrza, ślad lotu, odczyty na żywo, powtórka z regulacją tempa i dowolną kamerą, plik CSV z zapisem lotu oraz lot wzorcowy rysowany białą linią do porównywania zmian.
@@ -133,6 +166,7 @@ Start z dowolnej wysokości i prędkości, masy załogi, wiatr, turbulencja, nos
 - `sh tools/stery.sh atmosfera.mjs`: ciągłość pola, zerowa suma ruchu pionowego, krążenie w kominie, niezależność od liczby klatek.
 - `sh tools/stery.sh lotnosc.mjs`: pomiar zachowania płatowca: stateczność, energia, przechylanie, ślizg.
 - `sh tools/stery.sh powietrze.mjs`: ile ruchu powietrza czuć w locie i co pokazuje nitka.
+- `sh tools/stery.sh bilans.mjs`: skąd bierze się każdy metr wysokości, hamowanie, wyważenie.
 - `sh tools/lot.sh`: samolot i śmigłowiec na dawnym modelu.
 
 ## Plan
