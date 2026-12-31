@@ -1,0 +1,61 @@
+// Atmosfera lotniska i okolicy: wiatr, jego wzrost z wysokością, podmuchy, turbulencja, noszenia termiczne i zboczowe. Bez zależności od grafiki.
+// Wszystko jest funkcją miejsca i czasu: dwa szybowce w tym samym punkcie i o tej samej chwili czują dokładnie to samo powietrze, a wartości zmieniają się w sposób ciągły.
+import { clamp, lerp, sst } from './wek.js';
+const PI2 = Math.PI * 2;
+/* wzorcowa atmosfera przeliczona na zadaną temperaturę i ciśnienie przy ziemi */
+export const gestosc = (y, T0 = 15, p0 = 1013.25) => { const T = T0 + 273.15, k = Math.max(.2, 1 - .0065 * y / T); return p0 * 100 / (287.05 * T) * k ** 4.2559; };
+export const cisnienie = (y, T0 = 15, p0 = 1013.25) => p0 * Math.max(.2, 1 - .0065 * y / (T0 + 273.15)) ** 5.2559;
+const hasz = (i, j, k, s) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k, 2147483647) ^ Math.imul(s, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+/* szum przestrzenny o ciągłej pierwszej i drugiej pochodnej, wartość skuteczna około 1 */
+function szum(x, y, z, s) {
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = x - i, v = y - j, w = z - k, f = t => t * t * t * (t * (t * 6 - 15) + 10), a = f(u), b = f(v), c = f(w), g = (di, dj, dk) => { const h = hasz(i + di, j + dj, k + dk, s) * PI2, q = hasz(i + di, j + dj, k + dk, s + 71) * 2 - 1, r = Math.sqrt(1 - q * q); return r * Math.cos(h) * (u - di) + r * Math.sin(h) * (v - dj) + q * (w - dk); };
+  return 3.9 * lerp(lerp(lerp(g(0, 0, 0), g(1, 0, 0), a), lerp(g(0, 1, 0), g(1, 1, 0), a), b), lerp(lerp(g(0, 0, 1), g(1, 0, 1), a), lerp(g(0, 1, 1), g(1, 1, 1), a), b), c);
+}
+const SK = [[38, .30], [95, .36], [240, .42], [620, .46]]; /* skala wirów [m] i ich udział; suma kwadratów około .6 */
+const OCZKO = 950, ZYCIE = 1150; /* siatka źródeł termiki [m] i długość życia komina [s] */
+export class Atmosfera {
+  /* o.teren(x, z): wysokość gruntu; o.grunt(x, z): { g: nagrzewanie 0..1, z0: szorstkość [m] } */
+  constructor(o = {}) {
+    this.teren = o.teren || (() => 0); this.grunt = o.grunt || (() => ({ g: .5, z0: .05 })); this.t = o.t ?? 5000; this.kom = new Map(); this.krok = 0;
+    this.P = { kier: 250, wiatr: 4, T0: 22, p0: 1015, slonce: .75, turb: 1, termika: 1, podstawa: 1300, ...o.P }; /* kier: skąd wieje [stopnie]; wiatr: 10 m nad ziemią [m/s]; podstawa: wysokość podstaw chmur nad terenem [m] */
+    this.ust();
+  }
+  ustaw(p) { Object.assign(this.P, p); this.ust(); }
+  ust() { const P = this.P, a = P.kier * Math.PI / 180; this.d = [-Math.sin(a), Math.cos(a)]; this.ww = P.slonce > .02 && P.termika > 0 ? Math.cbrt(9.81 / (P.T0 + 273) * .24 * P.slonce * P.podstawa) : 0; /* skala prędkości konwekcji Deardorffa */ this.kom.clear(); if (this.bl) this.bl.x = 1e9; }
+  /* średni wiatr na wysokości h nad ziemią: prawo potęgowe do 350 m, wyżej wolniej; z wysokością skręca w prawo */
+  sredni(h, wy) { const P = this.P, k = h <= 350 ? (Math.max(h, .3) / 10) ** .17 : 35 ** .17 * (1 + .10 * Math.log(h / 350)), s = 18 * Math.PI / 180 * sst(20, 700, h), c = Math.cos(s), n = Math.sin(s), v = P.wiatr * k; wy[0] = (this.d[0] * c - this.d[1] * n) * v; wy[1] = (this.d[1] * c + this.d[0] * n) * v; return wy; }
+  /* źródło w oczku siatki: najcieplejszy z kilkunastu losowych punktów. Każdy komin rodzi się, dojrzewa i gaśnie, po nim następny z tego samego albo innego miejsca */
+  komin(i, j) {
+    const n0 = hasz(i, j, 3, 5), faza = this.t / ZYCIE + n0, nr = Math.floor(faza), key = i + ',' + j; let K = this.kom.get(key); if (!K || K.nr !== nr) { let b = null; for (let k = 0; k < 14; k++) { const x = (i + .08 + .84 * hasz(i, j, k, 11 + nr * 7)) * OCZKO, z = (j + .08 + .84 * hasz(i, j, k, 12 + nr * 7)) * OCZKO, g = this.grunt(x, z).g + .12 * hasz(i, j, k, 13 + nr * 7); if (!b || g > b.g) b = { x, z, g }; } const los = hasz(i, j, nr, 21); K = { ...b, nr, n0, sila: los < .22 ? 0 : (.55 + 1.05 * hasz(i, j, nr, 22) ** 1.4) * clamp(b.g * 1.5 - .1, .15, 1.35), r: .75 + .55 * hasz(i, j, nr, 23), top: .86 + .26 * hasz(i, j, nr, 24), fi: hasz(i, j, nr, 25) * PI2, y: this.teren(b.x, b.z), i, j }; this.kom.set(key, K); if (this.kom.size > 1500) this.kom.clear(); }
+    K.u = faza - nr; return K;
+  }
+  /* oś komina na wysokości h: cała kolumna spływa z wiatrem wolniej od niego (podstawę trzyma rozgrzany grunt), pochyla się i lekko wije. Krążący szybowiec musi od czasu do czasu poprawić pod wiatr */
+  os(K, h, wy) { const w = this.sredni(Math.max(20, h * .55), wy), p = .62 * (K.u + .04) * ZYCIE + .38 * Math.min(h * 1.4, h / (2.6 + this.ww * .6)), t = this.t, m = sst(60, 500, h) * 28; wy[0] = K.x + w[0] * p + Math.sin(h / 260 + K.fi + t * .006) * m; wy[1] = K.z + w[1] * p + Math.cos(h / 310 + K.fi * 2 + t * .005) * m; return wy; }
+  /* siła i promień komina na wysokości h (rozkład z wysokością według Lenschowa i Allena) */
+  przekroj(K, h) { const zi = this.P.podstawa * K.top, z = h / zi; if (z <= 0 || z >= 1.12 || !K.sila) return null; const u = K.u, od = sst(0, .16, u - .10 * z), wyg = 1 - sst(.70, .93, u - .06 * (1 - z)) /* gaśnie od dołu */, zyje = od * wyg; if (zyje <= 0) return null; const w = this.ww * this.P.termika * K.sila * 2.35 * Math.cbrt(Math.max(z, .004)) * Math.max(0, 1 - .72 * z) * (1 - sst(.93, 1.12, z)) * zyje, R = Math.max(45, .145 * Math.cbrt(Math.max(z, .01)) * (1 - .25 * z) * this.P.podstawa * K.r); return { w, R }; }
+  /* kominy, które mogą sięgać w okolicę (x, z); lista odnawia się co sekundę albo po przeleceniu 200 m i zawsze obejmuje zapas */
+  blisko(x, z) { const L = this.bl ||= { x: 1e9, z: 0, t: 0, l: [], o: [0, 0] }; if (Math.abs(x - L.x) < 200 && Math.abs(z - L.z) < 200 && Math.abs(this.t - L.t) < 1) return L.l; Object.assign(L, { x, z, t: this.t }); L.l = [...this.wokol(x, z, 1500)]; return L.l; }
+  wokol(x, z, r) { const w = this.sredni(1000, [0, 0]), l = [], M = .62 * 1.04 * ZYCIE + 180, x0 = Math.min(x, x - w[0] * M) - r, x1 = Math.max(x, x - w[0] * M) + r, z0 = Math.min(z, z - w[1] * M) - r, z1 = Math.max(z, z - w[1] * M) + r, o = [0, 0]; for (const K of this.zrodla(x0, z0, x1, z1)) { if (!K.sila) continue; this.os(K, 100, o); const a = Math.hypot(o[0] - x, o[1] - z); this.os(K, 1500, o); if (Math.min(a, Math.hypot(o[0] - x, o[1] - z)) < r + 700) l.push(K); } return l; }
+  *zrodla(x0, z0, x1, z1) { for (let i = Math.floor(x0 / OCZKO); i <= Math.floor(x1 / OCZKO); i++) for (let j = Math.floor(z0 / OCZKO); j <= Math.floor(z1 / OCZKO); j++) yield this.komin(i, j); }
+  termika(x, h, z) {
+    if (!this.ww || h < 0) return 0; const o = this._k ||= [0, 0]; let w = 0; for (const K of this.blisko(x, z)) { const f = this.t / ZYCIE + K.n0, nr = Math.floor(f); if (nr !== K.nr) continue; K.u = f - nr; const p = this.przekroj(K, h); if (!p) continue; this.os(K, h, o); const q = ((x - o[0]) ** 2 + (z - o[1]) ** 2) / (p.R * p.R); if (q < 16) w += p.w * Math.exp(-q) * (1 - q); /* tyle samo powietrza idzie w górę co w dół dookoła */ }
+    return w;
+  }
+  /* wiatr napotykający stok unosi się wzdłuż niego; wpływ słabnie z wysokością */
+  zbocze(x, h, z, w) { const r = 45 + h * .5, gx = (this.teren(x + r, z) - this.teren(x - r, z)) / (2 * r), gz = (this.teren(x, z + r) - this.teren(x, z - r)) / (2 * r); return (w[0] * gx + w[1] * gz) * Math.exp(-h / 220); }
+  /* pełny odczyt: wy.w wektor wiatru [m/s], wy.ro gęstość; wy.sk składowe do podglądu */
+  powietrze(x, y, z, wy = {}) {
+    const P = this.P, w = wy.w ||= [0, 0, 0], a = this._a ||= [0, 0], h = Math.max(0, y - this.teren(x, z)), sz = this.grunt(x, z).z0; this.sredni(h, a); const zb = this.zbocze(x, h, z, a), te = this.termika(x, h, z), us = .4 * P.wiatr / Math.log(10 / clamp(sz, .005, 1.2)), zi = P.podstawa, zz = clamp(h / zi, 0, 1.2), kon = this.ww * P.termika;
+    /* odchylenia prędkości: część mechaniczna słabnie z wysokością, konwekcyjna rośnie w dolnej części warstwy. Duże kominy liczone są osobno, tu zostaje drobna część */
+    const mech = Math.exp(-h / 380), sw = Math.sqrt((1.25 * us * mech) ** 2 + .30 * kon * kon * Math.cbrt(zz) ** 2 * Math.max(0, 1 - .8 * zz) ** 2) * P.turb, su = Math.sqrt((2.3 * us * mech) ** 2 + .12 * kon * kon * (zz < 1 ? 1 : Math.max(0, 1 - 5 * (zz - 1)))) * P.turb;
+    let u = 0, v = 0, q = 0; if (P.turb > 0) { /* wiry niesie średni wiatr: stojąc czuje się podmuchy, lecąc przecina się je szybciej */ const X = x - this.nies(0), Z = z - this.nies(1); for (let i = 0; i < 4; i++) { const [L, k] = SK[i], b = 1 / L, t = this.t * .35 / L * 3, m = sst(.08, .9, h / L) /* przy ziemi wiry większe od wysokości nie mają składowej pionowej */; if (su > .001) { u += k * szum(X * b, h * b * 1.4 + t, Z * b, 31 + i); v += k * szum(X * b + 40, h * b * 1.4 + t, Z * b, 41 + i); } if (sw > .001) q += k * m * szum(X * b, h * b + t, Z * b + 80, 51 + i); } }
+    w[0] = a[0] + u * su * 1.25; w[1] = zb + te + q * sw * 1.3; w[2] = a[1] + v * su * 1.25; wy.ro = gestosc(y, P.T0, P.p0); wy.te = te; wy.zb = zb; wy.tu = q * sw * 1.3; wy.h = h; return wy;
+  }
+  /* droga, którą wiry przebyły z wiatrem (całkowana, żeby zmiana wiatru nie przesuwała ich skokiem) */
+  nies(k) { return (this.dr ||= [0, 0])[k]; }
+  plyn(dt) { this.t += dt; const a = this.sredni(120, this._b ||= [0, 0]); const d = this.dr ||= [0, 0]; d[0] += a[0] * dt; d[1] += a[1] * dt; }
+}
+/* nagrzewanie i szorstkość według nawierzchni gry (kody z rastrów kafli i mapy) */
+export const GRUNT = { 0: [.95, .02], 1: [.95, .02], 2: [.95, .05], 3: [.85, .3], 4: [.85, .3], 5: [.8, .3], 7: [.82, .02], 8: [.05, .0005], 9: [.92, .01], 10: [.42, .6], 12: [.38, .9], 13: [.60, .04], 14: [.45, .4], 15: [.8, .5] };
+/* pora dnia, chmury i mokry grunt wyznaczają siłę słońca oraz wysokość warstwy wymieszanej */
+export function pogodaNaNiebo(w, elew, godz, mokro = 0, snieg = 0) { const sl = Math.max(0, Math.sin(elew * Math.PI / 180)) / .86, op = clamp(1 - .92 * clamp(w.ov, 0, 1) - .35 * w.rain - w.snow, 0, 1), dzien = sst(8, 13.5, godz) * (1 - .55 * sst(17, 20.5, godz)); return { slonce: clamp(sl * op * (1 - .55 * mokro) * (1 - .7 * snieg), 0, 1), podstawa: lerp(350, 1500, dzien * lerp(.55, 1, op)), wiatr: 1.2 + w.wind * 2.6, T0: (snieg > .3 ? -2 : 17) + 8 * sl * op }; }

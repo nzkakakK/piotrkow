@@ -1,0 +1,110 @@
+# Lotnictwo: LOT Flight Academy i system lotniczy
+
+Zasada nadrzędna: najpierw jakość fundamentów, później ilość zawartości. Do akceptacji właściciela gry jedyną maszyną rozwijaną w nowym systemie jest szybowiec SZD-50-3 Puchacz.
+
+## Stan etapów
+
+| Etap | Zakres | Stan |
+| --- | --- | --- |
+| 0.1 fundament aerodynamiczny | model, silnik lotu, stery, przeciągnięcie, korkociąg, start z zadanej wysokości, diagnostyka | zrobione, do oceny właściciela |
+| 0.2 powietrze | wiatr, podmuchy, turbulencja, kominy, duszenia, zbocza, wpływ słońca i podłoża | zrobione, do oceny właściciela |
+| 0.3 jakość pilotażu | kabina, przyrządy, trymer, hamulce, animacje, dźwięki, kamery, kontakt z ziemią | pierwsza wersja, lista braków niżej |
+| 0.4 operacje na lotnisku | hangar, wypchnięcie, wyciągarka, lina, hol za samolotem, pełny lot od startu do lądowania | nie zaczęte |
+| 0.5 szybownictwo | szkolenie, instruktor, licencja SPL, przeloty, dziennik lotów, szybowce innych pilotów | nie zaczęte |
+
+### Czego brakuje
+
+- **Start z powietrza jest rozwiązaniem tymczasowym.** Szybowca stojącego na trawie nie da się jeszcze wystartować wyciągarką ani holem. Robi to panel testowy.
+- Lotnisko wygląda jak dotąd. Nie ma jeszcze hangarów, wieży, budynku akademii i strefy spadochronowej według zdjęć.
+- W kabinie: nie ma radia, tylne miejsce nie ma własnej tablicy, instruktora nie widać.
+- Dźwięki są syntezowane, nie nagrane.
+- Zderzenie z przeszkodą kończy lot. Nie ma uszkodzeń częściowych.
+- Za granicą mapy (ok. 1,2 km) szybowiec wraca nad lotnisko.
+- Samolot i śmigłowiec nadal latają na dawnym, uproszczonym modelu (`src/lot.js`).
+
+## Analiza architektury i decyzje
+
+- `src/lotnictwo/` jest osobnym modułem. `wek`, `platowiec`, `atmosfera`, `lot` i `puchacz` nie znają grafiki, więc testują się w Node.
+- `szybowce.js` podaje szybowiec w tej samej postaci co samolot i śmigłowiec (`wlacz(air)`). Wsiadanie, menu, mapa, zapis i pauza działają bez zmian.
+- **Wysokość bezwzględna.** Reszta gry liczy na płaskiej mapie, a wysokość terenu dodaje karta graficzna każdemu wierzchołkowi. W locie wyginałoby to skrzydła nad pagórkami. Szybowiec liczy się i rysuje w wysokości bezwzględnej, a jego materiały mają wyłączone podnoszenie terenu (`bezTerenu`, `surowy`).
+- **Stały krok 1/200 s** i stan pośredni do rysowania. Ten sam lot przy 17 i 144 klatkach na sekundę różni się po 40 s o 8 cm.
+- Mgła rzednie z wysokością, bo gęstość dobrana do ulicy zasłaniała ziemię z 600 m.
+- Pomoce sterowania ruszają wyłącznie sterami. Nie zmieniają sił.
+
+### Silnik lotu (`platowiec.js`)
+
+Bryła sztywna o sześciu stopniach swobody. Skrzydło ma 20 pasów, każdy z własnym kątem natarcia, oderwaniem i wpływem lotki albo hamulca. Prędkości indukowane liczy linia nośna. Dlatego przeciągnięcie jednego skrzydła, niekorzystne odchylenie, samoobrót i korkociąg wynikają z obliczeń i nie są osobnymi skryptami. Do tego usterzenie z opóźnionym odchyleniem strug, kadłub z momentem Munka, wpływ ziemi, moment bezwładności i środek masy zależne od załogi oraz podwozie ze sprężyną, tłumieniem i tarciem.
+
+### Atmosfera (`atmosfera.js`)
+
+Jedno ciągłe pole w przestrzeni i czasie: ten sam punkt o tej samej chwili daje zawsze ten sam ruch powietrza. Wiatr rośnie z wysokością zależnie od szorstkości podłoża. Kominy powstają nad gruntem, który lepiej się nagrzewa (z mapy miasta), żyją ok. 19 minut, dryfują z wiatrem i mają wokół duszenia. Suma ruchu pionowego jest zerowa. Turbulencja jest polem nieruchomym względem powietrza. Chmury kłębiaste stoją nad prawdziwymi kominami.
+
+## Dlaczego Puchacz
+
+Dwumiejscowy szybowiec szkolny polskiej produkcji, latany w aeroklubach, dopuszczony do korkociągu. Ma publicznie dostępne dane i instrukcję. Dwa miejsca przydadzą się w szkoleniu z instruktorem.
+
+### Dane
+
+Oznaczenia w `puchacz.js`: [D] z dokumentów, [W] wyliczone z dokumentów, [S] oszacowane.
+
+| Wielkość | Wartość | Skąd |
+| --- | --- | --- |
+| rozpiętość, pole, długość | 16,67 m, 18,16 m², 8,38 m | D |
+| masa pusta, największa | 368 kg (podawane 360–380), 570 kg | D |
+| środek ciężkości | 23,5–44% średniej cięciwy | D |
+| prędkość dopuszczalna, w turbulencji, manewrowa, za wyciągarką | 215, 160, 150, 110 km/h | D |
+| przeciążenia | +5,3 / −2,65 g | D |
+| wznios, wychylenia sterów, momenty bezwładności, pola usterzeń, ramiona foteli | w pliku | S |
+
+Źródła: [EASA TCDS A.312](https://www.easa.europa.eu/sites/default/files/dfu/EASA-TCDS-A.312_SZD--50--3_Puchacz-01-22032007.pdf), [instrukcja użytkowania](https://www.soarcsa.org/uploads/file/aircraft/Puchacz%20Flight%20Manual.pdf), [FAA TCDS](https://www.soarcsa.org/uploads/file/aircraft/Puchacz%20TCDS%20G02ce-1.pdf), [biegunowa](https://www.cumulus-soaring.com/store/polar-data-szd), [Wikipedia](https://en.wikipedia.org/wiki/SZD-50_Puchacz), [samolotypolskie.pl](http://www.samolotypolskie.pl/samoloty/2890/86/SZD-50). Dane odczytano z wyników wyszukiwania. Pełnych dokumentów nie udało się otworzyć z tego środowiska, więc warto je porównać ponownie.
+
+### Obliczenia a dane typu
+
+| Sprawdzian | Gra | Dane |
+| --- | --- | --- |
+| opadanie przy 75 km/h | 0,72 m/s | 0,70 |
+| opadanie przy 85 km/h | 0,77 m/s | 0,79 |
+| opadanie przy 143 km/h | 1,98 m/s | 2,09 |
+| opadanie przy 200 km/h | 5,34 m/s | 4,93 (jedno niepotwierdzone źródło) |
+| największa doskonałość | 30,8 | 30–32 |
+| przeciągnięcie, sam pilot | 56 km/h | ok. 57 |
+| przeciągnięcie, pełna masa | 64 km/h | ok. 65 |
+
+Znane odchyłki: z wysuniętymi hamulcami przeciągnięcie wypada ok. 58 i 65 km/h, a instrukcja podaje 65–76 km/h. Z dwiema osobami środek ciężkości jest z przodu i korkociąg przechodzi w spiralę.
+
+## Sterowanie
+
+Pad jest podstawą: lewa gałka drążek, LT i RT nogi, RB i LB hamulce aerodynamiczne, krzyżak góra i dół trymer, B trymuje w bieżącym położeniu drążka, A hamulec koła, prawa gałka rozglądanie, R3 patrz przed siebie, L3 znaczniki miejsc, krzyżak w lewo od nowa, w prawo mapa, X panel testowy, View kamera.
+
+Klawiatura jest uproszczona: strzałki zadają przechylenie i prędkość, a układ prowadzenia porusza sterami. Pełne sterowanie z klawiatury włącza się w panelu testowym.
+
+## Tryb testowy (klawisz K, na padzie X)
+
+Start z dowolnej wysokości i prędkości, masy załogi, wiatr, turbulencja, noszenia, słońce, podstawa chmur, temperatura, wektory sił, kominy, strzałki ruchu powietrza, ślad lotu, odczyty na żywo, powtórka z regulacją tempa i dowolną kamerą, plik CSV z zapisem lotu oraz lot wzorcowy rysowany białą linią do porównywania zmian.
+
+## Kontrola
+
+- `sh tools/stery.sh szybowiec.mjs`: osiągi, przeciągnięcie, korkociąg, lądowanie, postój.
+- `sh tools/stery.sh atmosfera.mjs`: ciągłość pola, zerowa suma ruchu pionowego, krążenie w kominie, niezależność od liczby klatek.
+- `sh tools/lot.sh`: samolot i śmigłowiec na dawnym modelu.
+
+## Plan
+
+### 0.3 domknięcie
+- poprawki po uwagach właściciela do prowadzenia, siły sterów i czułości pada
+- tylna kabina i instruktor, otwierana osłona, nagrane dźwięki opływu i podwozia
+
+### 0.4 operacje na lotnisku
+1. Lotnisko według zdjęć: pas asfaltowy 950 × 18 m, trawiaste pasy boczne, droga kołowania do hangarów przy Lotniczej, budynek aeroklubu z małą wieżą przy Przemysłowej 39, hale strefy spadochronowej, budynek akademii przy Łanowej.
+2. Lina jako łańcuch mas i sprężyn: naciąg, zwis, szarpnięcie, bezpiecznik, wyczepienie. Punkt zaczepienia sił jest gotowy (`env.sily`).
+3. Wyciągarka: naprężanie, rozbieg, wznoszenie, wyczepienie, zerwanie liny i procedura awaryjna.
+4. Hol za samolotem prowadzonym automatycznie, z własną masą i ciągiem w tym samym silniku lotu.
+5. Hangar z wnętrzem, wypchnięcie, przegląd przed lotem, pomocnik przy skrzydle, krąg nadlotniskowy.
+
+### 0.5 szybownictwo
+1. Szkolenie w etapach z instruktorem: lot prosty, zakręty, krążenie, przeciągnięcie, korkociąg, krąg, lądowania, sytuacje awaryjne, pierwszy samodzielny lot.
+2. Licencja SPL, dziennik lotów, opłaty, zużycie i przeglądy.
+3. Przeloty z punktami zwrotnymi, lądowanie w polu i zwózka przyczepą. Szybowce innych pilotów krążące w tych samych kominach.
+
+### Po akceptacji fundamentów
+Kolejno: samoloty tłokowe na nowym silniku lotu (zastąpienie `src/lot.js`), Skyvan i spadochrony, śmigłowce, wiatrakowce, samoloty dwusilnikowe i odrzutowe, loty nocne i według przyrządów, pełny ruch lotniczy z rezerwacją pasa i radiem.

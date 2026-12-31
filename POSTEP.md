@@ -219,3 +219,11 @@ Po ponownym wygenerowaniu kafla uruchomić python3 tools/parking_osiedlowy.py. S
 - Arkusz na żywo (`rysArk` w `src/word.js`) czyta `S.krz` z placu (wiersze `KROKI`) i `J.ark` z miasta (`ELEMENTY`, `TECHNIKA`): [wykonane, błędy, błąd przerywający].
 - Na egzaminie wyłączone jest automatyczne trzymanie i asystent podjazdu (`bezHold` w `src/physics.js`).
 - Kontrola: `K=B sh tools/stery.sh word.mjs` (każda kategoria osobno), `sh tools/miasto.sh 1` (ziarno trasy).
+
+## Lotnictwo: szybowiec Puchacz
+
+- Plan etapów, decyzje, dane typu, uproszczenia i braki: [LOTNICTWO.md](LOTNICTWO.md). Decyzja właściciela: do akceptacji fundamentów rozwijamy tylko szybowiec.
+- Kod w `src/lotnictwo/`, zwykły samolot i śmigłowiec zostają na `src/lot.js`.
+- Pas startowy jest wyróżniony na minimapie i mapie (`PAS` w `src/map.js`). Znaczniki miejsc z powietrza (`znaczniki.js`) są domyślnie ukryte, pokazuje je N albo L3.
+- Naprawiony starszy błąd: drugi start samolotem lub śmigłowcem z menu zawieszał się na ośrodku jazdy (`ja()` w `src/poligonZderzen.js`).
+- Kontrola: `sh tools/stery.sh szybowiec.mjs`, `sh tools/stery.sh atmosfera.mjs`, `sh tools/lot.sh`.

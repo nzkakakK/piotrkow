@@ -9,7 +9,7 @@ export const LAMPY_A = [[545, 3991], [600, 3991], [655, 3991], [735, 3991], [790
 function platy(L) { const P = [], C = [], I = [], c = new T.Color(); for (const [q, k] of L) { c.set(k); const n = P.length / 3; for (const p of q) { P.push(...p); C.push(c.r, c.g, c.b, 0); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aCol', new T.Float32BufferAttribute(C, 4)); g.setIndex(I); g.computeVertexNormals(); return g; }
 
 export function createPoligonZ({ world, root, dodaj, game, W, B, asfM, malowanie, rek, okno, wroc }) {
-  const glob = world.glob, A = createArena({ B, world, zdarz: (...a) => zdarz(...a) }), S = A.S, cfgA = W.ar ||= {}, ja = () => game.P.car && game.car();
+  const glob = world.glob, A = createArena({ B, world, zdarz: (...a) => zdarz(...a) }), S = A.S, cfgA = W.ar ||= {}, ja = () => game.P.car ? game.car() : null;
   /* ---------- plac ---------- */
   { const g = new T.PlaneGeometry(AR[2] - AR[0], AR[3] - AR[1], 56, 21); g.rotateX(-PI / 2); g.translate((AR[0] + AR[2]) / 2, AH + .006, (AR[1] + AR[3]) / 2); dodaj(g, asfM, 420); const d = new T.PlaneGeometry(8, 30, 2, 8); d.rotateX(-PI / 2); d.translate(704, AH + .006, 3980); dodaj(d, asfM, 300);
     const L = [], bi = '#e9eae6', zo = '#e8b21c', K = (a, b, c, e, k = bi) => L.push([[[a, b], [a, e], [c, e], [c, b]], k]);

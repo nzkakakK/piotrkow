@@ -3,7 +3,7 @@ import { T, U, clamp, damp, wrap } from './core.js';
 import { drape, relH } from './teren.js';
 import { modele } from './samoloty.js';
 import { lotSamolot, lotSmiglowiec, czysc, KLAPY } from './lot.js';
-export const AIR = { samolot: { n: 'Samolot', d: 'Lekki górnopłat, 180 KM', air: 1 }, smiglowiec: { n: 'Śmigłowiec', d: 'Czteromiejscowy, do 200 km/h', air: 1 } };
+export const AIR = { szybowiec: { n: 'SZD-50-3 Puchacz', d: 'Dwumiejscowy szybowiec szkolny, doskonałość 30', air: 1 }, samolot: { n: 'Samolot', d: 'Lekki górnopłat, 180 KM', air: 1 }, smiglowiec: { n: 'Śmigłowiec', d: 'Czteromiejscowy, do 200 km/h', air: 1 } };
 export function createAir(world, scene, game) {
   const { plane, heli } = modele();
   const list = [], mk = (k, x, z, yaw) => { const m = k === 'samolot' ? plane() : heli(); m.rotation.order = 'YZX'; scene.add(m); const a = { k, m, x, z, y: 0, yaw, pitch: 0, roll: 0, v: 0, vx: 0, vy: 0, vz: 0, gam: 0, thr: 0, rpm: 0, gnd: true, kl: 0, klp: 0, spin: 0, hl: 3, hw: k === 'samolot' ? 1.2 : 1.1, home: [x, z, yaw] }; list.push(a); return a; };
