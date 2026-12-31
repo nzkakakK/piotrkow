@@ -6,6 +6,16 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · przebudowa aut 2 → 3 → 4 → 1 · wersja 147c15ddb8
+
+Baza ce94cb8. Zlecone przez właściciela, w tym zawieszenie. Bez nowych plików modeli i tekstur, zmiany wyglądu w istniejących materiałach i siatkach. Ultra i rozdzielczość bez zmian.
+
+- 2. src/auta.js, src/klosze.js, src/vehicles.js. Grandtour dostał pięć profilowanych listew w siatce zderzaka z bliska. Wspólne materiały dodają fazę na obrzeżach rozpoznanych kloszy, wygaszają drobny raster tylnych lamp w oddali i poprawiają wygląd ciemnych wlotów bez tekstury. Zakres zależy od oznaczeń w każdym modelu.
+- 3. src/physics.js i src/zawieszenie.js. Przechył, nurkowanie i ugięcie od aerodynamiki zależą od nacisków na koła. Ruch pionowy uwzględnia położenie środka masy między osiami, ruch drogi oraz inne tłumienie odbicia i dobicia. Podkroki do 1/120 s. Pierwsze ustawienie dało na rampie Laguną przy 60 km/h 5,9 cm zamiast 4,7 cm maksymalnego odchylenia przy osiach. Po poprawce 2,4 cm. Przy 100 km/h odchylenie 5,5 zamiast 6,2 cm, ale błąd kąta wzrósł z 0,6 do 0,7 stopnia. Nie zmieniano obliczeń sił opon.
+- 4. src/szkody.js i src/vehicles.js. Odginanie dolnych narożników zderzaków, klapy, mniejszy zgniot progów i słupka. Pęknięcia i wspólne wygaszanie warstw światła rozbitego klosza. Nadal przybliżony model deformacji, nie ma osobnych brył odrywanych paneli.
+- 1. src/vehicles.js. Kabiny floty widziane przez szyby mają lepiej osadzone zagłówki, lusterko i daszek zegarów oraz szczegóły kierowcy z pasem. Twarz nadal jest uproszczona. Odczyt poprzedniego odbicia tła tylko w trakcie przejścia.
+- Sprawdzone przez sh tools/stery.sh z zawieszenie.mjs (103 konfiguracje, odpowiedź sprężyn 30/40/60/120 Hz), rampa.mjs, widokKol.mjs, uderzenie.mjs, materialy_uderzen.mjs, zderzenia.mjs. Także sh tools/szkody.sh i sh tools/cienie.sh z odblask.mjs, cienie.mjs i materialy_obrazu.mjs. Chromium na SwiftShaderze, oddzielna scena floty z rzeczywistym Grandtourem, przód, kabina i uszkodzony lewy przód. Brak przejazdu całym miastem na docelowej GTX. Sprawdzić F4, rampę przy prędkości, hamowanie w zakręcie i klosze po kolizji.
+
 ### Codex · auta, koła i wygląd zderzeń · wersja 1f2468acb1
 
 Po prośbie właściciela o wybór między miastem i autami wybrałem auta. Baza eeb27bbe5b. Dotykam tylko wyglądu i animacji. Dane fizyki, sterowanie, modele źródłowe, tekstury, rozdzielczość i mapa bez zmian.

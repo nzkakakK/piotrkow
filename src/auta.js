@@ -56,9 +56,19 @@ export async function wczytajAuto(k, px = 2048, wolno = false) {
   return A[k];
 }
 /* dokłada do siatki tablice (część 24) i bryły wariantu */
-export function doloz(g, tab, bry = []) {
+export function doloz(g, tab, bry = [], grill = false) {
   const P = [...g.P], N = [...g.N], A = [...g.A], C = [...g.C], U = [...g.U], I = [...g.I], quad = (v, n, p, uv = [[0, 0], [1, 0], [1, 1], [0, 1]]) => { const b = A.length; v.forEach((q, i) => { P.push(...q); N.push(...n); A.push(p); C.push(...KOL[p] || [0, 0, 0], 0); U.push(...uv[i]); }); I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
-  const KOL = { 2: [.02, .02, .024], 3: [.01, .01, .012] };
+  const KOL = { 2: [.02, .02, .024], 3: [.01, .01, .012], 4: [.15,.16,.17] };
+  // Przekrój dolnego wlotu Grandtoura. Listwy z fazą, połączone
+  // z buforem zderzaka, więc gną się i rzucają cień wraz z autem.
+  if (grill) for (const [x,y,w] of [[2.378,.354,.267],[2.382,.391,.277],[2.391,.428,.288],[2.381,.598,.306],[2.365,.638,.318]]) {
+    const pkt = (z,dx,dy) => [x+dx-.105*z*z,y+dy,z];
+    for (let j=-3;j<3;j++) {
+      const a=w*j/3,b=w*(j+1)/3;
+      quad([pkt(b,0,-.006),pkt(a,0,-.006),pkt(a,0,.002),pkt(b,0,.002)],[1,0,.105*(a+b)],2);
+      quad([pkt(b,0,.002),pkt(a,0,.002),pkt(a,-.009,.006),pkt(b,-.009,.006)],[.406,.914,0],4);
+    }
+  }
   tab.forEach(([x, y, z], i) => { const s = i ? -1 : 1, { w, h } = WYM; quad([[x, y - h, z + s * w], [x, y - h, z - s * w], [x, y + h, z - s * w], [x, y + h, z + s * w]], [s, 0, 0], 24); });
   for (const [p, x, y, z, a, b, c] of bry) { const g = new T.BoxGeometry(a, b, c), q = g.attributes.position.array, n = g.attributes.normal.array, o = A.length; for (let i = 0; i < 24; i++) { P.push(q[i * 3] + x, q[i * 3 + 1] + y, q[i * 3 + 2] + z); N.push(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]); A.push(p); C.push(...KOL[p] || [0, 0, 0], 0); U.push(0, 0); } for (const i of g.index.array) I.push(i + o); }
   return { P: new Float32Array(P), N: new Float32Array(N), A: new Float32Array(A), C: new Float32Array(C), U: new Float32Array(U), I: A.length > 65535 ? new Uint32Array(I) : new Uint16Array(I) };

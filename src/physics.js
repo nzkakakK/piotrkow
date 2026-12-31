@@ -1,3 +1,4 @@
+import { przeniesienie, sprezyny } from './zawieszenie.js';
 // Model jazdy na czterech kołach: opony z opony.js, silnik, skrzynia, mechanizmy różnicowe, przenoszenie masy, a ABS, kontrola trakcji i ESP hamują konkretne koła. Poślizg bierze się wyłącznie z sił na oponach. Zawieszenie, zderzenia
 import { clamp, lerp, sstep, damp, wrap } from './core.js';
 import { Damage, BR } from './szkody.js';
@@ -169,8 +170,12 @@ export class Car {
     /* prędkość pionowa samej jezdni na rampie: zawieszenie tłumi ruch względem niej, więc auto nie wisi na zjeździe i nie tonie na podjeździe */ { const W = this.wh, n = this.lot > .03 ? 0 : clamp((W[0].hg + W[1].hg - W[2].hg - W[3].hg) / 2 / S.wb, -.5, .5); const p = this.nd || 0; this.nd = damp(p, n, 22, dt); this.vdr = this.u * this.nd; this.dnd = clamp((this.nd - p) / Math.max(dt, .004), -.4, .4); }
     for (let n = 0; n < ile; n++) this.step(h, thr, brk, inp.hb);
     /* nadwozie na sprężynach */
-    const W = this.wh, hf = (W[0].h + W[1].h) / 2, hr = (W[2].h + W[3].h) / 2, hl = (W[0].h + W[2].h) / 2, hd = (W[1].h + W[3].h) / 2, k = S.zk, c = Math.max(S.zc, 1.55 * Math.sqrt(S.zk)) /* prawie krytyczne tłumienie: jedno ugięcie, bez kołysania */, miek = (1 + (S.roll - 1) * .4) * (S.tryby ? [1.12, 1, .68][this.tryb] : 1), idle = this.speed < 6 && this.pw ? 1 - this.speed / 6 : 0, tp = (hf - hr) / S.wb + (this.pn || 0) + clamp(this.ax, -11, 9) * .0050 * miek, tr = (hl - hd) / S.tr + (this.rn || 0) - clamp(this.ay, -10, 10) * .0056 * miek + idle * (Math.sin(this.t * 71) * .0011 + (this.rpm - (this.orpm ?? this.rpm)) * .00006), th = (hf + hr) / 2 - (this.sink || 0); this.orpm = damp(this.orpm ?? this.rpm, this.rpm, 5, dt); if (this.shift > .06 && !this.shk && thr > .3) { this.vp -= .07 * thr; this.shk = 1; } else if (this.shift <= 0) this.shk = 0;
-    const m = Math.min(dt, .03); this.vp += ((tp - this.pitch) * k - (this.vp - (this.dnd || 0)) * c) * m; this.pitch += this.vp * m; this.vr += ((tr - this.roll) * k - this.vr * c) * m; this.roll += this.vr * m; this.vh += ((th - this.heave) * 130 - (this.vh - (this.vdr || 0)) * 17) * m; this.heave += this.vh * m;
+    const W = this.wh, hf = (W[0].h + W[1].h) / 2, hr = (W[2].h + W[3].h) / 2, hl = (W[0].h + W[2].h) / 2, hd = (W[1].h + W[3].h) / 2, k = S.zk, c = Math.max(S.zc, 1.55 * Math.sqrt(S.zk)) /* prawie krytyczne tłumienie: jedno ugięcie, bez kołysania */, miek = (1 + (S.roll - 1) * .4) * (S.tryby ? [1.12, 1, .68][this.tryb] : 1), idle = this.speed < 6 && this.pw ? 1 - this.speed / 6 : 0, drgania = idle * (Math.sin(this.t * 71) * .0011 + (this.rpm - (this.orpm ?? this.rpm)) * .00006); this.orpm = damp(this.orpm ?? this.rpm, this.rpm, 5, dt); if (this.shift > .06 && !this.shk && thr > .3) { this.vp -= .07 * thr; this.shk = 1; } else if (this.shift <= 0) this.shk = 0;
+    przeniesienie(this, S.m*G, miek);
+    const tp = (hf-hr)/S.wb + (this.pn || 0) + this.nurkowanie;
+    const tr = (hl-hd)/S.tr + (this.rn || 0) + this.przechyl + drgania;
+    const th = hr + (hf-hr)*(-W[2].x/S.wb) + (this.vdr || 0)*dt*.5 - (this.sink || 0) - this.docisk;
+    sprezyny(this, dt, tp, tr, th, k, c);
     this.skid = damp(this.skid, Math.max(...W.map(w => w.slip)), 14, dt); this.hit = Math.max(0, this.hit - dt * 3); this.thr = thr; this.brk = hold && inp.brk < .02 ? 0 : brk; this.collide(); sprawdzPrzewrot(this, dt); this.zgniatanie(dt); this.odo += this.speed * dt;
   }
   /* próg pod kołem: krawężnik, garb, krawędź chodnika. Koło podbija swój róg auta, zabiera trochę prędkości i szarpie kierownicą; ostry najazd niszczy felgę */
