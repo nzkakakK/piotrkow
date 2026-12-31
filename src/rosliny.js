@@ -144,9 +144,22 @@ export function drzewa(img, Q) {
       transformed+=aKorona.xyz*smoothstep(koniec*.67,koniec,d);
     }
     vec3 baza=transformed;
-    float wk=max(baza.y,0.); vec3 ip=vec3(instanceMatrix[3].x,0.,instanceMatrix[3].z); transformed.xz+=vec2(sin(uTime*1.1+ip.x*.3+baza.y*.3),cos(uTime*.9+ip.z*.3+baza.x*.4))*.011*uWind*wk; transformed+=vec3(sin(uTime*2.7+baza.x*3.+ip.x),sin(uTime*2.3+baza.z*4.),cos(uTime*2.5+baza.y*3.))*.03*uWind;`,
+    // Jeden odcień i faza podmuchu na drzewo, niezależne od pozycji kamery.
+    vec2 pien=instanceMatrix[3].xz;
+    float odmiana=fract(dot(pien,vec2(.2371,.618)));
+    float wysokosc=smoothstep(.4,10.,baza.y);
+    vCol.rgb*=mix(vec3(.86,.95,.94),vec3(1.09,1.04,.82),odmiana)
+              *mix(vec3(.89,.94,.98),vec3(1.08,1.045,.98),wysokosc);
+    float faza=uTime*1.12+dot(pien,vec2(.083,.047));
+    float fala=sin(faza+.24*baza.y)+.28*sin(2.17*faza+odmiana*6.);
+    transformed.xz+=vec2(.84,.46)*(.012*uWind*max(baza.y,0.)*fala);
+    transformed+=vec3(sin(uTime*2.7+baza.x*3.+pien.x),sin(uTime*2.3+baza.z*4.),cos(uTime*2.5+baza.y*3.))*.024*uWind;`,
     rest: { normal: 'normal=normalize(vNormal);', map: `#include <map_fragment>\n vec2 vRo=vMapUv; ${LODA} float lisz=0.; if(uSnow>.35){ vec2 kq=vRo*4., p=fract(kq)-.5; float ce=floor(kq.x)+4.*(3.-floor(kq.y)); if(ce<9.5||ce>11.5&&ce<13.5){ lisz=1.; float r=length(p), q=1e3; float px=length(fwidth(vRo))*2.8, h0=h21(vec2(ce,3.7)); for(int i=0;i<13;i++){ float fi=float(i), an=fi*2.39996+h0*6., ro=fi<5.?0.:.07+.022*fi; vec2 d0=vec2(cos(an),sin(an)), o=d0*ro, d1=normalize(d0+vec2(-d0.y,d0.x)*(fract(fi*.618)-.5)*1.5); vec2 w=p-o; float t=dot(w,d1), L=fi<5.?.44:.24; w-=d1*clamp(t,0.,L)+vec2(-d1.y,d1.x)*.018*sin(t*34.+fi); q=min(q,length(w)-mix(.0075,.0022,clamp(t/L,0.,1.))); float t2=fract(t/.055)-.5, sd=sign(dot(p-o,vec2(-d1.y,d1.x))), ds=abs(dot(p-o,vec2(-d1.y,d1.x))); if(t>.03&&t<L) q=min(q,abs(t2*.055-ds*.75+.02)*.8-.0016+step(.075*(1.-t/L)+.012,ds)); }
-      float g=exp2(floor(log2(max(px,.0008)*2.)))*1.5; float ln=1.-smoothstep(px*.25,px*.9,q), dz=step(h21(floor(p/g)+ce),.26*smoothstep(.49,.22,r)); diffuseColor.a=mix(ln,dz,smoothstep(.006,.014,px)); diffuseColor.rgb=mix(vec3(.17,.14,.115),vec3(.62,.65,.70),.12+.4*smoothstep(.5,.75,vn(vRo*200.))); } } { vec3 fn=normalize(cross(dFdx(vW),dFdy(vW))); diffuseColor.a*=smoothstep(.16,.50,abs(dot(fn,normalize(vW-uCam)))); }` }, color: 'float th=h21(floor(vW.xz*.12)); diffuseColor.rgb*=mix(vec3(.90,.95,.90),vec3(1.10,1.02,.84),th); if(uSnow>.01) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.88,.95),(1.-lisz)*uSnow*.88*smoothstep(.42,.80,vWN.y*.55+dot(diffuseColor.rgb,vec3(1.1))+(vn(vRo*330.)-.5)*.8));', emis: '{ float bk=max(dot(normalize(vW-uCam),uSun),0.); totalEmissiveRadiance+=diffuseColor.rgb*uSunC*(.03+.24*bk*bk*bk)*vec3(1.05,1.,.5); }' }); lm.alphaToCoverage = true;
+      float g=exp2(floor(log2(max(px,.0008)*2.)))*1.5; float ln=1.-smoothstep(px*.25,px*.9,q), dz=step(h21(floor(p/g)+ce),.26*smoothstep(.49,.22,r)); diffuseColor.a=mix(ln,dz,smoothstep(.006,.014,px)); diffuseColor.rgb=mix(vec3(.17,.14,.115),vec3(.62,.65,.70),.12+.4*smoothstep(.5,.75,vn(vRo*200.))); } } { vec3 fn=normalize(cross(dFdx(vW),dFdy(vW))); diffuseColor.a*=smoothstep(.16,.50,abs(dot(fn,normalize(vW-uCam)))); }`, emis: '', light: `{
+        float podSlonce=max(dot(normalize(vW-uCam),uSun),0.);
+        float swiatlo=.018+.26*podSlonce*podSlonce*podSlonce;
+        totalEmissiveRadiance+=diffuseColor.rgb*uSunC*swiatlo*(.18+.82*widokSlonca)*vec3(1.08,1.,.53);
+      }` }, color: 'if(uSnow>.01) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.88,.95),(1.-lisz)*uSnow*.88*smoothstep(.42,.80,vWN.y*.55+dot(diffuseColor.rgb,vec3(1.1))+(vn(vRo*330.)-.5)*.8));' }); lm.alphaToCoverage = true;
   const wm = colMat({}, { key: 'tree', wet: .3, snow: .5 });
   const lisciaste = (l, o) => { const r = rng(o.s), t = buf(), b = buf(), k = o.k, s = [9, 6, 4][l], g = o.g; rura(t, V(0, -.3, 0), V(.06, 1.5, .02), g * 1.4, g, s, k); rura(t, V(.06, 1.5, .02), V(0, 3.2, .05), g, g * .8, s, k);
     for (let i = 0; i < [9, 5, 0][l]; i++) { const a = i * 2.4 + .4, q = (1.3 + r() * 1.7) * o.R / 3.3, m = V(Math.cos(a) * q * .55, 4.4 + r() * 1.4, Math.sin(a) * q * .55), e = V(Math.cos(a) * q, 6.2 + r() * 3, Math.sin(a) * q); rura(t, V(0, 2.7 + i * .16, .05), m, g * .52, .07, 5, k); rura(t, m, e, .07, .02, 4, k); }
@@ -186,7 +199,7 @@ export function createDzicz(world, scene, Q, img) {
         float wi=(sin(uTime*1.5+gp.x*.22+gp.y*.13)+.45*sin(uTime*3.7+gp.x*1.3+h1*6.))*uWind*.055*uv.y*uv.y*hh; transformed.xz+=vec2(wi,wi*.5); transformed+=vec3(gp.x,.02-wb,gp.y);
         vec2 ce=vec2(mod(ro,4.),floor(ro/4.)); vRo=vec2((ce.x+.006+(h2>.5?uv.x:1.-uv.x)*.988)/4.,1.-(ce.y+1.-uv.y*.985-.008)/4.); vK=vec4(uv.y,h1,pl,min(d,mix(4.,20.,wi0))); vKb=kb;`,
       fhead: 'uniform sampler2D tRo; varying vec2 vRo; varying vec4 vK; varying vec3 vKb;', map: `diffuseColor=texture2D(tRo,vRo); ${LODA}`, color: 'diffuseColor.rgb*=mix(mix(.62,.34,smoothstep(4.,8.,vK.w)),1.12,smoothstep(0.,.75,vK.x))*(.80+.36*vK.y)*vKb; diffuseColor.rgb*=mix(vec3(1.0,1.03,.80),vec3(1.20,1.05,.78),smoothstep(.38,.6,vK.z)); diffuseColor.rgb*=mix(vec3(.60,.80,.58),vec3(1.),smoothstep(8.5,12.5,vK.w)); if(uSnow>.01) diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.95,.85,.75),vec3(.80,.84,.92),uSnow*(.22+.55*vK.x*vK.x+.18*vn(vRo*vec2(90.,40.))));',
-      normal: 'normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);', emis: '{ float bk=max(dot(normalize(vW-uCam),uSun),0.); totalEmissiveRadiance+=diffuseColor.rgb*uSunC*(.02+.16*bk*bk)*vK.x*vec3(1.05,1.,.6); }' });
+      normal: 'normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);', light: '{ float bk=max(dot(normalize(vW-uCam),uSun),0.); totalEmissiveRadiance+=diffuseColor.rgb*uSunC*(.015+.17*bk*bk)*(.2+.8*widokSlonca)*vK.x*vec3(1.05,1.,.6); }' });
     m.alphaToCoverage = true; const q = new T.Mesh(g, m); q.frustumCulled = false; q.receiveShadow = true; root.add(q); return q; };
   const U2 = Q.post > 1; laka(U2 ? 84 : 66, U2 ? 17000 : 9500, 1.15, 0, 5); laka(U2 ? 250 : 210, U2 ? 21000 : 12500, 2.6, U2 ? 84 : 66, 9);
 

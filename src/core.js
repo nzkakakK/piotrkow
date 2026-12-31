@@ -174,8 +174,18 @@ export function patch(m, o = {}) {
         if(uLamp>.01){ float hh=max(vW.y,0.); float side=.45+.55*clamp(vWN.y,0.,1.); totalEmissiveRadiance+=diffuseColor.rgb*lm.r*(.92+.95*smoothstep(.10,.50,lm.r))*uLamp*vec3(1.22,.84,.46)*side*exp(-hh*.16)*(vWN.y<-.5?.1:1.); }
         ${ne ? 'if(uNeK>0.){ vec2 nu=(vW.xz-uNeB.xy)*vec2(1.,-1.)*uNeB.z+.5; vec2 nw=vec2(vWN.x,-vWN.z)*uNeB.z*1.6; if(all(greaterThan(nu,vec2(0.)))&&all(lessThan(nu,vec2(1.)))) totalEmissiveRadiance+=(diffuseColor.rgb+.02)*texture2D(uNeon,nu+nw).rgb*uNeK*exp(-max(vW.y-3.,0.)*.3); }' : ''}
         ${o.emis || ''}
-        ${gl ? `vec3 blaskSlonca; { vec3 I=normalize(vW-uCam), wn=normalize((vec4(normal,0.)*viewMatrix).xyz); ${o.odb && ne ? `/* każda szyba osadzona minimalnie inaczej i lekko falista, więc odbicia się łamią */ { vec2 k=${o.key === 'bld' ? 'floor(vB*vec2(2.,1.))+vI.z' : 'floor(vec2(dot(vW,vec3(vWN.z,0.,-vWN.x))/1.6,vW.y/3.1))'}; wn=normalize(wn+(vec3(vWN.z,0.,-vWN.x)*(h21(k)-.5)+vec3(0.,h21(k+5.)-.5,0.))*.07+(vn(vW.xy*1.4+vW.z*1.4)-.5)*.035); }` : ''} vec3 rr=reflect(I,wn); /* normalna odwrócona od patrzącego (wygładzona krawędź blachy) nie może dać pełnego lustra */ float nd=dot(-I,wn); nd=max(nd,0.)+.5*(1.-smoothstep(-.08,.10,nd)); float fr=${o.metal ? o.metal.toFixed(2) : o.odb && ne ? '.10' : '.05'}+${o.metal ? (1 - o.metal).toFixed(2) : '.95'}*pow(1.-clamp(nd,0.,1.),4.); vec2 sa=rr.xz/(abs(rr.x)+abs(rr.z)+.001);
-          ${o.key === 'tafla' ? 'rr.y=min(abs(rr.y),.38); float sk=.035+.06*vn(sa*7.)+.012*vn(sa*31.);' : 'float sk=.05+.30*vn(sa*7.+vW.xz*.02)+.05*vn(sa*31.);'}
+        ${gl ? `vec3 blaskSlonca=vec3(0.);
+          ${o.key === 'ground' ? `
+          #if KL != 2
+            if(uWet>.3)
+          #endif
+          ` : ''}
+          { vec3 I=normalize(vW-uCam), wn=normalize((vec4(normal,0.)*viewMatrix).xyz); ${o.odb && ne ? `/* każda szyba osadzona minimalnie inaczej i lekko falista, więc odbicia się łamią */ { vec2 k=${o.key === 'bld' ? 'floor(vB*vec2(2.,1.))+vI.z' : 'floor(vec2(dot(vW,vec3(vWN.z,0.,-vWN.x))/1.6,vW.y/3.1))'}; wn=normalize(wn+(vec3(vWN.z,0.,-vWN.x)*(h21(k)-.5)+vec3(0.,h21(k+5.)-.5,0.))*.07+(vn(vW.xy*1.4+vW.z*1.4)-.5)*.035); }` : ''} vec3 rr=reflect(I,wn); /* normalna odwrócona od patrzącego (wygładzona krawędź blachy) nie może dać pełnego lustra */ float nd=dot(-I,wn); nd=max(nd,0.)+.5*(1.-smoothstep(-.08,.10,nd)); float fr=${o.metal ? o.metal.toFixed(2) : o.odb && ne ? '.10' : '.05'}+${o.metal ? (1 - o.metal).toFixed(2) : '.95'}*pow(1.-clamp(nd,0.,1.),4.); vec2 sa=rr.xz/(abs(rr.x)+abs(rr.z)+.001);
+          ${o.warstwa ? `
+          // Odległe auta dostają obie skale szumu z tej samej tekstury.
+          vec2 zabudowa=texture2D(uNz,(sa*7.+vW.xz*.02)/32.).rg;
+          float sk=.045+.26*zabudowa.g+.085*zabudowa.r;
+          ` : o.key === 'tafla' ? 'rr.y=min(abs(rr.y),.38); float sk=.035+.06*vn(sa*7.)+.012*vn(sa*31.);' : 'float sk=.05+.30*vn(sa*7.+vW.xz*.02)+.05*vn(sa*31.);'}
           vec3 rc=mix(uHaze*${o.key === 'tafla' ? '.52' : '.22'},mix(uHor,uTop,smoothstep(.05,.7,rr.y)),${o.key === 'tafla' ? 'smoothstep(sk-.05,sk+.10,rr.y)' : 'smoothstep(sk-.055,sk+.055,rr.y)'});
           ${o.odb && ne ? `{
             // Dalsza zabudowa. Ciągły kierunek także przy zmianie znaku rr.z.
@@ -191,7 +201,7 @@ export function patch(m, o = {}) {
             vec3 drzewa=uHaze*vec3(.13,.18,.09)*(.6+.8*vn(vec2(az*30.,rr.y*60.)));
             rc=mix(rc,drzewa,1.-smoothstep(dr-h,dr+h,rr.y));
             rc=mix(uHaze*.16,rc,smoothstep(-.02,.02,rr.y));
-          }` : 'rc*=mix(1.,.6+.9*vn(vec2(sa.x*40.,rr.y*30.)),smoothstep(0.,.03,rr.y)*(1.-smoothstep(sk-.04,sk+.04,rr.y)));'}
+          }` : o.warstwa ? 'rc*=mix(.72+.55*zabudowa.r,1.,smoothstep(sk-.08,sk+.08,rr.y));' : 'rc*=mix(1.,.6+.9*vn(vec2(sa.x*40.,rr.y*30.)),smoothstep(0.,.03,rr.y)*(1.-smoothstep(sk-.04,sk+.04,rr.y)));'}
           float silaMaterialu=(${gl});
           ${env ? `{ /* obraz.js wymusza sRGB także w CubeCamera. Przybliżenie sRGB do liniowego RGB przed mieszaniem.
                Dla tekstur z kamery Three.js kierunek X pozostaje bez zmian. */
@@ -212,6 +222,7 @@ export function patch(m, o = {}) {
             ${/^fleet|^lag/.test(o.key || '') ? 'float jas=dot(er,vec3(.3,.6,.1)); er*=mix((.32+.62*jas)/(1.+jas*(.38+.62*jas)),1.,uNight);' : ''}
             rc=mix(rc,min(er,vec3(3.)),wO);
           } }` : ''}
+          ${o.warstwa || ''}
           totalEmissiveRadiance+=rc*fr*silaMaterialu;
           // Rozszerzenie wąskiego błysku na krawędziach bez zwiększania jego energii.
           vec3 rozmycie=fwidth(rr);
@@ -221,6 +232,21 @@ export function patch(m, o = {}) {
             (.72*(ostrosc/480.)*pow(kierunek,ostrosc)+.15*pow(kierunek,45.)); }` : ''}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         ${gl ? 'totalEmissiveRadiance+=blaskSlonca*widokSlonca;' : ''}
+        ${o.key === 'ground' && fk ? `
+        #if KL == 0
+          // Matowy asfalt łapie światło nieba pod małym kątem. Woda wygładza ziarno.
+          if(vL<1.5 && vWN.y>.6){
+            vec3 oczy=normalize(uCam-vW);
+            float gladkosc=clamp(fR+.35*uWet,0.,1.);
+            float brzeg=1.-clamp(dot(oczy,vWN),0.,1.);
+            float polysk=(.008+.035*gladkosc+.034*uWet)*(1.-sn)*(1.-pd)*vK;
+            float slonce=max(dot(reflect(-oczy,vWN),uSun),0.);
+            float pas=slonce*slonce; pas*=pas; pas*=pas;
+            totalEmissiveRadiance+=polysk*(uHor*brzeg*brzeg*.52+
+              uSunC*widokSlonca*pas*mix(.24,.62,gladkosc));
+          }
+        #endif
+        ` : ''}
         { float ao=${o.ao ?? '1.-lm.g*.5'}; reflectedLight.indirectDiffuse*=ao; ${o.light || ''} }`)
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);').replace('#include <opaque_fragment>', '#include <opaque_fragment>').replace('#include <colorspace_fragment>', '').replace('gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);', 'gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);\n#include <colorspace_fragment>');
     s.vertexShader = '#define USE_RELIEF\n' + s.vertexShader; o.after?.(s); zRamka(s);
