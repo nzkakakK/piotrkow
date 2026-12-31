@@ -1,5 +1,6 @@
 // Pętla gry: gracz (auto lub pieszo), kamera, sterowanie, zlecenia, policja, HUD
 import { T, U, clamp, lerp, damp, sstep, wrap, loadJSON, loadBin, loadImg, canvas, progress, pustyKub, samCien, ramka, build, REJ } from './core.js';
+import { RytmOdbic } from './odbicia.js';
 import { setRelief, relH } from './teren.js';
 import { createWorld } from './world.js';
 import { createPlynnosc } from './plynnosc.js';
@@ -344,13 +345,19 @@ const cp = V(0, 3, 0), ct = V(0, 1, 0); let camY = 0, camG = 0, kick = 0, camS =
 
 /* kamera liczona jest na płaskiej mapie; tuż przed rysowaniem staje na prawdziwej wysokości terenu i pochyla się razem ze spadkiem */
 /* otoczenie odbite w karoserii: jedna ściana sześcianu na klatkę, żeby nie rysować miasta sześć razy */
-let kub = null, kc = null, neon = null, kubN = 0, obraz = null;
+const rytmOdbic = new RytmOdbic();
+let kub = null, kc = null, neon = null, obraz = null;
 function odbicia(s, draw) { if (!kub) { /* trzy komplety: dwa widać (stary przechodzi płynnie w nowy), trzeci się maluje. Jeden, podmieniany po ścianie i z różnych miejsc drogi, dawał przeskakujące światło na lakierze */ const n = () => { const t = new T.WebGLCubeRenderTarget(384, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); t.p = new T.Vector3(); return t; }; kub = { k: [n(), n(), n()], nr: 0 }; kc = new T.CubeCamera(.3, 420, kub.k[0]); kc.layers.set(6); }
   /* W lakierze widać tylko to, co duże i bliskie: ziemię, domy, drzewa i niebo. Rysuje się wyłącznie to, co dostało warstwę 6. Dawniej była lista rzeczy do ukrycia i wszystko, co doszło po jej ułożeniu (nowe ulice przy szybkiej jeździe), rysowało się w odbiciach w całości: karta malowała miasto dwa razy */
-  const sh = R.shadowMap.autoUpdate, rr = R.render, t = R.getRenderTarget(); if (!kub.d || ++kub.t % 60 === 0) { kub.t ||= 0; const st = kub.d || []; kub.d = []; for (const q of st) q[0].layers.disable(6); s.traverse(o => { if (o.isLight) { o.layers.enable(6); return; } if (!o.isMesh || o.userData.dal) return; const m = [o.material].flat()[0], k = m?.userData?.klucz || ''; if (m?.isShaderMaterial ? o.renderOrder === 90 : /^(far|farg)$/.test(k)) { o.layers.enable(6); return; } if (!/^(ground|bld|gex|stp|plac|colmce|lisc|collisc|tree|coltree|wall|woda|tafla)/.test(k)) return; /* Grupy drzew są przepisywane w ruchu. Ich pierwsza sfera bywa pusta lub zostaje w poprzedniej dzielnicy. */
+  const sh = R.shadowMap.autoUpdate, rr = R.render, t = R.getRenderTarget(); if (!kub.d || kub.nr === 0 && ++kub.t % 10 === 0) { kub.t ||= 0; const st = kub.d || []; kub.d = []; for (const q of st) q[0].layers.disable(6); s.traverse(o => { if (o.isLight) { o.layers.enable(6); return; } if (!o.isMesh || o.userData.dal) return; const m = Array.isArray(o.material) ? o.material[0] : o.material, k = m?.userData?.klucz || ''; if (m?.isShaderMaterial ? o.renderOrder === 90 : /^(far|farg)$/.test(k)) { o.layers.enable(6); return; } if (!/^(ground|bld|gex|stp|plac|colmce|lisc|collisc|tree|coltree|wall|woda|tafla)/.test(k)) return; /* Grupy drzew są przepisywane w ruchu. Ich pierwsza sfera bywa pusta lub zostaje w poprzedniej dzielnicy. */
     if (o.isInstancedMesh && /^(collisc|coltree|lisc|tree)/.test(k)) { o.layers.enable(6); return; }
     const b = o.isInstancedMesh ? (o.boundingSphere || (o.computeBoundingSphere(), o.boundingSphere)) : o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); kub.d.push([o, b.center.clone().applyMatrix4(o.matrixWorld), b.radius, /^(ground|bld)/.test(k) ? 45 : 70]); }); }
-  for (const [o, c, r, z] of kub.d) if (Math.hypot(c.x - P.x, c.z - P.z) - r < z) o.layers.enable(6); else o.layers.disable(6); U.uEnvK.value = 0; U.uEnv.value = U.uEnv2.value = pustyKub; const X = P.x, Y = P.y + 1.1 + relH(P.x, P.z), Z = P.z; if (kub.ok && Math.hypot(X - kub.k[0].p.x, Z - kub.k[0].p.z) > 90) kub.ok = 0; /* cały komplet powstaje z jednego punktu */ if (!kub.ok || kub.nr === 0) { kc.position.set(X, Y, Z); kc.updateMatrixWorld();
+  U.uEnvK.value = 0; U.uEnv.value = U.uEnv2.value = pustyKub; const X = P.x, Y = P.y + 1.1 + relH(P.x, P.z), Z = P.z; if (kub.ok && Math.hypot(X - kub.k[0].p.x, Z - kub.k[0].p.z) > 90) kub.ok = 0; /* cały komplet powstaje z jednego punktu */ if (!kub.ok || kub.nr === 0) { kc.position.set(X, Y, Z); kc.updateMatrixWorld();
+    // Ten sam zestaw obiektów na wszystkich sześciu ścianach.
+    for (const [o, c, r, z] of kub.d) {
+      if ((c.x-X)**2 + (c.z-Z)**2 < (r+z)**2) o.layers.enable(6);
+      else o.layers.disable(6);
+    }
     // vW i uCam są liczone przed dodaniem wysokości terenu (teren.js).
     (kub.punkt ||= new T.Vector3()).set(X, P.y + 1.1, Z);
   }
@@ -361,8 +368,8 @@ function odbicia(s, draw) { if (!kub) { /* trzy komplety: dwa widać (stary prze
   U.uGr.value.w = 0;
   R.render = draw;
   try {
-    if (!kub.ok) { kub.ok = 1; kub.nr = 0; kc.renderTarget = kub.k[0]; kc.update(R, s); kub.k[0].p.copy(kub.punkt); kub.jeden = 1; U.uEnvM.value = 1; }
-    else { R.shadowMap.autoUpdate = false; const C = kub.k[2], i = kub.nr; C.texture.mipmapsAutoUpdate = i === 5; R.setRenderTarget(C, i); R.clear(); draw(s, kc.children[i]); R.setRenderTarget(t); C.texture.mipmapsAutoUpdate = true; kub.nr = (i + 1) % 6; if (i === 5) { C.p.copy(kub.punkt); kub.k = [C, kub.k[0], kub.k[1]]; kub.jeden = 0; U.uEnvM.value = 0; } }
+    if (!kub.ok) { kub.ok = 1; kub.nr = 0; kc.renderTarget = kub.k[0]; kc.update(R, s); kub.k[0].p.copy(kub.punkt); kub.jeden = 1; rytmOdbic.zacznij(car.speed); }
+    else { R.shadowMap.autoUpdate = false; const C = kub.k[2], i = kub.nr; C.texture.mipmapsAutoUpdate = i === 5; R.setRenderTarget(C, i); R.clear(); draw(s, kc.children[i]); R.setRenderTarget(t); C.texture.mipmapsAutoUpdate = true; kub.nr = (i + 1) % 6; if (i === 5) { C.p.copy(kub.punkt); kub.k = [C, kub.k[0], kub.k[1]]; kub.jeden = 0; rytmOdbic.zacznij(car.speed); } }
   } finally {
     U.uCam.value = obserwator;
     U.uGr.value.w = wycinanie;
@@ -374,7 +381,7 @@ function odbicia(s, draw) { if (!kub) { /* trzy komplety: dwa widać (stary prze
   }
 }
 /* co klatkę: przejście między odbiciami i ich położenie względem auta; opóźnienie przy dużej prędkości ograniczone do 9 m, żeby obraz się nie rozciągał */
-function odbiciaKlatka() { if (!kub?.ok) return; const C = U.uEnvC.value.set(P.x, P.y + 1.1, P.z); U.uEnvM.value = Math.min(1, U.uEnvM.value + 1 / 18); for (const [u, k] of [[U.uEnvP, kub.k[0]], [U.uEnvP2, kub.k[kub.jeden ? 0 : 1]]]) { u.value.copy(k.p).sub(C); u.value.clampLength(0, 9).add(C); } }
+function odbiciaKlatka() { if (!kub?.ok) return; const C = U.uEnvC.value.set(P.x, P.y + 1.1, P.z); U.uEnvM.value = kub.jeden ? 1 : rytmOdbic.waga; for (const [u, k] of [[U.uEnvP, kub.k[0]], [U.uEnvP2, kub.k[kub.jeden ? 0 : 1]]]) { u.value.copy(k.p).sub(C); u.value.clampLength(0, 9).add(C); } }
 /* kamera postawiona na prawdziwej wysokości terenu i pochylona razem ze zboczem; zwraca funkcję, która cofa zmianę */
 const KQ = new T.Quaternion(), KD = V(0, 0, 0), KM = new T.Matrix4();
 function podnies(c) {
@@ -394,7 +401,7 @@ function relCam() {
   R.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || kolejn(a.material) - kolejn(b.material) || a.material.id - b.material.id || (a.object.isInstancedMesh ? 1 : 0) - (b.object.isInstancedMesh ? 1 : 0) || a.z - b.z || a.id - b.id);
   const draw = R.render.bind(R), ob = Q.post && (R.extensions.has("EXT_color_buffer_float") || R.extensions.has("EXT_color_buffer_half_float")) && !qs.has('bezobrazu') ? createObraz(R, Q) : null; obraz = ob; R.render = (s, c) => {
     if (c !== cam) return draw(s, c); const p = c.position, cofnij = podnies(c), au = s.matrixWorldAutoUpdate; if (au) { s.updateMatrixWorld(); s.matrixWorldAutoUpdate = false; } /* raz na klatkę, a nie przy każdym przebiegu */
-    U.uCamR.value.copy(p); sky.dal?.(); neon?.draw(draw, p.x, p.z); if (ob && !R.userKub && Q.post > 1 && P.car && ((kubN = (kubN + 1) % 3) === 0 && !sky.dalCzeka || !kub?.ok)) odbicia(s, draw); odbiciaKlatka(); c.matrixWorldInverse.copy(c.matrixWorld).invert(); schowajKafle(c); if (ob) ob.render(draw, s, c); else draw(s, c); for (const g of kafU) g.visible = true; s.matrixWorldAutoUpdate = au; cofnij();
+    U.uCamR.value.copy(p); sky.dal?.(); neon?.draw(draw, p.x, p.z); if (ob && !R.userKub && Q.post > 1 && P.car && (!kub?.ok || rytmOdbic.krok(sky.dalCzeka))) odbicia(s, draw); odbiciaKlatka(); c.matrixWorldInverse.copy(c.matrixWorld).invert(); schowajKafle(c); if (ob) ob.render(draw, s, c); else draw(s, c); for (const g of kafU) g.visible = true; s.matrixWorldAutoUpdate = au; cofnij();
   };
 }
 

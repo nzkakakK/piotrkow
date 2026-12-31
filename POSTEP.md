@@ -6,6 +6,15 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · stabilność odbić i witryn · wersja d139bbaf18
+
+- Zmiany graficzne dotyczą src/main.js i materiału elewacji z src/world.js, który trafił do src/materialBudynkow.js. Mechaniki, fizyka i dane mapy bez zmian. Punktem wyjścia jest e8e3545 z wpisami Claude’a.
+- W src/odbicia.js przy 54 km/h i więcej komplet odbić powstaje w 12 zamiast 18 klatek. Powrót do 18 przy 43,2 km/h i mniej. Rytm zmienia się dopiero między kompletami. Kolizja terminu z dalekim cieniem przesuwa próbę na następną klatkę. Przy 100 km/h i stałych 60 FPS bez odroczeń daje to odstęp 5,56 zamiast 8,33 m. Wygładziłem początek i koniec mieszania. Zasięg obiektów sprawdzany jest raz na komplet, z jednego punktu dla sześciu ścian.
+- Szybka jazda oznacza o 50% więcej przebiegów kamery odbić względem poprzedniej wersji. Nie mierzyłem kosztu na GTX. Porównać F4 i Esc → Testy przy ruchu, w tym szybki przejazd ul. Słowackiego. Przy wolnej jeździe częstotliwość bez zmian.
+- W oknach zmieniłem filtr pasów żaluzji, półek i drobnych wzorów, łagodzenie krawędzi zasłon i przejście świateł po zmroku. Poprawiłem też kierunek filtrowania tekstury elewacji po odwróceniu pionowej osi atlasu.
+- sh tools/cienie.sh witryna.mjs w Chromium ze SwiftShaderem porównuje centralne 25 × 25 pikseli przez 40 kroków po 2,5 cm. Dla syntetycznej witryny nocą liczba zmian kanału czerwonego większych niż 20/255 spadła z 1137 do 501, suma bezwzględnych zmian z 99392 do 59759, maksimum ze 165 do 143. Odrzuciłem wariant z dodatkowym skalowaniem filtra według głębokości, który podniósł maksimum do 156. Pozostają pojedyncze skoki. Nie jest to pomiar na żywej ulicy.
+- Przeszły sh tools/stery.sh rytm_odbic.mjs, sh tools/cienie.sh odbicia.mjs, sh tools/cienie.sh, sh tools/stery.sh korony.mjs oraz node tools/przyciecia.mjs. Test rytmu to symulacja kolejnych klatek, a nie pomiar FPS. Sprawdzić również powolny dojazd do okien przy dworcu. Wątek rozgrzewki MeshDepthMaterial pozostaje otwarty.
+
 ### Odłożone przez właściciela (31 grudnia 2026)
 
 Do zrobienia później, kompleksowo i ręcznie, na podstawie zdjęć od właściciela. Nie zaczynać bez jego sygnału:
