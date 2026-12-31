@@ -53,7 +53,7 @@ export function wzorTor(c, wet, snow) { const n = OS.length, mu = (c.wh[0].mu + 
 const najbl = (x, z, od = 0, ile = OS.length) => { let b = 0, bd = 1e9; for (let k = 0; k < ile; k++) { const i = (od + k + OS.length * 2) % OS.length, d = Math.hypot(OS[i][0] - x, OS[i][1] - z); if (d < bd) { bd = d; b = i; } } return [b, bd]; };
 export const START = najbl(715.5, 3613)[0];
 const rogi = (c, m = 0) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => c.wpos(a * (c.sp.hl + m), b * (c.sp.hw + m)));
-const st1 = q => Math.round(q * 10) / 10, km = v => Math.round(v * 3.6);
+const st1 = q => String(Math.round(q * 10) / 10).replace('.', ','), km = v => Math.round(v * 3.6);
 const najblS = (x, z, od, ile) => { let b = od, bd = 1e9; const n = SZLAK.length; for (let k = 0; k < ile; k++) { const i = (od + k + n * 2) % n, d = Math.hypot(SZLAK[i][0] - x, SZLAK[i][1] - z); if (d < bd) { bd = d; b = i; } } return [b, bd]; };
 /* które ćwiczenia mają sens danym autem */
 export const nadaje = (id, S) => S.big && ['omij', 'slalom', 'teren', 'dach', 'szarpak'].includes(id) || S.hl > 3 && ['omij', 'slalom', 'teren', 'szarpak'].includes(id) ? 'To auto jest na to za duże' : S.type === 'traktor' && ['mata', 'szarpak', 'krag', 'basen', 'tor', 'dach'].includes(id) ? 'Traktor jest na to za wolny' : '';

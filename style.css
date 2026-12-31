@@ -137,3 +137,5 @@ details{border-bottom:1px solid var(--line);color:var(--dim);font-size:15px;padd
 @media (max-width:640px){#ryz{grid-template-columns:1fr}#ryz .auto5{max-width:260px}}
 #osrn{white-space:nowrap}#osr.sam button{white-space:nowrap}body:has(#osr:not(.sam):not([hidden])) #radio:not(.on),body:has(#labui:not([hidden])) :is(#place,#radio,#toast){display:none}
 @media (max-width:1100px){#osr.sam{left:calc(14px + var(--sl));transform:none}}
+#shs{flex:0 1 auto;min-height:0;overflow:auto;max-height:46%;touch-action:pan-y;scrollbar-width:thin}#shl{flex:1 1 auto;min-height:116px}#shx{flex:none}.shop #wsp{display:none}
+#ncap .tab td{min-width:64px}#ncap .tab td:first-child,#ncap .tab td:last-child{min-width:170px}

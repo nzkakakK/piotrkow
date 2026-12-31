@@ -145,3 +145,4 @@ Po ponownym wygenerowaniu kafla uruchomić python3 tools/parking_osiedlowy.py. S
 - Testy zderzeniowe liczą się z góry co 1 ms, dlatego powtórkę można przewijać w obie strony.
 - Ryzyko śmierci: głowa z HIC (rozszerzone krzywe Prasada i Mertza), klatka z przeciążenia 3 ms, reszta z wciśnięcia kabiny. Mnożniki dla pozostałych miejsc są szacunkiem, bez danych pomiarowych.
 - Usunięte modele: burtowy, ciężarówka, śmieciarka, kangoo, citaro. Trzy pierwsze zostały w fizyce, bo korzystają z nich zestawy z naczepą.
+- Menu ośrodka: Enter w aucie na terenie ośrodka, zatrzymanie przy recepcji albo hali, F przy drzwiach pieszo (gra sama sadza gracza w aucie). W hali kursor jest wolny. Programy i zestawy testów: `src/programy.js`, kontrola `sh tools/stery.sh programy.mjs`.
