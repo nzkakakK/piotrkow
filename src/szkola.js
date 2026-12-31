@@ -10,6 +10,7 @@ export const OS = (() => { const P = [], n = TOR.length; for (let i = 0; i < n; 
 export const DOJAZD = [[946, 3576.5], [928, 3574], [895, 3566.5], [868, 3559.5], [845, 3554.5], [825, 3549], [790, 3543.5], [750, 3536], [722, 3531.5], [700, 3531]];
 /* pasy do ćwiczeń biegną z północy na południe: [środek x, połowa szerokości] */
 export const PASY = { A: [582, 5], B: [600, 6], C: [622, 7], D: [643, 6] }, PZ = [3500, 3741], KRAG = { x: 680, z: 3640, r0: 15, r1: 25, r: 20 };
+/* hala testów zderzeniowych w środku pętli */ export const HALA = [661, 3686, 697, 3722];
 export const PLAC = [656, 3512, 704, 3605], BUD = [664, 3578, 690, 3588], STANOWISKO = [693, 3541];
 /* płyty: x0, z0, x1, z1, nawierzchnia z opony.js, film wody [mm] */
 export const PLYTY = [{ n: 'mata', r: [594, 3570, 606, 3625], id: 16, mm: .5 }, { n: 'lewa', r: [594, 3640, 600, 3720], id: 19, mm: .3 }, { n: 'prawa', r: [600, 3640, 606, 3720], id: 17, mm: 1 }, { n: 'poslizg', r: [615, 3601, 629, 3665], id: 16, mm: .5 }, { n: 'basen', r: [577, 3625, 587, 3665], id: 18, mm: 5 }];
@@ -17,7 +18,7 @@ export const SZARPAK = [3597, 3600.5], KURTYNA = 3625, SLUPKI = Array.from({ len
 const seg = (x, z, a, b) => { const X = b[0] - a[0], Z = b[1] - a[1], t = clamp(((x - a[0]) * X + (z - a[1]) * Z) / (X * X + Z * Z), 0, 1); return Math.hypot(x - a[0] - X * t, z - a[1] - Z * t); }, prost = (x, z, a, b, c, d) => { const X = Math.max(a - x, x - c), Z = Math.max(b - z, z - d); return X > 0 && Z > 0 ? Math.hypot(X, Z) : Math.max(X, Z); };
 /* odległość od krawędzi asfaltu, w środku ujemna */
 export function brzeg(x, z) {
-  let d = 1e9; if (x > 540 && x < 740 && z > 3475 && z < 3770) { for (const k in PASY) { const [c, w] = PASY[k]; d = Math.min(d, prost(x, z, c - w, PZ[0], c + w, PZ[1])); } d = Math.min(d, prost(x, z, ...PLAC), Math.hypot(x - KRAG.x, z - KRAG.z) - 27); for (let i = 0; i < OS.length; i += 2) d = Math.min(d, seg(x, z, OS[i], OS[(i + 2) % OS.length]) - TORW); }
+  let d = 1e9; if (x > 540 && x < 740 && z > 3475 && z < 3770) { for (const k in PASY) { const [c, w] = PASY[k]; d = Math.min(d, prost(x, z, c - w, PZ[0], c + w, PZ[1])); } d = Math.min(d, prost(x, z, ...PLAC), Math.hypot(x - KRAG.x, z - KRAG.z) - 27, prost(x, z, ...HALA), prost(x, z, 675.5, HALA[3] - 1, 682.5, 3748)); for (let i = 0; i < OS.length; i += 2) d = Math.min(d, seg(x, z, OS[i], OS[(i + 2) % OS.length]) - TORW); }
   if (x > 680 && z > 3510 && z < 3600) for (let i = 1; i < DOJAZD.length; i++) d = Math.min(d, seg(x, z, DOJAZD[i - 1], DOJAZD[i]) - 3.2); return d;
 }
 export const wOsrodku = (x, z) => x > 552 && x < 724 && z > 3488 && z < 3756;
@@ -40,9 +41,10 @@ export const CWICZENIA = {
   dach: { n: 'Dachowanie na rampie', o: 'Wjedź lewymi kołami na rampę i zobacz, co dzieje się z autem. Pasy zapięte, kierownica prosto.', v: [40, 50, 60], s: [712, Z3, Math.PI] },
 };
 export const POZIOMY = ['Podstawowy', 'Średni', 'Trudny'], EGZAMIN = ['mata', 'omij', 'szarpak', 'dwie', 'tor'], medal = p => p >= 90 ? 'złoto' : p >= 75 ? 'srebro' : p >= 60 ? 'brąz' : '';
-const kopia = c => { const q = new Car(c.sp, c.world); q.dmg = c.dmg; q.place(c.x, c.z, c.yaw); q.opony = c.opony; q.bezAbs = c.bezAbs; q.bezEsp = c.bezEsp; q.tryb = c.tryb; q.gear = c.gear; q.u = c.u; for (let i = 0; i < 4; i++) { q.wh[i].om = c.u / c.sp.r; q.wh[i].T = c.wh[i].T; q.wh[i].Tb = c.wh[i].Tb; } const f = c.dmg.on; return [q, () => { c.dmg.on = f; }]; }, PED = { thr: 0, brk: 0, st: 0, hb: 0, analog: true };
+const kopia = c => { const q = new Car(c.sp, c.world); q.dmg = c.dmg; q.place(c.x, c.z, c.yaw); q.opony = c.opony; q.bezAbs = c.bezAbs; q.bezEsp = c.bezEsp; q.tryb = c.tryb; q.gear = c.gear; q.u = c.u; for (let i = 0; i < 4; i++) { q.wh[i].om = c.u / c.sp.r; q.wh[i].T = c.wh[i].T; q.wh[i].Tb = c.wh[i].Tb; } return [q, () => {}]; }, PED = { thr: 0, brk: 0, st: 0, hb: 0, analog: true };
 /* ile metrów potrzebuje to samo auto, w tym samym miejscu i pogodzie, przy hamulcu wciśniętym do oporu od razu */
-export function wzorHam(c, wet, snow) { const [q, wroc] = kopia(c), x = q.x, z = q.z; for (let i = 0; i < 1500 && q.speed > .25; i++) q.update(1 / 60, { ...PED, brk: 1, st: clamp((q.yaw - c.yaw) * 2.5, -1, 1) }, wet, snow); wroc(); return Math.hypot(q.x - x, q.z - z); }
+export const wzorHam = (c, wet, snow) => c.sp.bezAbs || c.bezAbs ? Math.min(wzorHam1(c, wet, snow, 1), wzorHam1(c, wet, snow, .45)) : wzorHam1(c, wet, snow, 1);
+function wzorHam1(c, wet, snow, brk) { const [q, wroc] = kopia(c), x = q.x, z = q.z; for (let i = 0; i < 1500 && q.speed > .25; i++) q.update(1 / 60, { ...PED, brk, st: clamp((q.yaw - c.yaw) * 2.5, -1, 1) }, wet, snow); wroc(); return Math.hypot(q.x - x, q.z - z); }
 /* prędkość po kolejnych metrach rozpędzania od zera */
 function rozped(c, wet, snow, m) { const [q, wroc] = kopia(c), L = []; q.x = 582; q.z = 3507; q.yaw = S_; q.u = 0; q.gear = 1; for (const w of q.wh) w.om = 0; const W = q.world; q.world = { ...W, surface: () => 0, height: () => 0, grade: () => 0, nawierzchnia: null, query: (a, b, r, l) => { l.length = 0; return l; } }; for (let i = 0; i < 1500 && L.length < m; i++) { q.update(1 / 60, { ...PED, thr: 1 }, wet, snow); const s = Math.abs(q.z - 3507); while (L.length <= s && L.length < m) L.push(Math.max(q.speed, (L.at(-1) || 0) + .004)); /* zmiana biegu nie cofa */ } wroc(); while (L.length < m) L.push(L.at(-1) || 1); return L; }
 /* czas okrążenia z krzywizny toru, przyczepności i rozpędzania tego auta */
@@ -73,7 +75,7 @@ export function createSzkola(los = Math.random) {
     if (id === 'ham' || id === 'mata' || id === 'dwie') {
       if (!S.sygnal) { if (inp.brk > .3 && car.z > S.linia - 15) D.wcz = 1; if (car.z + car.sp.hl > D.zs) { S.sygnal = true; D.v = v; D.p = [car.x, car.z]; D.wz = v * [.75, .65, .55][S.poz] + wzorHam(car, wet, snow); D.t = S.t; D.b = 0; } else if (v < .3 && S.t > 20 && car.z > 3530) return koniec(0, ['Zatrzymanie przed sygnałem']); return; }
       if (inp.brk > .3) D.r ??= S.t - D.t; D.b = Math.max(D.b, be); D.yaw = Math.max(D.yaw, Math.abs(wrap(car.yaw - S_)));
-      if (v < .3 || car.z > PZ[1]) { const s = Math.hypot(car.x - D.p[0], car.z - D.p[1]), k = D.yaw * 57.3; koniec(v > .3 ? 0 : 100 - Math.max(0, s / D.wz - 1.02) * 260 - wolno(D.v) - (D.wyj ? 25 : 0) - Math.max(0, k - 9) * 1.1 - (D.wcz ? 25 : 0), [`Droga: ${st1(s)} m z ${km(D.v)} km/h, wzorcowo ${st1(D.wz)} m`, D.r !== undefined && `Czas reakcji: ${D.r.toFixed(2).replace('.', ',')} s`, k > 9 && `Auto obróciło się o ${Math.round(k)}°`, zaWolno(D.v), D.wcz && 'Hamowanie przed sygnałem', poza()]); }
+      if (v < .3 || car.z > PZ[1]) { const s = Math.hypot(car.x - D.p[0], car.z - D.p[1]), k = D.yaw * 57.3; koniec(v > .3 ? 0 : 100 - Math.max(0, s / D.wz - 1.02) * 260 - wolno(D.v) - (D.wyj ? 25 : 0) - Math.max(0, k - 9) * 1.1 - (D.wcz ? 25 : 0), [`Droga: ${st1(s)} m z ${km(D.v)} km/h. Wzorzec z reakcją ${[.75, .65, .55][S.poz].toLocaleString("pl")} s: ${st1(D.wz)} m`, D.r !== undefined && `Czas reakcji: ${D.r.toFixed(2).replace('.', ',')} s`, k > 9 && `Auto obróciło się o ${Math.round(k)}°`, zaWolno(D.v), D.wcz && 'Hamowanie przed sygnałem', poza()]); }
     } else if (id === 'omij') {
       const f = car.z + car.sp.hl; if (!S.kurtyna && f > KURTYNA - Math.max(9, v * [1.5, 1.35, 1.2][S.poz])) { S.kurtyna = D.str; D.v = v; } if (S.kurtyna && f > KURTYNA && car.z - car.sp.hl < KURTYNA) { if (rogi(car).some(p => (p[0] - D.pas[0]) * D.str > -.4)) D.mokry = 1; D.vk ??= v; } if (S.kurtyna) D.b = Math.max(D.b, be);
       if (S.kurtyna && v < .5 && f < KURTYNA) return koniec(35, ['Auto stanęło przed przeszkodą. Na drodze by się udało, ale ćwiczymy omijanie', zaWolno(D.v)]);

@@ -116,3 +116,11 @@ Po ponownym wygenerowaniu kafla uruchomić python3 tools/parking_osiedlowy.py. S
 - W 352 drzewach pionowa skala wykorzystuje klasę 5 LiDAR i poziom gruntu z klasy 2. Użyłem 90. percentyla wysokości z lokalnych maksimów w komórkach 1 m. To przybliżenie dla okolicy pnia. Ograniczyłem skalę pionową do 78–124% poziomej. Nie zmieniałem pozycji, szerokości ani kolizji. Pozostałe drzewa zachowują dawną skalę. Piąta liczba w W.trees jest opcjonalna.
 - Weryfikacja obejmowała odczyt 587 nagłówków, porównanie czterech kafli z poprzednimi, test powtarzalności obu korekt, cztery testy zatok, kompilację i wczytanie czterech kafli przez loadTile w Chromium z kontrolą indeksów geometrii budynków. Poza nagłówkami zmieniły się wyłącznie współrzędne Y budynków. Cztery pliki łącznie urosły o 830 bajtów. Brak pełnego przejazdu, pomiaru FPS i wizualnego porównania. Do kontroli są balkony, przejście na daleki plan, cienie oraz położenie koron. Nie odświeżałem wypieczonych map światła ani dalekiego planu.
 - Wersja tylko na gałęzi mapy. Przy połączeniu z main zbudować ponownie app.js i wersję w sw.js. Podczas pracy publiczna strona wciąż wskazywała 0c489ee2ae.
+
+## Ośrodek doskonalenia techniki jazdy, zderzenia i fizyka
+
+- Ośrodek stoi za WORD przy Glinianej (kafle 1_8, 1_9 i sąsiednie, dostawiany w czasie gry przez `world.przed`, pliki kafli bez zmian). Kafli 0_0, 0_1, 1_0 i 1_1 nie ruszano.
+- Jedna fizyka dla całej gry. Ośrodek nie ma własnych ustawień jazdy poza nawierzchnią.
+- Testy zderzeniowe liczą się z góry co 1 ms, dlatego powtórkę można przewijać w obie strony.
+- Ryzyko śmierci: głowa z HIC (rozszerzone krzywe Prasada i Mertza), klatka z przeciążenia 3 ms, reszta z wciśnięcia kabiny. Mnożniki dla pozostałych miejsc są szacunkiem, bez danych pomiarowych.
+- Usunięte modele: burtowy, ciężarówka, śmieciarka, kangoo, citaro. Trzy pierwsze zostały w fizyce, bo korzystają z nich zestawy z naczepą.

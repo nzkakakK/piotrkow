@@ -1,0 +1,19 @@
+// Instruktor: przejeżdża ćwiczenie za gracza, żeby pokazać, jak to zrobić. Ten sam kierowca sprawdza ćwiczenia w teście (tools/szkola.mjs)
+import { SZLAK, Z3 } from './poligon.js';
+import { CWICZENIA, OS, KRAG, SLUPKI, PASY, KURTYNA } from './szkola.js';
+const cl = (v, a = -1, b = 1) => Math.max(a, Math.min(b, v)), wr = a => Math.atan2(Math.sin(a), Math.cos(a));
+/* cel: punkt przed autem; kierownica od kąta do celu, w poślizgu kontra */
+const doCelu = (c, x, z, k = 2.2) => { const a = Math.atan2(-(z - c.z), x - c.x), e = wr(c.yaw - a), b = c.speed > 3 ? Math.atan2(c.v, Math.abs(c.u)) : 0; return cl(e * k + (Math.abs(b) > .06 ? b * 1.6 : 0) - c.w * .12 * (Math.abs(b) > .06 ? 2 : 1)); };
+const gaz = (c, v, m = 1) => ({ thr: cl((v - c.speed) * .5 + .12, 0, m), brk: cl((c.speed - v - .8) * .25, 0, 1) });
+export function bot(id, c, S, dobry, M, dt = 1 / 60) {
+  const v = S.cel / 3.6, p = CWICZENIA[id].pas, X = p ? PASY[p][0] : 0; if (!dobry) M.r += dt;
+  if (id === 'teren') { let b = M.i || 0, bd = 1e9; const n = SZLAK.length; for (let q = 0; q < 14; q++) { const j = ((M.i || 0) + q) % n, d = Math.hypot(SZLAK[j][0] - c.x, SZLAK[j][1] - c.z); if (d < bd) { bd = d; b = j; } } M.i = b; const w = SZLAK[(b + 2 + (c.speed * .35 | 0)) % n], cel = (Math.abs(c.pitch) > .12 ? 4.5 : c.z < 3836 && c.x > 630 && c.x < 692 ? 2.4 : c.x < 625 && c.z < 3836 ? 6 : 4) * [1, 1.2, 1.5][S.poz]; return { thr: cl((cel - c.speed) * .7 + .15 + Math.max(0, c.pitch) * 1.5, 0, 1), brk: c.speed > cel + 1 ? .3 : 0, st: doCelu(c, w[0], w[1], 2.4) }; }
+  if (id === 'dach') return { thr: c.x > 634 ? cl((v - c.speed) * .8 + .2, 0, 1) : 0, brk: 0, st: c.x > 641 ? cl(wr(c.yaw - Math.PI) * 3 + (Z3 - c.z) * -.25) : 0 };
+  if (id === 'ham' || id === 'mata' || id === 'dwie') { if (!S.sygnal) return { ...gaz(c, dobry ? v : v * .8), st: doCelu(c, X, c.z + 14) }; M.t = (M.t || 0) + dt; return { thr: 0, brk: M.t > (dobry ? .5 : 1.2) ? dobry ? c.sp.bezAbs && id !== 'ham' ? .45 : 1 : id === 'ham' ? .35 : .14 : 0, st: doCelu(c, X, c.z + 14, 3) }; }
+  if (id === 'omij') { const po = S.kurtyna && c.z < KURTYNA + 6; if (S.kurtyna) M.t = (M.t || 0) + dt; const r = M.t > (dobry ? .3 : 1); return { ...(po ? { thr: 0, brk: 0 } : gaz(c, v, S.kurtyna ? .5 : 1)), st: r && po ? doCelu(c, X - S.kurtyna * 2.9, Math.max(KURTYNA, c.z + 9), 2.6) : doCelu(c, X, c.z + 16) }; }
+  if (id === 'szarpak') { if (!S.sygnal) return { ...gaz(c, v), st: doCelu(c, X, c.z + 14) }; return { thr: 0, brk: 0, st: dobry ? doCelu(c, X, c.z + 14, 2.4) : 0 }; }
+  if (id === 'krag') { const a = Math.atan2(c.z - KRAG.z, c.x - KRAG.x) - (dobry ? .33 : .3); return { ...gaz(c, dobry ? v : v * 1.6, dobry ? .5 : 1), st: doCelu(c, KRAG.x + Math.cos(a) * KRAG.r, KRAG.z + Math.sin(a) * KRAG.r) }; }
+  if (id === 'slalom') { const L = v * .42 + 4.5, z = c.z + L, f = (z - SLUPKI[0][1]) / 18, A = f < -.8 ? 0 : f > 7.6 ? 0 : -Math.cos(f * Math.PI) * (dobry ? 2.7 : .9); return { ...gaz(c, v * 1.02), st: doCelu(c, X + A, z, 2.6) }; }
+  if (id === 'basen') { const w = c.z > 3622 && c.z < 3668; return w ? dobry ? { thr: 0, brk: 0, st: 0 } : { thr: 0, brk: 1, st: .5 } : { ...(c.z > 3622 ? { thr: 0, brk: 0 } : { thr: cl((v + .6 - c.speed) * 1.5, 0, 1), brk: 0 }), st: doCelu(c, X, c.z + 18) }; }
+  { let b = 0, bd = 1e9; for (let i = 0; i < OS.length; i++) { const d = Math.hypot(OS[i][0] - c.x, OS[i][1] - c.z); if (d < bd) { bd = d; b = i; } } const q = k => OS[(b + Math.round(k)) % OS.length], vk = k => { const [a, e, f] = [q(k), q(k + 4), q(k + 8)], g = Math.abs(wr(Math.atan2(f[1] - e[1], f[0] - e[0]) - Math.atan2(e[1] - a[1], e[0] - a[0]))) / (Math.hypot(f[0] - a[0], f[1] - a[1]) / 2); return Math.sqrt(c.wh[0].mu * 9.81 * (dobry ? .62 : .2) / Math.max(g, .004)); }; let vm = 60; for (let k = 0; k < 28; k += 2) { const u = vk(k); vm = Math.min(vm, Math.sqrt(u * u + 2 * c.wh[0].mu * 5.5 * k * 2)); } const t = q((3.5 + c.speed * .38) / 2); return { ...gaz(c, vm), st: doCelu(c, t[0], t[1], 2.4) }; }
+}
