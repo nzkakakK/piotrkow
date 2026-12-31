@@ -20,21 +20,66 @@ export const canvas = (w, h = w) => { const c = document.createElement('canvas')
 export function tex(img, o = {}) { const t = new T.Texture(img); t.colorSpace = o.linear ? T.NoColorSpace : T.SRGBColorSpace; t.wrapS = t.wrapT = o.clamp ? T.ClampToEdgeWrapping : T.RepeatWrapping; t.anisotropy = o.an || 4; if (o.noFlip) t.flipY = false; if (o.nearest) { t.minFilter = t.magFilter = T.NearestFilter; t.generateMipmaps = false; } t.needsUpdate = true; return t; }
 export function arrayTex(cs, linear, an = 8) { const s = cs[0].width, d = new Uint8Array(s * s * 4 * cs.length); cs.forEach((c, i) => d.set(c.getContext('2d').getImageData(0, 0, s, s).data, s * s * 4 * i)); const t = new T.DataArrayTexture(d, s, s, cs.length); t.format = T.RGBAFormat; t.colorSpace = linear ? T.NoColorSpace : T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.NearestFilter; t.generateMipmaps = true; t.anisotropy = an; t.needsUpdate = true; return t; }
 
-/* za skrajem bliskiego cienia (światło 0) przejmuje cień daleki (światło 1) */
-{ const C = T.ShaderChunk, a = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]'; if (!C.lights_fragment_begin.includes(a)) console.warn('cień daleki: zmienił się kod three.js');
-  C.lights_fragment_begin = C.lights_fragment_begin.replace(a, `#if UNROLLED_LOOP_INDEX == 0 && NUM_DIR_LIGHT_SHADOWS > 1
-      if ( receiveShadow ) { vec2 sq = abs( vDirectionalShadowCoord[ 0 ].xy - .5 ); float sw = smoothstep( .44, .495, max( sq.x, sq.y ) ); if ( sw > 0. ) directLight.color *= mix( 1., getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowIntensity, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] ), sw ); }
-    #endif
-    ` + a); }
+/* Oba kierunkowe źródła opisują jedno słońce. Drugie dostarcza tylko mapę
+   odległych cieni. Ten sam wynik oświetla powierzchnię i słoneczny refleks. */
+const oswietlenie = T.ShaderChunk.lights_fragment_begin.replace(
+  /directLight\.color \*= [^\n]*getShadow\( directionalShadowMap\[ i \][^\n]*;/,
+  `#if UNROLLED_LOOP_INDEX == 0
+    if ( directLight.visible && receiveShadow ) {
+      float udzialDali = 0.;
+      #if NUM_DIR_LIGHT_SHADOWS > 1
+        vec2 brzeg = abs( vDirectionalShadowCoord[ 0 ].xy - .5 );
+        udzialDali = smoothstep( .42, .495, max( brzeg.x, brzeg.y ) );
+      #endif
+      if ( udzialDali < 1. ) widokSlonca = getShadow( directionalShadowMap[ 0 ],
+        directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity,
+        directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ 0 ] );
+      #if NUM_DIR_LIGHT_SHADOWS > 1
+        if ( udzialDali > 0. ) {
+          DirectionalLightShadow daleki = directionalLightShadows[ 1 ];
+          float dal = getShadow( directionalShadowMap[ 1 ], daleki.shadowMapSize,
+            daleki.shadowIntensity, daleki.shadowBias, daleki.shadowRadius, vDirectionalShadowCoord[ 1 ] );
+          widokSlonca = mix( widokSlonca, dal, udzialDali );
+        }
+      #endif
+      directLight.color *= widokSlonca;
+    }
+  #elif UNROLLED_LOOP_INDEX == 1
+    directLight.color = vec3( 0. );
+  #else
+    $&
+  #endif`);
+if (oswietlenie === T.ShaderChunk.lights_fragment_begin) console.warn('Zmienił się kod cieni Three.js');
 /* cień słońca z bliska: przy styku ostry, a rzucany z wysoka (korony, dachy) miękki jak w naturze. Najpierw kilka próbek na szerokim kole: gdy wszystkie w słońcu albo wszystkie w cieniu, na tym koniec.
    Mapa cieni pozwala tylko porównywać, więc odległość tego, co zasłania, poznaje się po drugim porównaniu, przesuniętym o 2,2 m ku słońcu. Promień < .1 oznacza to światło i mówi, ile mapy przypada na metr */
 { const C = T.ShaderChunk, k = C.shadowmap_pars_fragment, i = k.indexOf('float getShadow( sampler2DShadow'), a = 'if ( frustumTest ) {', j = k.indexOf(a, i); if (i < 0 || j < 0) console.warn('miękki cień: zmienił się kod three.js'); else C.shadowmap_pars_fragment = k.slice(0, j) + `if ( frustumTest && shadowRadius < .1 ) {
-      float phi = interleavedGradientNoise( gl_FragCoord.xy ) * .62, z = shadowCoord.z, zf = z - ${(2.2 / 519).toFixed(6)}, rW = .17 * shadowRadius; vec2 u = shadowCoord.xy, rN = 1. / shadowMapSize; /* obrót tylko o ułamek: pełny losowy dawał widoczną kratkę */
-      float a = texture( shadowMap, vec3( u, z ) ); if ( gl_FragCoord.w < .022 ) { /* dalej niż 45 m miękkości nie widać */ for ( int i = 0; i < 4; i ++ ) a += texture( shadowMap, vec3( u + ( vec2( float( i & 1 ), float( i >> 1 ) ) - .5 ) * rN * 1.6, z ) ); shadow = a * .2; }
-      else { for ( int i = 0; i < 5; i ++ ) { float t = float( i ) * 1.2566; a += texture( shadowMap, vec3( u + vec2( cos( t ), sin( t ) ) * rW, z ) ); }
-      if ( a < 5.99 ) { float b = 0.; for ( int i = 0; i < 11; i ++ ) b += texture( shadowMap, vec3( u + vogelDiskSample( i, 11, phi ) * rW, zf ) );
-        if ( b < .01 ) shadow = 0.; else { float n = 0., f = 0.; for ( int i = 0; i < 4; i ++ ) { vec2 q = u + ( vec2( float( i & 1 ), float( i >> 1 ) ) - .5 ) * rN * 1.5; n += texture( shadowMap, vec3( q, z ) ); f += texture( shadowMap, vec3( q, zf ) ); } shadow = b / 11. * ( f > .05 ? min( 1., n / f ) : 1. ); } } }
-    } else ` + k.slice(j); }
+      // Stały układ próbek w mapie cienia. Ruch kamery nie losuje filtra na nowo.
+      vec2 u = shadowCoord.xy, texel = 1. / shadowMapSize;
+      float z = shadowCoord.z, zf = z - ${(2.2 / 519).toFixed(6)};
+      float blisko = smoothstep( 1./54., 1./36., gl_FragCoord.w );
+      vec2 promien = mix( texel * 1.1, vec2(.17 * shadowRadius), blisko );
+      float a = texture( shadowMap, vec3( u, z ) );
+      for ( int i = 0; i < 5; i ++ ) {
+        float t = float( i ) * 1.256637;
+        a += texture( shadowMap, vec3( u + vec2( cos( t ), sin( t ) ) * promien, z ) );
+      }
+      shadow = a / 6.;
+      if ( blisko > 0. && a < 6. ) {
+        float b = 0.;
+        for ( int i = 0; i < 11; i ++ ) b += texture( shadowMap, vec3( u + vogelDiskSample( i, 11, .31 ) * promien, zf ) );
+        float kontakt = 1.;
+        if ( b > 0. ) {
+          float n = 0., f = 0.;
+          for ( int i = 0; i < 4; i ++ ) {
+            vec2 q = u + ( vec2( float( i & 1 ), float( i >> 1 ) ) - .5 ) * texel * 1.5;
+            n += texture( shadowMap, vec3( q, z ) );
+            f += texture( shadowMap, vec3( q, zf ) );
+          }
+          kontakt = min( 1., (n + .025) / (f + .025) );
+        }
+        shadow = mix( shadow, b / 11. * kontakt, blisko * smoothstep(0., .45, 6. - a) );
+      }
+    } else ` + k.slice(j).replace('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;', 'float phi = .71;'); }
 export const U = { // wspólne dla wszystkich materiałów
   uTime: { value: 0 }, uPr: { value: 0 }, uDr: { value: null }, uSl: { value: null }, uSlC: { value: new T.Vector4(0, 0, 1, 0) }, uFa: { value: null }, uFaC: { value: new T.Vector4() }, uUnd: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uLamp: { value: 0 }, uNight: { value: 0 }, uLight: { value: null }, uB: { value: new T.Vector4() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Color() }, uWind: { value: 1 }, uSurf: { value: null }, uCam: { value: new T.Vector3() }, uCamR: { value: new T.Vector3() }, uRel: { value: null }, uRelB: { value: new T.Vector4(0, 0, 1, 0) },
   uAuto: { value: new T.Vector4() }, uGr: { value: new T.Vector4() }, /* gracz: korony drzew między nim a kamerą są wycinane */ uFh: { value: null }, uMd: { value: null }, uMn: { value: null }, uNeon: { value: null }, uNeB: { value: new T.Vector4(0, 0, 1, 0) }, uNeK: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uEnvP: { value: new T.Vector3() }, uEnv2: { value: null }, uEnvM: { value: 1 }, uEnvP2: { value: new T.Vector3() }, uEnvC: { value: new T.Vector3() }, uHor: { value: new T.Color() }, uTop: { value: new T.Color() }, uHaze: { value: new T.Color() }, uGlow: { value: new T.Color() }, uFog: { value: new T.Vector2(.001, 1) },
@@ -69,7 +114,7 @@ const bezRamki = s => s.replace(/uniform\s+((?:highp|mediump|lowp)\s+)?(float|ve
 /* światła: 0–3 dwa kierunkowe, 4–7 reflektor, 8–10 półsfera */
 const swiatla = s => { if (!s.includes('#include <lights_pars_begin>')) return s; const zam = q => q.replace(/directionalLights\[ i \]/g, 'swK( UNROLLED_LOOP_INDEX )').replace(/spotLights\[ i \]/g, 'swR( UNROLLED_LOOP_INDEX )').replace(/hemisphereLights\[ i \]/g, 'swP( UNROLLED_LOOP_INDEX )');
   const p = zam(T.ShaderChunk.lights_pars_begin).replace(/uniform DirectionalLight directionalLights\[ NUM_DIR_LIGHTS \];/, 'DirectionalLight swK(int k){ return DirectionalLight(uSw[k*2].xyz,uSw[k*2+1].xyz); }').replace(/uniform SpotLight spotLights\[ NUM_SPOT_LIGHTS \];/, 'SpotLight swR(int k){ return SpotLight(uSw[4].xyz,uSw[5].xyz,uSw[6].xyz,uSw[4].w,uSw[5].w,uSw[6].w,uSw[7].x); }').replace(/uniform HemisphereLight hemisphereLights\[ NUM_HEMI_LIGHTS \];/, 'HemisphereLight swP(int k){ return HemisphereLight(uSw[8].xyz,uSw[9].xyz,uSw[10].xyz); }');
-  return s.replace('#include <lights_pars_begin>', p).replace('#include <lights_fragment_begin>', zam(T.ShaderChunk.lights_fragment_begin)); };
+  return s.replace('#include <lights_pars_begin>', p).replace('#include <lights_fragment_begin>', 'float widokSlonca = 1.;\n' + zam(oswietlenie)); };
 const zRamka = s => { s.vertexShader = bezRamki(s.vertexShader).replace('#include <common>', '#include <common>' + RAMKA); s.fragmentShader = swiatla(bezRamki(s.fragmentShader)).replace('#include <common>', '#include <common>' + RAMKA); for (const n of RAMS) delete s.uniforms[n]; };
 /* wysyła bufor przed każdym rysowaniem, jeśli coś się zmieniło */
 export function ramka(R, swiatlaSceny) {
@@ -129,7 +174,7 @@ export function patch(m, o = {}) {
         if(uLamp>.01){ float hh=max(vW.y,0.); float side=.45+.55*clamp(vWN.y,0.,1.); totalEmissiveRadiance+=diffuseColor.rgb*lm.r*(.92+.95*smoothstep(.10,.50,lm.r))*uLamp*vec3(1.22,.84,.46)*side*exp(-hh*.16)*(vWN.y<-.5?.1:1.); }
         ${ne ? 'if(uNeK>0.){ vec2 nu=(vW.xz-uNeB.xy)*vec2(1.,-1.)*uNeB.z+.5; vec2 nw=vec2(vWN.x,-vWN.z)*uNeB.z*1.6; if(all(greaterThan(nu,vec2(0.)))&&all(lessThan(nu,vec2(1.)))) totalEmissiveRadiance+=(diffuseColor.rgb+.02)*texture2D(uNeon,nu+nw).rgb*uNeK*exp(-max(vW.y-3.,0.)*.3); }' : ''}
         ${o.emis || ''}
-        ${gl ? `{ vec3 I=normalize(vW-uCam), wn=normalize((vec4(normal,0.)*viewMatrix).xyz); ${o.odb && ne ? `/* każda szyba osadzona minimalnie inaczej i lekko falista, więc odbicia się łamią */ { vec2 k=${o.key === 'bld' ? 'floor(vB*vec2(2.,1.))+vI.z' : 'floor(vec2(dot(vW,vec3(vWN.z,0.,-vWN.x))/1.6,vW.y/3.1))'}; wn=normalize(wn+(vec3(vWN.z,0.,-vWN.x)*(h21(k)-.5)+vec3(0.,h21(k+5.)-.5,0.))*.07+(vn(vW.xy*1.4+vW.z*1.4)-.5)*.035); }` : ''} vec3 rr=reflect(I,wn); /* normalna odwrócona od patrzącego (wygładzona krawędź blachy) nie może dać pełnego lustra */ float nd=dot(-I,wn); nd=max(nd,0.)+.5*smoothstep(.10,-.08,nd); float fr=${o.metal ? o.metal.toFixed(2) : o.odb && ne ? '.10' : '.05'}+${o.metal ? (1 - o.metal).toFixed(2) : '.95'}*pow(1.-clamp(nd,0.,1.),4.); vec2 sa=rr.xz/(abs(rr.x)+abs(rr.z)+.001); ${o.key === 'tafla' ? 'rr.y=min(abs(rr.y),.38); float sk=.035+.06*vn(sa*7.)+.012*vn(sa*31.);' : 'float sk=.05+.30*vn(sa*7.+floor(vW.xz*.02))+.05*vn(sa*31.);'} vec3 rc=mix(uHaze*${o.key === 'tafla' ? '.52' : '.22'},mix(uHor,uTop,smoothstep(.05,.7,rr.y)),${o.key === 'tafla' ? 'smoothstep(sk-.05,sk+.10,rr.y)' : 'smoothstep(sk-.03,sk+.03,rr.y)'}); ${o.odb && ne ? `{ /* naprzeciwko: zarys domów z oknami i koron drzew */ float az=sa.x*(rr.z>0.?1.:-1.)*9.+floor(vW.x*.012+vW.z*.012)*3.7, bk=floor(az), bh=h21(vec2(bk,3.)), wy=.07+.26*bh, dr=.05+.16*vn(vec2(az*2.3,1.))+.04*vn(vec2(az*13.,rr.y*40.)); if(rr.y<wy){ vec2 ok=fract(vec2(az*5.,rr.y*26.)); rc=uHaze*(.26+.30*bh)*(1.-.5*step(.28,ok.x)*step(ok.x,.72)*step(.3,ok.y)*step(ok.y,.8)); } if(rr.y<dr) rc=uHaze*vec3(.13,.18,.09)*(.6+.8*vn(vec2(az*30.,rr.y*60.))); if(rr.y<0.) rc=uHaze*.16; }` : ''} ${o.odb && ne ? 'if(false)' : ''} if(rr.y<sk) rc*=mix(1.,.6+.9*vn(vec2(sa.x*40.,rr.y*30.)),step(0.,rr.y)); ${env ? `{ /* obraz.js wymusza sRGB także w CubeCamera. Przybliżenie sRGB do liniowego RGB przed mieszaniem.
+        ${gl ? `vec3 blaskSlonca; { vec3 I=normalize(vW-uCam), wn=normalize((vec4(normal,0.)*viewMatrix).xyz); ${o.odb && ne ? `/* każda szyba osadzona minimalnie inaczej i lekko falista, więc odbicia się łamią */ { vec2 k=${o.key === 'bld' ? 'floor(vB*vec2(2.,1.))+vI.z' : 'floor(vec2(dot(vW,vec3(vWN.z,0.,-vWN.x))/1.6,vW.y/3.1))'}; wn=normalize(wn+(vec3(vWN.z,0.,-vWN.x)*(h21(k)-.5)+vec3(0.,h21(k+5.)-.5,0.))*.07+(vn(vW.xy*1.4+vW.z*1.4)-.5)*.035); }` : ''} vec3 rr=reflect(I,wn); /* normalna odwrócona od patrzącego (wygładzona krawędź blachy) nie może dać pełnego lustra */ float nd=dot(-I,wn); nd=max(nd,0.)+.5*smoothstep(.10,-.08,nd); float fr=${o.metal ? o.metal.toFixed(2) : o.odb && ne ? '.10' : '.05'}+${o.metal ? (1 - o.metal).toFixed(2) : '.95'}*pow(1.-clamp(nd,0.,1.),4.); vec2 sa=rr.xz/(abs(rr.x)+abs(rr.z)+.001); ${o.key === 'tafla' ? 'rr.y=min(abs(rr.y),.38); float sk=.035+.06*vn(sa*7.)+.012*vn(sa*31.);' : 'float sk=.05+.30*vn(sa*7.+floor(vW.xz*.02))+.05*vn(sa*31.);'} vec3 rc=mix(uHaze*${o.key === 'tafla' ? '.52' : '.22'},mix(uHor,uTop,smoothstep(.05,.7,rr.y)),${o.key === 'tafla' ? 'smoothstep(sk-.05,sk+.10,rr.y)' : 'smoothstep(sk-.03,sk+.03,rr.y)'}); ${o.odb && ne ? `{ /* naprzeciwko: zarys domów z oknami i koron drzew */ float az=sa.x*(rr.z>0.?1.:-1.)*9.+floor(vW.x*.012+vW.z*.012)*3.7, bk=floor(az), bh=h21(vec2(bk,3.)), wy=.07+.26*bh, dr=.05+.16*vn(vec2(az*2.3,1.))+.04*vn(vec2(az*13.,rr.y*40.)); if(rr.y<wy){ vec2 ok=fract(vec2(az*5.,rr.y*26.)); rc=uHaze*(.26+.30*bh)*(1.-.5*step(.28,ok.x)*step(ok.x,.72)*step(.3,ok.y)*step(ok.y,.8)); } if(rr.y<dr) rc=uHaze*vec3(.13,.18,.09)*(.6+.8*vn(vec2(az*30.,rr.y*60.))); if(rr.y<0.) rc=uHaze*.16; }` : ''} ${o.odb && ne ? 'if(false)' : ''} if(rr.y<sk) rc*=mix(1.,.6+.9*vn(vec2(sa.x*40.,rr.y*30.)),step(0.,rr.y)); ${env ? `{ /* obraz.js wymusza sRGB także w CubeCamera. Przybliżenie sRGB do liniowego RGB przed mieszaniem.
                Dla tekstur z kamery Three.js kierunek X pozostaje bez zmian. */
           vec3 ray=vW+rr*${o.odb ? '22.' : '14.'};
           vec3 dxO=dFdx(ray)*${o.odb ? '1.516' : '2.297'}, dyO=dFdy(ray)*${o.odb ? '1.516' : '2.297'};
@@ -140,8 +185,16 @@ export function patch(m, o = {}) {
             vec3 er=mix(poprzedni,aktualny,uEnvM);
             ${/^fleet|^lag/.test(o.key || '') ? 'float jas=dot(er,vec3(.3,.6,.1)); er*=mix((.32+.62*jas)/(1.+.38*jas),1.,uNight);' : ''}
             rc=mix(rc,min(er,vec3(3.)),wO);
-          } }` : ''} totalEmissiveRadiance+=(rc*fr+uSunC*${o.metal ? (1 + o.metal * 2).toFixed(1) + '*' : ''}(.9*pow(max(dot(rr,uSun),0.),700.)+.10*pow(max(dot(rr,uSun),0.),45.)))*(${gl}); }` : ''}`)
+          } }` : ''} float silaMaterialu=(${gl});
+          totalEmissiveRadiance+=rc*fr*silaMaterialu;
+          // Rozszerzenie wąskiego błysku na krawędziach bez zwiększania jego energii.
+          vec3 rozmycie=fwidth(rr);
+          float ostrosc=480./(1.+40.*dot(rozmycie,rozmycie));
+          float kierunek=clamp(dot(rr,uSun),0.,1.);
+          blaskSlonca=uSunC*${o.metal ? (1 + o.metal * 2).toFixed(1) + '*' : ''}silaMaterialu*
+            (.72*(ostrosc/480.)*pow(kierunek,ostrosc)+.15*pow(kierunek,45.)); }` : ''}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        ${gl ? 'totalEmissiveRadiance+=blaskSlonca*widokSlonca;' : ''}
         { float ao=${o.ao ?? '1.-lm.g*.5'}; reflectedLight.indirectDiffuse*=ao; ${o.light || ''} }`)
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);').replace('#include <opaque_fragment>', '#include <opaque_fragment>').replace('#include <colorspace_fragment>', '').replace('gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);', 'gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);\n#include <colorspace_fragment>');
     s.vertexShader = '#define USE_RELIEF\n' + s.vertexShader; o.after?.(s); zRamka(s);

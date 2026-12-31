@@ -12,6 +12,15 @@ Przed nowym zadaniem i przy zmianie jego trudności podaj po polsku krótką rek
 
 Do rutynowych zmian i uruchamiania gotowych testów zalecaj niski poziom. Przy diagnozie, fizyce i optymalizacji dobieraj go do ryzyka błędu. Zachowaj potrzebne testy. Jeśli nie znasz cen lub dostępnych modeli, zaznacz to i nie obiecuj oszczędności na podstawie samej nazwy modelu.
 
+## 31 grudnia 2026 · Codex · wersja 109f390846
+
+Na drugim filmie przy dworcu, X 1594, Z 892, między 2,3 a 2,8 s tył niebieskiego auta ciemnieje i rozjaśnia się, a na szybie pozostaje silny refleks. Nie widać identyfikatora wersji. Nie potwierdzono, że wszystkie zmiany jasności w nagraniu mają jedną przyczynę.
+
+- W src/core.js przebudowano obliczanie widoczności słońca dla materiałów gry. Oświetlenie rozproszone i bezpośredni błysk korzystają ze wspólnego cienia. Odbicie otoczenia zostaje widoczne w cieniu. Ostry refleks poszerza się przy dużej zmianie kierunku odbicia w obrębie piksela.
+- Teraz bliska i daleka mapa cienia są mieszane, wcześniej ciemny wynik pierwszej mógł pozostać aż do jej krawędzi. Drugi kierunkowy emiter służy wyłącznie jako źródło mapy. Pomiędzy 36 a 54 m zmienia się stopniowo filtr bliskiego cienia. Położenie próbek w obu filtrach nie zależy od losowania na ekranie. Do sprawdzenia na karcie pozostają koszt dodatkowych próbek na granicy i ewentualne regularne wzory na miękkich krawędziach.
+- Test WebGL2 w Chromium ze SwiftShaderem na czarnej błyszczącej płaszczyźnie, odczyt czerwonego kanału w centrum w skali 0–255. Poprzedni kod dawał 215 w słońcu i 215 za przeszkodą. Obecny daje 202 i 27. Test sh tools/cienie.sh (Playwright i Chromium) potwierdził stałe 27 przy obu mapach z przeszkodą i przejście 27, 27, 45, 84, 119, 148, 172, 189, 199, 202, 202 przy braku przeszkody w dalszej mapie. Próba uruchamiania samego Chromium przez dump-dom zawisła, dlatego test korzysta z Playwright. Przeszły też sh tools/stery.sh korony.mjs i node tools/przyciecia.mjs. Pełna gra w trybie dbg na Ultra (widok 480 × 270) dotarła do ekranu jazdy z Laguną bez zgłoszonych błędów shaderów.
+- Bez zmian w rozdzielczości i ustawieniach jakości. Nie zmieniano kamery, doczytywania tekstur ani harmonogramu aktualizacji odbić. Do sprawdzenia na GTX pozostaje skręt obok kwiaciarni przy dworcu i przejazd ul. Słowackiego. Jeżeli nadal pulsuje całe odbicie, sprawdzić w tym samym ujęciu wpływ zatrzymania aktualizacji mapy odbić przy zachowaniu ruchomej kamery. Nie utożsamiać wyniku testu pojedynczego piksela z pomiarem FPS.
+
 ## 31 grudnia 2026 · Codex · wersja 835a9e5912
 
 Na nagraniu IMG_5742 przy przejściu dla pieszych, w okolicy X 1430, Z 892, dach i tylna szyba niebieskiego auta jaśnieją między 2,3 a 2,8 s. Jezdnia obok zachowuje jasność. Nie udało się potwierdzić jednej przyczyny wszystkich skoków. Pomiary właściciela sprzed zmian na Słowackiego przy 1920 × 919, Ultra, 100% to 19,3 ms GPU i 14,4 ms CPU w F4. W 5 min 1 s było 118 przycięć, najdłuższe 133 ms. Do 60 FPS w tym punkcie brakuje ok. 2,6 ms GPU. Brak pomiaru na GTX po zmianach.
