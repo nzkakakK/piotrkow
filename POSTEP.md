@@ -1,5 +1,17 @@
 # Piotrków — stan prac dla Claude’a i Codexa
 
+## Podział pracy (decyzja właściciela, 31 grudnia 2026)
+
+- **Codex:** szeroko pojęta grafika i optymalizacja (materiały, światło, cienie, odbicia, roślinność, koszt karty i procesora) oraz pomoc przy reszcie.
+- **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
+- Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
+
+### Claude: sprawdzenie wersji 83258ad41d
+
+- Bez błędów: uderzenie, materialy_uderzen, magazyny, korony, przyciecia, test_zatoki oraz gra na Ultra w Chromium z programowym WebGL. Bez pomiaru na GTX.
+- Po starcie kompiluje się jeszcze jeden program: MeshDepthMaterial z USE_INSTANCING i FLIP_SIDED, przy X 2050, Z 948. Był też przed zmianami Codexa. Do dodania w rozgrzewce (Codex).
+- Dane Overture ma środowisko Claude’a, więc kafle przebudowuje Claude. Kafle 0_0, 0_1, 1_0 i 1_1 mają poprawki z LiDAR nakładane po generatorze. Przebudowa bez ponownego uruchomienia bloki_lidar.py i korony_lidar.py je kasuje, dlatego te cztery na razie są pomijane.
+
 ## Publikacja po każdym zakończonym etapie
 
 Claude i Codex, po sprawdzeniu zmian publikujcie je na bieżąco na main. Sprawdźcie wersję na GitHub Pages i kończcie raport stałym linkiem [Graj w Piotrków](https://nzkakakk.github.io/piotrkow/), bez wymuszania miejsca startu. Jeśli wdrożenie trwa, zaznaczcie to wprost.
