@@ -210,3 +210,12 @@ Po ponownym wygenerowaniu kafla uruchomić python3 tools/parking_osiedlowy.py. S
 - Ruszanie pod górę: hamulce trzymają, dopóki silnik nie uciągnie auta (`trzyma`), a sprzęgło pozwala wejść na obroty (`slz`). Na płaskim osiągi się nie zmieniły.
 - Wynik jazdy nie zależy od liczby klatek na sekundę (`tools/klatki.mjs`).
 - Audyt mapy: automat jeździł z pełnym gazem w kilkudziesięciu miejscach Laguną i maluchem. Szukał zakleszczeń, skoków wysokości, wystrzeleń i błędów liczb. Zostało jedno rzadkie zaklinowanie między ścianami bliżej siebie niż długość auta (okolice 3850, 1550). Gra podpowiada wtedy klawisz R.
+
+## WORD, Gliniana 17
+
+- WORD stoi w prawdziwym miejscu. Ośrodek doskonalenia techniki jazdy przesunięto o 40 m na południe, razem z drogą dojazdową.
+- Egzamin nie ma części teoretycznej (decyzja właściciela gry). Kolejność: przygotowanie do jazdy, plac, miasto, a w kategorii B na końcu parkowanie. Na zadanie placowe są dwie próby.
+- B+E, C i D wymagają kategorii B, C+E wymaga C. Kategorii A nie ma, bo gra nie ma motocykli.
+- Arkusz na żywo (`rysArk` w `src/word.js`) czyta `S.krz` z placu (wiersze `KROKI`) i `J.ark` z miasta (`ELEMENTY`, `TECHNIKA`): [wykonane, błędy, błąd przerywający].
+- Na egzaminie wyłączone jest automatyczne trzymanie i asystent podjazdu (`bezHold` w `src/physics.js`).
+- Kontrola: `K=B sh tools/stery.sh word.mjs` (każda kategoria osobno), `sh tools/miasto.sh 1` (ziarno trasy).

@@ -6,8 +6,8 @@ import { HALA } from './szkola.js';
 import { PAKIETY } from './programy.js';
 import { TESTY, test, wgniecenie, ocena, cialo, opinia, KOLOR, CZESCI, KATEGORIE, PROGRAM, rok, ryzyko, wgPredkosci, miejsca, MIEJSCA } from './zderzenie.js';
 import { zapas, wysokosc } from './dachowanie.js';
-const PI = Math.PI, [X0, Z0, X1, Z1] = HALA, XM = (X0 + X1) / 2, ZT = 3709.5, Y0 = .125, box = (w, h, d) => new T.BoxGeometry(w, h, d), cyl = (a, b, h, n = 16) => new T.CylinderGeometry(a, b, h, n), l1 = (v, n = 1) => v.toFixed(n).replace('.', ',');
-const DRUGIE = ['maluch', 'miejski', 'hatch5', 'laguna', 'limuzyna', 'suv', 'elektryk', 'dostawczy'], OBR = [669, 3694];
+const PI = Math.PI, [X0, Z0, X1, Z1] = HALA, XM = (X0 + X1) / 2, ZT = 3749.5, Y0 = .125, box = (w, h, d) => new T.BoxGeometry(w, h, d), cyl = (a, b, h, n = 16) => new T.CylinderGeometry(a, b, h, n), l1 = (v, n = 1) => v.toFixed(n).replace('.', ',');
+const DRUGIE = ['maluch', 'miejski', 'hatch5', 'laguna', 'limuzyna', 'suv', 'elektryk', 'dostawczy'], OBR = [669, 3734];
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 
 export function createLab({ world, root, game, W, dodaj, wroc }) {

@@ -157,7 +157,7 @@ export class Car {
     /* pchnięte do przodu na wstecznym: skrzynia wraca na jedynkę, inaczej pedały działałyby odwrotnie */ if (this.gear < 0 && this.u > 1) { this.gear = 1; this.revT = 0; }
     if (this.gear < 0) [thr, brk] = [brk, thr];
     if (inp.idle) { thr = 0; brk = 1; }
-    const hold = thr < .02 && Math.abs(this.u) < .45; if (hold) brk = Math.max(brk, .6); // auto hold: bez gazu pojazd stoi, także na pochyłości
+    const hold = thr < .02 && Math.abs(this.u) < .45 && !this.bezHold; if (hold) brk = Math.max(brk, .6); // auto hold: bez gazu pojazd stoi, także na pochyłości
     /* kierownica: kąt ograniczony tak, by przednie opony pracowały blisko szczytu przyczepności */
     this.inSt = inp.st; const J = TRYBY[JAZDA.m], v = Math.max(1, Math.abs(this.u)), P0 = this.wh[0], P1 = this.wh[1], mu = (P0.mu + P1.mu) / 2, ap = (P0.ap + P1.ap) / 2, lim = Math.min(S.lock, Math.atan(S.wb * mu * G * .95 / (v * v)) + ap * J.zapas * (inp.analog ? 1.15 : 1)); let tgt = inp.st * lim; const beta = Math.atan2(this.v + this.w * P0.x, v);
     /* koła same ustawiają się w stronę ruchu, tak jak puszczona kierownica w prawdziwym aucie; trzymana mocno ustępuje mniej */ if (v > 3) tgt += clamp(beta, -.6, .6) * lerp(Math.max(J.kontra, .45), J.kontra, Math.min(1, Math.abs(inp.st) * 2)) * sstep(3, 8, v) * (1 - Math.abs(inp.st) * .35);
@@ -245,7 +245,7 @@ export class Car {
     }
     if (S.hyb && Te > 0) { /* na prądzie tyle, ile da silnik elektryczny, a z pustą baterią tylko moc spalinowego */ const q = this.hy, p = Te * wr / 9549, mx = q.ev ? S.hyb.kw * 1.25 : S.hyb.ice + S.hyb.kw * sstep(.06, .16, q.soc); if (p > mx) Te *= mx / p; if (q.ev && p > mx) q.nad = (q.nad || 0) + h * 3; }
     /* asystent ruszania: hamulce trzymają na pochyłości, dopóki silnik nie uciągnie auta. Bez niego lekko wciśnięty gaz oznaczał staczanie się na biegu */
-    { const kg = Math.sign(this.gear), opp = (this.slope || 0) * kg, uk = this.u * kg, F = Math.max(0, Te) * Math.abs(ratio) * .92 / S.r, tr = S.m * G * (Math.sin(Math.atan(opp)) + .02); this.trzyma = thr > .02 && opp > .02 && uk < .25 && uk > -1.6 && this.pw !== 0 && !(this.lot > .03) && F < tr * (this.trzyma ? 1.12 : 1); }
+    { const kg = Math.sign(this.gear), opp = (this.slope || 0) * kg, uk = this.u * kg, F = Math.max(0, Te) * Math.abs(ratio) * .92 / S.r, tr = S.m * G * (Math.sin(Math.atan(opp)) + .02); this.trzyma = !this.bezHold && thr > .02 && opp > .02 && uk < .25 && uk > -1.6 && this.pw !== 0 && !(this.lot > .03) && F < tr * (this.trzyma ? 1.12 : 1); }
     this.nkw = Math.max(0, Te) * wr / 9549; let hamP = 0; const Tw = (Te >= 0 ? Te * ratio : -Math.abs(Te * ratio) * Math.sign(om)) * .92 / nD; /* hamowanie silnikiem zawsze przeciw obrotom kół */
     /* obciążenie kół: hamowanie, gaz i zakręt przenoszą masę; sztywniejsza oś bierze większą część przechyłu */
     const base = S.m * G, R = S.r, lt = S.m * this.ax * S.h / S.wb, down = this.u * this.u * S.doc; W[0].fz = W[1].fz = base * S.cg / 2 - lt / 2 + down; W[2].fz = W[3].fz = base * (1 - S.cg) / 2 + lt / 2 + down; const la = S.m * this.ay * S.h / S.tr, pf = S.pf || (S.drive === 'f' ? .6 : .56); for (const w of W) { w.fz += (w.front ? pf : 1 - pf) * -Math.sign(w.y) * la; if (w.fz < 0) w.fz = 0; }
