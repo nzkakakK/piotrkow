@@ -1,6 +1,7 @@
 // Zniszczenia aut: strefy wgnieceń, silnik, zawieszenie i opony; gięcie blach w shaderze; odpryski na jezdni
 import { T, std, clamp } from './core.js';
 import { relU } from './teren.js';
+import { glebokosc, profil } from './zderzenie.js';
 export const DMG = { mode: 2 }; // 0 wyłączone, 1 tylko wygląd, 2 wygląd i wpływ na jazdę
 /* otoczenie: E — energia potrzebna do złamania [J] (auto 1450 kg: 20 km/h to 22 kJ, 50 km/h 140 kJ, 80 km/h 358 kJ), kg — masa bryły, r — promień wycinania, seg — długość przęsła
    odl — rodzaj odprysków, snd — dźwięk, zero — obiekt rozpada się bez dużej bryły. Czego tu nie ma (ściany, filary, grube drzewa), tego nie da się zniszczyć. */
@@ -18,11 +19,18 @@ const CORNER = .92, SIDE = .5;
 
 export class Damage {
   /* a: [przód lewy, przód prawy, tył lewy, tył prawy], b: [lewy bok przód, lewy tył, prawy przód, prawy tył], wgniecenia w metrach */
-  constructor(hl, hw) { this.hl = hl; this.hw = hw; this.reset(); }
-  reset() { this.a = [0, 0, 0, 0]; this.b = [0, 0, 0, 0]; this.eng = 1; this.bend = [0, 0, 0, 0]; this.flat = [0, 0, 0, 0]; this.n = 0; this.zal = 0; }
+  constructor(hl, hw, S) { this.hl = hl; this.hw = hw; this.S = S; this.wa = [0, 0, 0, 0]; this.wb = [0, 0, 0, 0]; this.reset(); }
+  reset() { this.a = [0, 0, 0, 0]; this.b = [0, 0, 0, 0]; this.eng = 1; this.bend = [0, 0, 0, 0]; this.flat = [0, 0, 0, 0]; this.n = 0; this.zal = 0; /* dach, wciśnięcie kabiny [m], wystrzelone poduszki, wyciek z chłodnicy 0..1 */ this.dach = this.kab = this.pod = this.ciek = 0; }
+  /* blacha gnie się w ok. 0,1 s, a nie przeskakuje: obraz dogania stan. Dach jedzie do shadera w części całkowitej pierwszej liczby boków */
+  rysuj() { const t = performance.now(), k = 1 - Math.exp(-Math.min(.1, (t - (this.wt || t)) / 1000) * 26); this.wt = t; for (let i = 0; i < 4; i++) { this.wa[i] += (this.a[i] - this.wa[i]) * k; this.wb[i] += (this.b[i] - (i ? this.wb[i] : this.wb0 || 0)) * k + (i ? 0 : (this.wb0 || 0) - this.wb[0]); } this.wb0 = Math.min(.95, this.wb[0]); this.wd = (this.wd || 0) + (this.dach - (this.wd || 0)) * k; this.wb[0] = this.wb0 + Math.round(this.wd * 40); return this; }
+  /* zgnieciony dach: h w metrach */
+  dachuj(h, bok = 0) { if (!DMG.mode || h <= 0) return; this.n++; this.dach = Math.min(.5, this.dach + h); this.kab = Math.max(this.kab, this.dach * .8); if (bok) { const i = bok < 0 ? 0 : 2; this.b[i] = Math.min(SIDE, this.b[i] + h * .4); this.b[i + 1] = Math.min(SIDE, this.b[i + 1] + h * .4); } }
+  /* o ile auto jest krótsze z przodu i z tyłu */
+  get skrot() { const a = this.a; return [Math.min(a[0], a[1]) * .5 + Math.max(a[0], a[1]) * .35, Math.min(a[2], a[3]) * .5 + Math.max(a[2], a[3]) * .35]; }
   /* punkt i normalna w układzie auta (x do przodu, y w prawo, normalna do wnętrza auta), dv: zmiana prędkości auta [m/s] */
   hit(x, y, nx, ny, dv) {
-    if (!DMG.mode || dv < 1.9) return 0; const { a, b, hl, hw } = this, k = (dv - 1.9) * .023 + Math.max(0, dv - 9) ** 1.25 * .0085 /* powyżej ok. 35 km/h zniszczenia rosną coraz szybciej, jak energia */, F = Math.max(0, -nx), R = Math.max(0, nx), L = Math.max(0, ny), P = Math.max(0, -ny), tx = x / hl, wr = clamp(.5 + y / hw * .55, .08, .92), wx = clamp(.5 + tx * .75, 0, 1); this.n++;
+    if (!DMG.mode || dv < 1.9) return 0; const { a, b, hl, hw } = this; let k = (dv - 1.9) * .023 + Math.max(0, dv - 9) ** 1.25 * .0085 /* powyżej ok. 35 km/h zniszczenia rosną coraz szybciej, jak energia */; const F = Math.max(0, -nx), R = Math.max(0, nx), L = Math.max(0, ny), P = Math.max(0, -ny), tx = x / hl, wr = clamp(.5 + y / hw * .55, .08, .92), wx = clamp(.5 + tx * .75, 0, 1); this.n++;
+    /* codzienne stłuczki zostają łagodne, a od ok. 30 km/h zmiany prędkości coraz więcej do powiedzenia ma prawdziwa strefa zgniotu tego auta */ if (this.S && dv > 7) { const s = Math.min(1, (dv - 7) / 8), g = s * s * (3 - 2 * s), [c, w] = glebokosc(this.S, dv, 1 - .45 * Math.abs(y / hw), F + R > .7 ? F > R ? 'f' : 't' : 'b'); k += (Math.max(k, F + R > .7 ? c / .75 : c * 1.25) - k) * g; this.kab = Math.min(1, Math.hypot(this.kab, w * g)); const p = profil(this.S); if (p.pod && this.on && (F > .6 && dv > 8 || L + P > .7 && dv > 7.5)) this.pod = 1; if (F > .5 && dv > 9) this.ciek = Math.min(1, this.ciek + (dv - 8) * .07 * F); }
     const A = (i, v) => { a[i] = Math.min(CORNER, a[i] + v); }, B = (i, v) => { b[i] = Math.min(SIDE, b[i] + v); };
     A(0, k * F * (1 - wr) * 1.5); A(1, k * F * wr * 1.5); A(2, k * R * (1 - wr) * 1.5); A(3, k * R * wr * 1.5); B(0, k * L * wx); B(1, k * L * (1 - wx)); B(2, k * P * wx); B(3, k * P * (1 - wx));
     if (Math.abs(tx) > .75) { const i = tx > 0 ? 0 : 2; A(i, k * L * .5); A(i + 1, k * P * .5); }
@@ -37,18 +45,18 @@ export class Damage {
   /* ocieranie: tylko lakier */
   scrape(x, ny) { if (!DMG.mode) return; const i = (ny > 0 ? 0 : 2) + (x > 0 ? 0 : 1); if (this.b[i] < .075) this.b[i] += .0009; }
   lamp(front, right) { return this.a[(front ? 0 : 2) + (right ? 1 : 0)] < .15 ? 1 : 0; }
-  get any() { return this.n > 0 || this.zal > 0 || this.b.some(v => v > .004); }
+  get any() { return this.n > 0 || this.zal > 0 || this.b.some(v => v > .004) || this.dach > .004; }
   get body() { return (this.a.reduce((s, v) => s + v / CORNER, 0) + this.b.reduce((s, v) => s + v / SIDE, 0)) / 8; }
   /* zakres napraw: [klucz, opis, cena, co zeruje]; z tego korzysta panel auta i warsztat */
   lista() {
     const { a, b, flat, bend } = this, L = [], add = (k, n, p, f) => { if (p > 0) L.push({ k, n, p: Math.max(10, Math.round(p / 10) * 10), f }); }, z = (t, ...i) => () => { for (const q of i) t[q] = 0; }, max = (t, ...i) => Math.max(...i.map(q => t[q]));
     if (this.zal) add('zal', 'Osuszenie silnika i elektryki', 420, () => { this.zal = 0; }); if (this.eng < .985) add('silnik', this.eng < .4 ? 'Remont silnika' : 'Naprawa silnika i chłodnicy', (1 - this.eng) * 500, () => { this.eng = 1; });
-    const op = flat.filter(Boolean).length; if (op) add('opony', op > 1 ? `Nowe opony, sztuk ${op}` : 'Nowa opona', op * 80, z(flat, 0, 1, 2, 3)); const zw = bend.reduce((s, v) => s + v, 0); if (zw > .02) add('zaw', 'Zawieszenie i zbieżność', zw * 90, z(bend, 0, 1, 2, 3));
+    if (this.ciek > .02) add('chlod', 'Chłodnica i płyn', 60 + this.ciek * 90, () => { this.ciek = 0; }); if (this.pod) add('pod', 'Poduszki i napinacze pasów', 260, () => { this.pod = 0; }); if (this.kab > .02) add('kab', 'Prostowanie kabiny', 80 + this.kab * 500, () => { this.kab = 0; }); if (this.dach > .01) add('dach', this.dach > .12 ? 'Nowy dach i szyby' : 'Dach: prostowanie i lakier', 60 + this.dach * 600, () => { this.dach = 0; }); const op = flat.filter(Boolean).length; if (op) add('opony', op > 1 ? `Nowe opony, sztuk ${op}` : 'Nowa opona', op * 80, z(flat, 0, 1, 2, 3)); const zw = bend.reduce((s, v) => s + v, 0); if (zw > .02) add('zaw', 'Zawieszenie i zbieżność', zw * 90, z(bend, 0, 1, 2, 3));
     const cz = (k, n, t, i, j, m) => { const v = max(t, i, j); if (v > .004) add(k, n(v / m), (t[i] + t[j]) / m * 112, z(t, i, j)); }; cz('przod', v => v > .25 ? 'Przód: zderzak, maska, reflektory' : 'Przód: prostowanie i lakier', a, 0, 1, CORNER); cz('tyl', v => v > .25 ? 'Tył: zderzak, klapa, lampy' : 'Tył: prostowanie i lakier', a, 2, 3, CORNER); cz('lewy', v => v > .25 ? 'Lewy bok: drzwi i błotniki' : 'Lewy bok: polerowanie rys', b, 0, 1, SIDE); cz('prawy', v => v > .25 ? 'Prawy bok: drzwi i błotniki' : 'Prawy bok: polerowanie rys', b, 2, 3, SIDE); return L;
   }
   napraw(k) { for (const q of this.lista()) if (!k || q.k === k) q.f(); if (!this.lista().length) this.reset(); }
   get cost() { return this.lista().reduce((s, q) => s + q.p, 0); }
-  get stan() { return { silnik: this.zal ? 0 : this.eng, zawieszenie: 1 - Math.max(...this.bend), opony: 1 - this.flat.reduce((s, v) => s + (v ? 1 : 0), 0) / 4, nadwozie: 1 - Math.min(1, this.body * 1.6) }; }
+  get stan() { return { silnik: this.zal ? 0 : this.eng, zawieszenie: 1 - Math.max(...this.bend), opony: 1 - this.flat.reduce((s, v) => s + (v ? 1 : 0), 0) / 4, nadwozie: 1 - Math.min(1, this.body * 1.6 + this.dach + this.kab) }; }
   /* wpływ na jazdę */
   get on() { return DMG.mode === 2; }
   get power() { return this.zal ? 0 : !this.on ? 1 : this.eng <= 0 ? 0 : .4 + .6 * Math.min(1, this.eng * 1.25); }
@@ -58,17 +66,17 @@ export class Damage {
 /* ---------- gięcie blach: przesunięcie wierzchołka i natężenie uszkodzenia ---------- */
 export const DENT = `
   float dSide(vec3 p,vec4 b){ float k=smoothstep(-.9,.9,p.x); return p.z<0.?mix(b.y,b.x,k):mix(b.w,b.z,k); }
-  vec4 dent(vec3 p,vec4 a,vec4 b,vec2 h){ float big=step(3.5,h.x);
+  vec4 dent(vec3 p,vec4 a,vec4 b,vec2 h){ float ro=floor(b.x+.001)*.025; b.x=max(0.,b.x-ro*40.); float big=step(3.5,h.x);
     float lr=smoothstep(-.7,.7,p.z/h.y), f=mix(a.x,a.y,lr), r=mix(a.z,a.w,lr), s=dSide(p,b)*(1.-.55*big);
     float wf=smoothstep(h.x-1.5,h.x,p.x), wr=smoothstep(h.x-1.3,h.x,-p.x), nz=abs(p.z)/h.y;
     float ws=smoothstep(.4,.95,nz)*(1.-.7*smoothstep(.8,1.35,p.y))*(1.-.5*smoothstep(h.x-.9,h.x,abs(p.x)));
     vec3 u=p*mix(1.,.33,big); float j=sin(u.x*9.+u.z*6.)*sin(u.y*12.+u.z*8.), j2=sin(u.x*7.-u.y*9.)*cos(u.z*11.+u.x*4.);
     vec3 o=vec3(-f*wf*(.95+j*.4)+r*wr*(.95+j*.4),0.,0.); float up=smoothstep(.62,.95,p.y)*(1.-smoothstep(1.15,1.5,p.y));
     o.y=f*(up*.75*wf*(1.-wf)*4.*(.75+j2*.35)-.16*wf*wf+j2*.1*wf)+r*(up*.3*wr*(1.-wr)*4.*(.7+j2*.4)-.1*wr*wr+j2*.1*wr);
-    o.z=-sign(p.z)*s*ws*(.9+j*.45)+(f*wf+r*wr)*(j2*.16+sign(p.z)*nz*.1); o.y+=s*ws*j*.18;
-    return vec4(o,clamp(max(max(f*wf,r*wr),s*ws*1.7)*2.6,0.,1.4)); }
+    o.z=-sign(p.z)*s*ws*(.9+j*.45)+(f*wf+r*wr)*(j2*.16+sign(p.z)*nz*.1); o.y+=s*ws*j*.18; float yd=smoothstep(mix(.92,1.9,big),mix(1.38,2.7,big),p.y); o.y-=ro*yd*(1.+j*.3-.35*nz); o.z+=ro*yd*(j2*.18-sign(p.z)*nz*.12);
+    return vec4(o,clamp(max(max(f*wf,r*wr),max(s*ws*1.7,ro*yd*1.5))*2.6,0.,1.4)); }
   /* szyby pękają od uderzeń w swoją stronę */
-  float dGlass(vec3 p,vec4 a,vec4 b,vec2 h){ float lr=smoothstep(-.8,.8,p.z/h.y); return max(max(mix(a.x,a.y,lr)*smoothstep(-.1,.5,p.x),mix(a.z,a.w,lr)*smoothstep(-.6,-1.3,p.x)),dSide(p,b)*1.7*smoothstep(.45,.62,abs(p.z)/h.y))*2.; }
+  float dGlass(vec3 p,vec4 a,vec4 b,vec2 h){ float ro=floor(b.x+.001)*.025; b.x=max(0.,b.x-ro*40.); float lr=smoothstep(-.8,.8,p.z/h.y); return max(max(mix(a.x,a.y,lr)*smoothstep(-.1,.5,p.x),mix(a.z,a.w,lr)*smoothstep(-.6,-1.3,p.x)),dSide(p,b)*1.7*smoothstep(.45,.62,abs(p.z)/h.y))*2.+ro*4.; }
   float dLamp(vec3 p,vec4 a){ return step(.15,p.x>0.?(p.z<0.?a.x:a.y):(p.z<0.?a.z:a.w)); }`;
 /* rysy, goła blacha i sadza na lakierze; siatka pęknięć na szybie */
 export const DENTF = `
