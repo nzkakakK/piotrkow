@@ -6,6 +6,12 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · przewody nad miastem · wersja eeb27bbe5b
+
+Na panoramie z 65 m nad okolicą dworca przy zachodzie słońca widać było ciemną kreskę nad torami aż po horyzont. W src/world.js i src/rail.js zmieniono wyłącznie materiał przewodów. Trakcja i linie energetyczne korzystają z src/przewody.js. Do 18 m zachowują pełne krycie, dalej uwzględniają odległość i mgłę, a od 320 m zanikają całkowicie. Przezroczyste linie nie zapisują głębi. Bez zmian geometrii, ruchu kolei i rozdzielczości.
+
+W sh tools/cienie.sh przewody.mjs w Chromium kontrast czerwonego kanału względem białego tła dla 8, 18, 36, 90, 170, 250, 320 i 900 m wyniósł odpowiednio 211, 211, 104, 40, 19, 5, 0 i 0. Przy 90 m w gęstej mgle spadł do 12. Do oceny w ruchu zostały drgania cienkich przewodów z bliska i koszt na GTX.
+
 ### Codex · odbicia, materiały, roślinność, atmosfera i koszt renderowania · wersja 18d3f56ff8
 
 Punkt wyjścia fcef962. Zmiany dotyczą całego miasta, zachowują rozdzielczość i dotychczasowe ustawienia jakości. Brak zmian mechanik i mapy. Bez nowych zasobów zewnętrznych. TAA pozostaje opcjonalne pod F8.
