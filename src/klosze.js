@@ -37,7 +37,7 @@ export const KLOSZE = `
     vec2 lo=vec2(kf.x*lk,kf.y>.5?hy:0.),hi=vec2(lo.x+lk,kf.y>.5?H:hy),ck=(lo+hi)*.5,hk=(hi-lo)*.5,q=(pd-ck)/hk; float ix=kf.x; bool dol=kf.y<.5; bool cof=dol&&ix<.5,kie=dol&&ix>.5&&ix<nk-.5&&ix>nk-2.5;
     if(uLa.w>2.5){ /* pas bezbarwny przez środek: cofania od wewnątrz, kierunkowskaz na zewnątrz */ vec2 qq=pd/K; if(uLa.w<3.5){ bool pas_=abs(qq.y-.47)<.115; cof=pas_&&ix<nk*.45; kie=pas_&&!cof; } else if(uLa.w<4.5){ /* hatchback: biały dół na klapie, pomarańczowe okienko na błotniku */ cof=qq.y<.56&&qq.x<.58; kie=qq.y<.60&&qq.x>.64&&qq.x<.82; } else { /* coupé: przydymione pola nad i pod czerwoną linią diod */ bool pol_=abs(qq.y-.5)>.12&&abs(qq.y-.5)<.40; cof=pol_&&qq.x>.20&&qq.x<.44; kie=pol_&&qq.x>.52&&qq.x<.90; } }
     /* dno komory: miska odbłyśnika wklęsła ku środkowi, z drobnym rastrem i diodami */
-    vec2 qm=(pm-ck)/hk; float mis=clamp(1.-dot(q,q)*.55,0.,1.),blk=pow(.5+.5*sin(atan(qm.y,qm.x)*2.+1.4+g.x*3.+g.y*2.),4.)*smoothstep(.15,.9,length(qm)); vec2 rs=fract(pd*95.)-.5; float ras=.65+.6*smoothstep(.5,.05,length(rs)); vec2 dq=vec2(fract(pd.x/lk*4.)-.5,(pd.y-ck.y)/lk*4.); float dio=smoothstep(.20,.10,length(dq));
+    vec2 qm=(pm-ck)/hk; float mis=clamp(1.-dot(q,q)*.55,0.,1.),blk=pow(.5+.5*sin(atan(qm.y,qm.x)*2.+1.4+g.x*3.+g.y*2.),4.)*smoothstep(.15,.9,length(qm)); vec2 rs=fract(pd*95.)-.5; float ras=mix(.65+.6*(1.-smoothstep(.05,.5,length(rs))),.82,smoothstep(.002,.009,aa)); vec2 dq=vec2(fract(pd.x/lk*4.)-.5,(pd.y-ck.y)/lk*4.); float dio=mix(1.-smoothstep(.10,.20,length(dq)),.073,smoothstep(.004,.016,aa));
     vec3 bw=cof?vec3(.44,.45,.47):kie?(uLa.w>2.5?vec3(.42,.40,.38):vec3(.40,.155,.050)):vec3(.30,.016,.014); vec3 k=bw*(.10+.42*mis*ras+.75*blk)+bw*dio*.5; float gla=sciana?clamp(zaw>0.?zaw/.05:.5,0.,1.):0.; vec3 sk0=bw*mix(.05,.30,smoothstep(-1.,1.,g.x*(pd.x<ck.x?1.:-1.)))+vec3(.006,.0006,.0006); k=mix(k,sk0,ile);
     /* grzbiety ścianek pod szkłem i ich cień */
     float gx=min(abs(fract(pf.x/lk+.5)-.5)*lk,abs(pf.y-hy)); k*=1.-.6*smoothstep(.012,.002,gx)*(1.-ile); k=mix(k,vec3(.040,.004,.004),smoothstep(.0022+aa,.0022-aa,gx));
@@ -68,3 +68,30 @@ const LAMPY = { grandtour: 'x932', laguna3: 'x942', lagunac: 'x952', gc8: 'h902'
   e90: 'x502', mazda6: 'x902', prius: 'x901', rcz: 'x001', gl350: 'x902', limuzyna: 'x901', coupe: 'x201', kombi2: 'x902', sedan2: 'x901', mondeo: 'x902', gensuv: 'x502', w212: 'x202',
   tucson: 'l002', q7: 'l212', countryman: 'l511', chr: 'l111', civic22: 'l113', niro: 'l403', cx5: 'l302', ioniq5: 'l804', passat: 'l702', glc: 'l112', model3: 'l122', m3g80: 'l512', a6av: 'l413', kadjar: 'l302', ttcab: 'l212', kamiq: 'l702', kona: 'l702', evoque: 'l002', velar: 'l212', mazda3: 'l301', focusc: 'l112', p308sw: 'l402', cybert: 'l711', urus: 'l612', x6: 'l612', a3l: 'l413', m5f90: 'l512', modelsp: 'l123', mustangl: 'l822', mmcsuv: 'l703', amggt: 'l112', liftback: 'l612', elektryk: 'l121' };
 export const lampaTyp = k => { const [a, b, c, d] = LAMPY[k] || 'h902'; return ['hxl'.indexOf(a), +b, +d, +c]; };
+
+// Obrzeże klosza i odbicie w uszczelce. Filtrujemy cienkie elementy,
+// zanim ich szerokość spadnie poniżej jednego piksela.
+export const DETAL = `
+#if CZ==1
+ if(vPn>=5. && vPn<=6. && vTx<.5 && uKl.x>0. && vU.x>.005){
+   vec2 wym=vPn==5.?uKl.xy:uKl.zw;
+   vec2 marg=min(vU,1.-vU)*wym;
+   float brzeg=min(marg.x,marg.y);
+   float piksel=max(.0006,length(vCL)*.0011);
+   float faza=1.-smoothstep(.001,.002+piksel,abs(brzeg-.006));
+   float blisko=1.-smoothstep(.003,.014,piksel);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.19,.20),.52*faza*blisko);
+   pG+=.32*faza*blisko;
+ }
+#else
+ if(vIC.r>=0. && vDm.x>uLd.x-.34 && uLd.x>1. && vOn.x>.55 && vDm.y<.85){
+   float k=1.-smoothstep(5.,17.,length(vCL));
+   // Ciemne tworzywo wlotu powietrza, poza tablicą i lakierem.
+   if(vPn==3. && vTx<.5 && abs(vDm.z)<.62 && vDm.y>.19){
+     float zebra=smoothstep(.22,.45,abs(fract(vDm.y*31.)-.5));
+     diffuseColor.rgb*=mix(1.,.55+zebra*1.1,k);
+     pG+=.14*zebra*k;
+   }
+ }
+#endif
+`;

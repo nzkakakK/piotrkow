@@ -6,6 +6,24 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · przebudowa aut 2 → 3 → 4 → 1 · wersja 147c15ddb8
+
+Baza ce94cb8. Zlecone przez właściciela, w tym zawieszenie. Bez nowych plików modeli i tekstur, zmiany wyglądu w istniejących materiałach i siatkach. Ultra i rozdzielczość bez zmian.
+
+- 2. src/auta.js, src/klosze.js, src/vehicles.js. Grandtour dostał pięć profilowanych listew w siatce zderzaka z bliska. Wspólne materiały dodają fazę na obrzeżach rozpoznanych kloszy, wygaszają drobny raster tylnych lamp w oddali i poprawiają wygląd ciemnych wlotów bez tekstury. Zakres zależy od oznaczeń w każdym modelu.
+- 3. src/physics.js i src/zawieszenie.js. Przechył, nurkowanie i ugięcie od aerodynamiki zależą od nacisków na koła. Ruch pionowy uwzględnia położenie środka masy między osiami, ruch drogi oraz inne tłumienie odbicia i dobicia. Podkroki do 1/120 s. Pierwsze ustawienie dało na rampie Laguną przy 60 km/h 5,9 cm zamiast 4,7 cm maksymalnego odchylenia przy osiach. Po poprawce 2,4 cm. Przy 100 km/h odchylenie 5,5 zamiast 6,2 cm, ale błąd kąta wzrósł z 0,6 do 0,7 stopnia. Nie zmieniano obliczeń sił opon.
+- 4. src/szkody.js i src/vehicles.js. Odginanie dolnych narożników zderzaków, klapy, mniejszy zgniot progów i słupka. Pęknięcia i wspólne wygaszanie warstw światła rozbitego klosza. Nadal przybliżony model deformacji, nie ma osobnych brył odrywanych paneli.
+- 1. src/vehicles.js. Kabiny floty widziane przez szyby mają lepiej osadzone zagłówki, lusterko i daszek zegarów oraz szczegóły kierowcy z pasem. Twarz nadal jest uproszczona. Odczyt poprzedniego odbicia tła tylko w trakcie przejścia.
+- Sprawdzone przez sh tools/stery.sh z zawieszenie.mjs (103 konfiguracje, odpowiedź sprężyn 30/40/60/120 Hz), rampa.mjs, widokKol.mjs, uderzenie.mjs, materialy_uderzen.mjs, zderzenia.mjs. Także sh tools/szkody.sh i sh tools/cienie.sh z odblask.mjs, cienie.mjs i materialy_obrazu.mjs. Chromium na SwiftShaderze, oddzielna scena floty z rzeczywistym Grandtourem, przód, kabina i uszkodzony lewy przód. Brak przejazdu całym miastem na docelowej GTX. Sprawdzić F4, rampę przy prędkości, hamowanie w zakręcie i klosze po kolizji.
+
+### Codex · auta, koła i wygląd zderzeń · wersja 1f2468acb1
+
+Po prośbie właściciela o wybór między miastem i autami wybrałem auta. Baza eeb27bbe5b. Dotykam tylko wyglądu i animacji. Dane fizyki, sterowanie, modele źródłowe, tekstury, rozdzielczość i mapa bez zmian.
+
+- src/vehicles.js, src/widokKol.js i src/main.js. Cień pod nadwoziem Laguny z floty był nakładany dwukrotnie. Teraz jest jeden. Pod kołami do 32 m dochodzą małe cienie w istniejącej grupie, maksymalnie 320 sztuk. Materiał rozróżnia bark opony i wnętrze obręczy, cień nadkola pozostaje u góry podczas obrotu. Usunięto dwie tymczasowe macierze na każde koło na klatkę. Koła ruchu ulicznego uwzględniają nachylenie drogi i własny promień przy obrocie. Szyby mają łagodniejsze przejście przy słupku i realniejsze przyciemnienie tła. Raster tylnych lamp wygasa z odległością.
+- src/szkody.js i src/laguna.js. Cofnięcie i pochylenie uszkodzonej piasty narasta z wgnieceniem. Naprawa czyści również poprzednie odkształcenia obrazu. Zmniejszono amplitudę fałd i zapadanie blachy w koło. Dwie próby WebGL tego samego uderzenia w lewy przód Grandtoura przy zmianie prędkości 20 m/s pokazały niższe wypiętrzenie maski. Przy słupku pozostają ostre załamania. Kształt zgniotu jest przybliżony.
+- Przeszły sh tools/stery.sh widokKol.mjs (30/40/60/120 Hz, dach, naprawa i spadek), uderzenie.mjs, materialy_uderzen.mjs, sh tools/szkody.sh, testy WebGL odblask.mjs, materialy_obrazu.mjs i cienie.mjs. W sh tools/ruch.sh dworzec 1 jeden styk SUV/autobus w kolejce przy 1590,907 w 361 s. Dla Claude’a do sprawdzenia. Brak pomiaru na GTX 1050 Ti. Sprawdzić F4 przy dworcu, koła na rampie, po kolizji i z kabiny. Następne do oceny są wnętrza widziane przez szyby i geometria uszkodzeń przy słupkach.
+
 ### Codex · przewody nad miastem · wersja eeb27bbe5b
 
 Na panoramie z 65 m nad okolicą dworca przy zachodzie słońca widać było ciemną kreskę nad torami aż po horyzont. W src/world.js i src/rail.js zmieniono wyłącznie materiał przewodów. Trakcja i linie energetyczne korzystają z src/przewody.js. Do 18 m zachowują pełne krycie, dalej uwzględniają odległość i mgłę, a od 320 m zanikają całkowicie. Przezroczyste linie nie zapisują głębi. Bez zmian geometrii, ruchu kolei i rozdzielczości.

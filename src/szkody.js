@@ -22,9 +22,27 @@ const CORNER = .92, SIDE = .5;
 export class Damage {
   /* a: [przód lewy, przód prawy, tył lewy, tył prawy], b: [lewy bok przód, lewy tył, prawy przód, prawy tył], wgniecenia w metrach */
   constructor(hl, hw, S) { this.hl = hl; this.hw = hw; this.S = S; this.wa = [0, 0, 0, 0]; this.wb = [0, 0, 0, 0]; this.reset(); }
-  reset() { this.a = [0, 0, 0, 0]; this.b = [0, 0, 0, 0]; this.eng = 1; this.bend = [0, 0, 0, 0]; this.flat = [0, 0, 0, 0]; this.n = 0; this.zal = 0; /* dach, wciśnięcie kabiny [m], wystrzelone poduszki, wyciek z chłodnicy 0..1 */ this.dach = this.kab = this.pod = this.ciek = 0; }
+  reset() {
+    this.wa.fill(0); this.wb.fill(0); this.wb0 = this.wd = 0; this.wt = undefined;
+    this.widokBend = [0,0,0,0]; this.widokFlat = [0,0,0,0];
+    this.a = [0, 0, 0, 0]; this.b = [0, 0, 0, 0]; this.eng = 1; this.bend = [0, 0, 0, 0]; this.flat = [0, 0, 0, 0]; this.n = 0; this.zal = 0; /* dach, wciśnięcie kabiny [m], wystrzelone poduszki, wyciek z chłodnicy 0..1 */ this.dach = this.kab = this.pod = this.ciek = 0; }
   /* blacha gnie się w ok. 0,1 s, a nie przeskakuje: obraz dogania stan. Dach jedzie do shadera w części całkowitej pierwszej liczby boków */
-  rysuj() { const t = performance.now(), k = 1 - Math.exp(-Math.min(.1, (t - (this.wt || t)) / 1000) * 26); this.wt = t; for (let i = 0; i < 4; i++) { this.wa[i] += (this.a[i] - this.wa[i]) * k; this.wb[i] += (this.b[i] - (i ? this.wb[i] : this.wb0 || 0)) * k + (i ? 0 : (this.wb0 || 0) - this.wb[0]); } this.wb0 = Math.min(.95, this.wb[0]); this.wd = (this.wd || 0) + (this.dach - (this.wd || 0)) * k; this.wb[0] = this.wb0 + Math.round(this.wd * 40); return this; }
+  rysuj(t = performance.now()) {
+    const dt = clamp((t - (this.wt ?? t)) / 1000, 0, .1);
+    this.wt = t;
+    const k = 1 - Math.exp(-dt * 26), guma = 1 - Math.exp(-dt * 13);
+    this.wb[0] = this.wb0;
+    for (let i = 0; i < 4; i++) {
+      this.wa[i] += (this.a[i] - this.wa[i]) * k;
+      this.wb[i] += (this.b[i] - this.wb[i]) * k;
+      this.widokBend[i] += (this.bend[i] - this.widokBend[i]) * k;
+      this.widokFlat[i] += (this.flat[i] - this.widokFlat[i]) * guma;
+    }
+    this.wb0 = Math.min(.95, this.wb[0]);
+    this.wd += (this.dach - this.wd) * k;
+    this.wb[0] = this.wb0 + Math.round(this.wd * 40);
+    return this;
+  }
   /* zgnieciony dach: h w metrach */
   dachuj(h, bok = 0) { if (!DMG.mode || h <= 0) return; this.n++; this.dach = Math.min(.5, this.dach + h); this.kab = Math.max(this.kab, this.dach * .8); if (bok) { const i = bok < 0 ? 0 : 2; this.b[i] = Math.min(SIDE, this.b[i] + h * .4); this.b[i + 1] = Math.min(SIDE, this.b[i + 1] + h * .4); } }
   /* o ile auto jest krótsze z przodu i z tyłu */
@@ -73,13 +91,37 @@ export const DENT = `
     float wf=smoothstep(h.x-1.5,h.x,p.x), wr=smoothstep(h.x-1.3,h.x,-p.x), nz=abs(p.z)/h.y;
     float ws=smoothstep(.4,.95,nz)*(1.-.7*smoothstep(.8,1.35,p.y))*(1.-.5*smoothstep(h.x-.9,h.x,abs(p.x)));
     vec3 u=p*mix(1.,.33,big); float j=sin(u.x*9.+u.z*6.)*sin(u.y*12.+u.z*8.), j2=sin(u.x*7.-u.y*9.)*cos(u.z*11.+u.x*4.);
-    vec3 o=vec3(-f*wf*(.95+j*.4)+r*wr*(.95+j*.4),0.,0.); float up=smoothstep(.62,.95,p.y)*(1.-smoothstep(1.15,1.5,p.y));
-    o.y=f*(up*.75*wf*(1.-wf)*4.*(.75+j2*.35)-.16*wf*wf+j2*.1*wf)+r*(up*.3*wr*(1.-wr)*4.*(.7+j2*.4)-.1*wr*wr+j2*.1*wr);
-    o.z=-sign(p.z)*s*ws*(.9+j*.45)+(f*wf+r*wr)*(j2*.16+sign(p.z)*nz*.1); o.y+=s*ws*j*.18; float yd=smoothstep(mix(.92,1.9,big),mix(1.38,2.7,big),p.y); o.y-=ro*yd*(1.+j*.3-.35*nz); o.z+=ro*yd*(j2*.18-sign(p.z)*nz*.12);
+    // Wokół osi koło podpiera błotnik. Największe wgniecenie boku
+    // zostaje pomiędzy osiami. Fałda maski opada ku obu jej końcom.
+    float os=1.-smoothstep(.06,.24,abs(abs(p.x)/max(.1,h.x)-.59));
+    float luk=os*(1.-smoothstep(.42,.84,p.y))*(1.-big);
+    ws*=1.-.72*luk;
+    vec3 o=vec3((r*wr-f*wf)*(.96+j*.13),0.,0.);
+    float up=smoothstep(.55,.86,p.y)*(1.-smoothstep(1.13,1.48,p.y));
+    float falda=4.*wf*(1.-wf);
+    float szczyt=min(.27,f*.43)*falda*(.94+.14*j2);
+    o.y=up*(szczyt+r*.23*wr*(1.-wr)*4.*(.86+j2*.22))
+        +f*wf*(j2*.045-.12*wf)+r*wr*(j2*.054-.09*wr);
+    o.z=-sign(p.z)*s*ws*(.94+j*.21)+(f*wf+r*wr)*(j2*.072+sign(p.z)*nz*.075);
+    // Fartuch zderzaka odgina się po stronie trafienia. Podłużnice
+    // pozostają pod maską, a brzeg klapy podnosi się nad tylnym pasem.
+    float fartuch=(1.-smoothstep(.38,.66,p.y))*(1.-big);
+    float rog=smoothstep(.22,.85,nz);
+    float dol=fartuch*(wf*smoothstep(.08,.47,f)+wr*smoothstep(.08,.47,r));
+    o.y-=dol*(.035+.082*rog);
+    o.z+=sign(p.z)*dol*rog*.068;
+    o.y+=.105*wr*up*smoothstep(.09,.42,r)*(1.-big);
+    // W drzwiach blacha ustępuje pod listwą, sztywniejszy próg i słupek
+    // ograniczają wgniatanie. Cały model korzysta z tej samej funkcji cienia.
+    float pas=smoothstep(.16,.42,p.y)*(1.-smoothstep(.78,1.08,p.y));
+    float slupek=1.-smoothstep(.04,.19,abs(p.x+.12*h.x));
+    o.z+=sign(p.z)*s*ws*(1.-big)*(.34*(1.-pas)+.19*slupek);
+    o.y+=s*ws*j*.10;
+    float yd=smoothstep(mix(.92,1.9,big),mix(1.38,2.7,big),p.y); o.y-=ro*yd*(1.+j*.3-.35*nz); o.z+=ro*yd*(j2*.18-sign(p.z)*nz*.12);
     return vec4(o,clamp(max(max(f*wf,r*wr),max(s*ws*1.7,ro*yd*1.5))*2.6,0.,1.4)); }
   /* szyby pękają od uderzeń w swoją stronę */
   float dGlass(vec3 p,vec4 a,vec4 b,vec2 h){ float ro=floor(b.x+.001)*.025; b.x=max(0.,b.x-ro*40.); float lr=smoothstep(-.8,.8,p.z/h.y); return max(max(mix(a.x,a.y,lr)*smoothstep(-.1,.5,p.x),mix(a.z,a.w,lr)*smoothstep(-.6,-1.3,p.x)),dSide(p,b)*1.7*smoothstep(.45,.62,abs(p.z)/h.y))*2.+ro*4.; }
-  float dLamp(vec3 p,vec4 a){ return step(.15,p.x>0.?(p.z<0.?a.x:a.y):(p.z<0.?a.z:a.w)); }`;
+  float dLamp(vec3 p,vec4 a){ return smoothstep(.105,.15,p.x>0.?(p.z<0.?a.x:a.y):(p.z<0.?a.z:a.w)); }`;
 /* rysy, goła blacha i sadza na lakierze; siatka pęknięć na szybie */
 export const DENTF = `
   vec3 dPaint(vec3 c,vec3 p,float w){ if(w<.02) return c; w=min(w,1.); vec2 q=vec2(p.x+p.z*.7,p.y); vec3 base=c; float m=vn(q*vec2(2.2,3.)+p.z*3.);
