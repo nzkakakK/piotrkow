@@ -35,3 +35,43 @@ export function rozgrzejGeometrie(ren, zas, mini, cam, o) {
     ren.setRenderTarget(rt);
   }
 }
+
+// Jedna zmiana celu rysowania na porcję. Obiekty mogą współdzielić
+// geometrię, ale każda instancjonowana siatka ma własne macierze.
+export function rozgrzejKafle(ren, zas, mini, cam, cells) {
+  const partia=[], znane=new Set(), rt=ren.getRenderTarget();
+  function wyslij(){
+    if(!partia.length)return;
+    const zakresy=new Map(), stan=[];
+    try {
+      for(const o of partia){
+        const g=o.geometry;
+        if(!zakresy.has(g)){
+          const {start,count}=g.drawRange;
+          zakresy.set(g,[start,count]);
+          g.setDrawRange(start, Math.min(3,count));
+        }
+        stan.push([o,o.frustumCulled,o.visible,o.children]);
+        o.frustumCulled=false; o.visible=true; o.children=[];
+        zas.children.push(o);
+      }
+      ren.setRenderTarget(mini);
+      ren.render(zas,cam);
+    } finally {
+      zas.children.length=0;
+      for(const [o,f,v,kids] of stan){o.frustumCulled=f;o.visible=v;o.children=kids;}
+      for(const [g,[start,count]] of zakresy)g.setDrawRange(start,count);
+      ren.setRenderTarget(rt);
+      partia.length=0;
+    }
+  }
+  for(const C of cells.values()){
+    C.g.traverse(o=>{
+      if(!o.isMesh || o.geometry.attributes.position?.isInterleavedBufferAttribute)return;
+      if(!o.isInstancedMesh && znane.has(o.geometry))return;
+      znane.add(o.geometry);
+      partia.push(o);
+    });
+    wyslij();
+  }
+}

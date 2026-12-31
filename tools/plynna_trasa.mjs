@@ -1,5 +1,5 @@
 import { T } from '../src/core.js';
-import { naTrasie, kafleTrasy, mocLamp, rozgrzejGeometrie } from '../src/plynnaTrasa.js';
+import { naTrasie, kafleTrasy, mocLamp, rozgrzejGeometrie, rozgrzejKafle } from '../src/plynnaTrasa.js';
 import { trasaDworca } from '../src/probaDworca.js';
 function test(){
   function ok(a,m){if(!a)throw Error(m);}
@@ -28,6 +28,27 @@ function test(){
   ok(grzanie===1 && !o.visible && o.parent===scene && g.drawRange.count===Infinity && !r.getRenderTarget(),'Stan po wysłaniu');
   o.visible=true;r.render(scene,kamera);
   ok(bajty===wyslano && bajty>0 && r.info.render.triangles===g.index.count/3 && !gl.getError(),'Niepełny bufor');
-  return JSON.stringify({kafle:pola.size,grzanie,pelna:r.info.render.triangles,bajty});
+  const pelna=r.info.render.triangles;
+  const grupa=new T.Group(), wspolna=new T.BoxGeometry(), m=new T.MeshBasicMaterial();
+  const rodzic=new T.Mesh(wspolna,m), dziecko=new T.Mesh(wspolna,m);
+  const a=new T.InstancedMesh(wspolna,m,3), b=new T.InstancedMesh(wspolna,m,5);
+  rodzic.visible=false;
+  rodzic.add(dziecko,a);grupa.add(rodzic,b);
+  const kafle=[{g:grupa}];
+  let przebiegi=0;
+  const rysuj=r.render.bind(r);
+  r.render=(...args)=>{przebiegi++;rysuj(...args);};
+  rozgrzejKafle(r,zas,mini,kamera,kafle);
+  ok(przebiegi===1 && r.info.render.triangles===9,'Przesłanie całego kafla');
+  ok(!rodzic.visible && rodzic.children[1]===a && dziecko.parent===rodzic && !zas.children.length && !r.getRenderTarget(),'Powrót do sceny');
+  const po=bajty;
+  rodzic.visible=true;grupa.position.z=-5;scene.add(grupa);
+  a.frustumCulled=b.frustumCulled=false;
+  r.render(scene,kamera);
+  ok(bajty===po && wspolna.drawRange.count===Infinity && !gl.getError(),'Dodatkowe wysyłanie');
+  r.render=()=>{throw Error('test');};
+  try {rozgrzejKafle(r,zas,mini,kamera,kafle);}catch(e){ok(e.message==='test','Błąd testu');}
+  ok(rodzic.children.length===2 && !zas.children.length && !r.getRenderTarget() && wspolna.drawRange.count===Infinity,'Sprzątanie po błędzie');
+  return JSON.stringify({kafle:pola.size,grzanie,pelna,bajty,przebiegi});
 }
 try{document.body.textContent='OK '+test();}catch(e){document.body.textContent=e.stack;}
