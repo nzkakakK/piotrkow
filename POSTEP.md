@@ -12,6 +12,16 @@ Przed nowym zadaniem i przy zmianie jego trudności podaj po polsku krótką rek
 
 Do rutynowych zmian i uruchamiania gotowych testów zalecaj niski poziom. Przy diagnozie, fizyce i optymalizacji dobieraj go do ryzyka błędu. Zachowaj potrzebne testy. Jeśli nie znasz cen lub dostępnych modeli, zaznacz to i nie obiecuj oszczędności na podstawie samej nazwy modelu.
 
+## 31 grudnia 2026 · Codex · wersja 835a9e5912
+
+Na nagraniu IMG_5742 przy przejściu dla pieszych, w okolicy X 1430, Z 892, dach i tylna szyba niebieskiego auta jaśnieją między 2,3 a 2,8 s. Jezdnia obok zachowuje jasność. Nie udało się potwierdzić jednej przyczyny wszystkich skoków. Pomiary właściciela sprzed zmian na Słowackiego przy 1920 × 919, Ultra, 100% to 19,3 ms GPU i 14,4 ms CPU w F4. W 5 min 1 s było 118 przycięć, najdłuższe 133 ms. Do 60 FPS w tym punkcie brakuje ok. 2,6 ms GPU. Brak pomiaru na GTX po zmianach.
+
+- Drzewa zachowują kępki, ich ułożenie, kolory, normalne i UV. Przed zmianą modelu mniej ważne kępki kurczą się, pozostałe rosną. Na Ultra dwa główne progi wypadają przy 78 i 215 m. Liczba trójkątów na każdym poziomie została zachowana. Dodatkowy atrybut i praca wierzchołków wymagają pomiaru. Nadal mogą skakać cienie, pnie, drzewa w bardzo dużej odległości i grupy przekraczające limit instancji.
+- Odbicia lakieru i szyb mają poprawiony kierunek osi X. Gra w obraz.js wymusza sRGB także w CubeCamera. Wycofałem pierwszą próbę pominięcia konwersji. Teraz shader dekoduje próbki przed interpolacją i łagodniej zmienia kontrast aut. Przykład liczbowy dla szarości 0,2 do 1 w 18 klatkach w dzień daje maksymalny krok wkładu odbicia 0,050 zamiast 0,101 przed przemnożeniem przez współczynnik powierzchni. To obliczenie wzoru, bez pomiaru obrazu na sprzęcie gracza.
+- Shader pomija dwa odczyty mapy odbić poza jej zasięgiem. Grupy bliskich i średnich drzew w odbiciach nie zależą od nieaktualnej sfery ograniczającej. Generowanie mipmap po szóstej ścianie korzysta z mipmapsAutoUpdate jak w Three.js 0.188. F4 pokazuje teraz „bez odświeżania odbić”, bo ten test zamraża mapę, a materiał wciąż jej używa.
+- Przeszły sh tools/stery.sh korony.mjs (60 przejść, błąd poniżej 0,000001 m), uderzenie.mjs, materialy_uderzen.mjs i node tools/przyciecia.mjs. Lokalny test WebGL2 w Chromium ze SwiftShaderem narysował trzy poziomy koron i trzy testowe materiały z odbiciami bez błędów. Pełna gra w trybie dbg, Ultra, widok 480 × 270 przy X 1434, Z 893 doszła do ekranu jazdy z Laguną bez zgłoszonych błędów shaderów. Nie odtworzyłem całego przejazdu.
+- Do sprawdzenia na tym samym przejeździe od dworca wzdłuż Słowackiego pozostają skoki na szybie przy wolnym obrocie kamery, migotanie drzew, doczytywanie tekstur i liczba przycięć. Nie zmieniałem strumieniowania kafli ani rozdzielczości. Następny krok to porównanie F4 i Esc → Testy po pięciu minutach na tej samej trasie. Koszty z F4 nie sumują się.
+
 ## 30 grudnia 2026 · Codex · wersja 2d5bd87b95
 
 Punktem wyjścia był commit 4a0b4c2 i wersja 0c489ee2ae. Cel to 60 FPS na GTX 1050 Ti 4 GB przy 8 GB RAM, 1920 × 919, Ultra i 100% rozdzielczości. Nie zmieniałem jakości, zasięgu widzenia, ruchu, fizyki ani zasobów.

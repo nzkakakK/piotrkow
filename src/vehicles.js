@@ -30,7 +30,7 @@ const CAB = env => `
     vec3 c; if(cT<t){ vec3 h=p+d*cT; float gora=smoothstep(vSt.y-.75,vSt.y-.05,h.y); c=cC*sw*(.35+.75*max(cN.y,0.)+.55*abs(cN.z)+.45*max(cN.x,0.))*(.25+.9*gora); } else if(okno){
       /* Tło widać tylko przez drugą szybę, gdy po drodze nie ma fotela ani pasażera. */
       vec3 I=normalize(vW-uCam);
-      vec3 ob=mix(uHaze*vec3(.17,.17,.15),mix(uHaze*.46,uHor,smoothstep(.06,.4,I.y)),smoothstep(-.02,.03,I.y)); ${env ? 'if(uEnvK>.5 && distance(vW,uEnvC)<40.) ob=mix(ob,min(pow(max(mix(textureLod(uEnv2,vec3(-I.x,I.yz),2.).rgb,textureLod(uEnv,vec3(-I.x,I.yz),2.).rgb,uEnvM),0.),vec3(2.2)),vec3(2.)),(1.-smoothstep(12.,40.,length(vW-uEnvC))));' : ''}
+      vec3 ob=mix(uHaze*vec3(.17,.17,.15),mix(uHaze*.46,uHor,smoothstep(.06,.4,I.y)),smoothstep(-.02,.03,I.y)); ${env ? 'if(uEnvK>.5 && distance(vW,uEnvC)<40.) ob=mix(ob,min(mix(odbLin(textureLod(uEnv2,I,2.).rgb),odbLin(textureLod(uEnv,I,2.).rgb),uEnvM),vec3(2.)),(1.-smoothstep(12.,40.,length(vW-uEnvC))));' : ''}
       c=ob*.62;
     } else c=cC*sw*(.3+.5*smoothstep(vSt.y-.7,vSt.y,q.y));
     float ciem=vDm.x<vSt.x-.24&&dwa?(fract(vRd*11.7)<.55?.30:.62):.84; return c*ciem*vec3(.93,1.,.97)+uHaze*.004; }`;

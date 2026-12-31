@@ -99,9 +99,52 @@ const col = new T.Color(), rura = (b, a, e, r0, r1, n, c0, c1) => { const d = e.
 const karta = (b, x, y, z, w, h, cell, r, n, sh, stoi) => { const [u0, v0, du, dv] = UV(cell), v = b.P.length / 3, a = r() * 6.2832, M = new T.Matrix4().makeRotationFromEuler(stoi ? new T.Euler((r() - .5) * .3, a, (r() - .5) * .25, 'YXZ') : new T.Euler((r() - .5) * 2, a, r() * 6.28, 'YXZ')), q = V(0, 0, 0), f = r() < .5; for (const [p, o] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { q.set(p * w / 2, o * h / 2, 0).applyMatrix4(M); b.P.push(x + q.x, y + q.y, z + q.z); b.N.push(n.x + q.x * .12, n.y, n.z + q.z * .12); b.C.push(sh[0], sh[1], sh[2], 0); b.K.push(u0 + (f ? 1 - (p + 1) / 2 : (p + 1) / 2) * du, v0 + (o + 1) / 2 * dv); } b.I.push(v, v + 1, v + 2, v, v + 2, v + 3); };
 
 /* ---------- drzewa: 0 lipa, 1 dąb, 2 brzoza, 3 sosna, 4 żywotnik, 5 krzew, 6 żywotnik kolumnowy, 7 klon, 10 duży krzew, 11 świerk ---------- */
+// Poziomy szczegółowości zachowują te same gałązki, ich obrót, kolor i UV.
+// Przed zmianą siatki zbędne kępki kurczą się, pozostałe rosną wokół środka.
+// Odstęp przed progiem uwzględnia aktualizację list drzew co 5 m.
+function korony(bufory, progi, maly) {
+  const b = bufory[0], liczby = bufory.map(g => g.I.length / 6);
+  let lista = Array.from({ length: liczby[0] }, (_, i) => i), skala = 1;
+  return liczby.map((n, l) => {
+    const m = liczby[l + 1] || 0, dalej = [];
+    for (let j = 0; j < m; j++) dalej.push(lista[Math.floor((j + .5) * n / m)]);
+    const zostaje = new Set(dalej), g = buf(), zmiana = [];
+    const prog = m ? progi[l] * (maly ? .55 : 1) : 0;
+    const cel = m ? Math.min(2.4, Math.sqrt(liczby[0] / m)) : skala;
+    for (const i of lista) {
+      const v = g.P.length / 3, koniec = !m ? skala : zostaje.has(i) ? cel : 0;
+      for (let j = 0; j < 4; j++) {
+        const a = i * 4 + j;
+        for (let k = 0; k < 3; k++) {
+          const p = b.P[a * 3 + k], d = (p - b.P[(a ^ 2) * 3 + k]) * .5;
+          g.P.push(p + d * (skala - 1));
+          zmiana.push(d * (koniec - skala));
+          g.N.push(b.N[a * 3 + k]);
+        }
+        zmiana.push(prog);
+        g.C.push(...b.C.slice(a * 4, a * 4 + 4));
+        g.K.push(b.K[a * 2], b.K[a * 2 + 1]);
+      }
+      g.I.push(v, v + 1, v + 2, v, v + 2, v + 3);
+    }
+    const geo = done(g);
+    geo.setAttribute('aKorona', new T.Float32BufferAttribute(zmiana, 4));
+    lista = dalej;
+    skala = cel;
+    return geo;
+  });
+}
+
 export function drzewa(img, Q) {
   const tR = tablica(img, Q);
-  const lm = colMat({ map: tR, alphaTest: .42, side: T.DoubleSide }, { key: 'lisc2', snow: 0, wet: .3, vert: 'float wk=max(position.y,0.); vec3 ip=vec3(instanceMatrix[3].x,0.,instanceMatrix[3].z); transformed.xz+=vec2(sin(uTime*1.1+ip.x*.3+position.y*.3),cos(uTime*.9+ip.z*.3+position.x*.4))*.011*uWind*wk; transformed+=vec3(sin(uTime*2.7+position.x*3.+ip.x),sin(uTime*2.3+position.z*4.),cos(uTime*2.5+position.y*3.))*.03*uWind;',
+  const lm = colMat({ map: tR, alphaTest: .42, side: T.DoubleSide }, { key: 'lisc2', snow: 0, wet: .3, vhead: 'attribute vec4 aKorona;', vert: `
+    if(aKorona.w>0.){
+      float d=length(vec3(instanceMatrix[3].xz-uCam.xz,uCam.y*.6));
+      float koniec=max(aKorona.w*.8,aKorona.w-6.);
+      transformed+=aKorona.xyz*smoothstep(koniec*.67,koniec,d);
+    }
+    vec3 baza=transformed;
+    float wk=max(baza.y,0.); vec3 ip=vec3(instanceMatrix[3].x,0.,instanceMatrix[3].z); transformed.xz+=vec2(sin(uTime*1.1+ip.x*.3+baza.y*.3),cos(uTime*.9+ip.z*.3+baza.x*.4))*.011*uWind*wk; transformed+=vec3(sin(uTime*2.7+baza.x*3.+ip.x),sin(uTime*2.3+baza.z*4.),cos(uTime*2.5+baza.y*3.))*.03*uWind;`,
     rest: { normal: 'normal=normalize(vNormal);', map: `#include <map_fragment>\n vec2 vRo=vMapUv; ${LODA} float lisz=0.; if(uSnow>.35){ vec2 kq=vRo*4., p=fract(kq)-.5; float ce=floor(kq.x)+4.*(3.-floor(kq.y)); if(ce<9.5||ce>11.5&&ce<13.5){ lisz=1.; float r=length(p), q=1e3; float px=length(fwidth(vRo))*2.8, h0=h21(vec2(ce,3.7)); for(int i=0;i<13;i++){ float fi=float(i), an=fi*2.39996+h0*6., ro=fi<5.?0.:.07+.022*fi; vec2 d0=vec2(cos(an),sin(an)), o=d0*ro, d1=normalize(d0+vec2(-d0.y,d0.x)*(fract(fi*.618)-.5)*1.5); vec2 w=p-o; float t=dot(w,d1), L=fi<5.?.44:.24; w-=d1*clamp(t,0.,L)+vec2(-d1.y,d1.x)*.018*sin(t*34.+fi); q=min(q,length(w)-mix(.0075,.0022,clamp(t/L,0.,1.))); float t2=fract(t/.055)-.5, sd=sign(dot(p-o,vec2(-d1.y,d1.x))), ds=abs(dot(p-o,vec2(-d1.y,d1.x))); if(t>.03&&t<L) q=min(q,abs(t2*.055-ds*.75+.02)*.8-.0016+step(.075*(1.-t/L)+.012,ds)); }
       float g=exp2(floor(log2(max(px,.0008)*2.)))*1.5; float ln=1.-smoothstep(px*.25,px*.9,q), dz=step(h21(floor(p/g)+ce),.26*smoothstep(.49,.22,r)); diffuseColor.a=mix(ln,dz,smoothstep(.006,.014,px)); diffuseColor.rgb=mix(vec3(.17,.14,.115),vec3(.62,.65,.70),.12+.4*smoothstep(.5,.75,vn(vRo*200.))); } } { vec3 fn=normalize(cross(dFdx(vW),dFdy(vW))); diffuseColor.a*=smoothstep(.16,.50,abs(dot(fn,normalize(vW-uCam)))); }` }, color: 'float th=h21(floor(vW.xz*.12)); diffuseColor.rgb*=mix(vec3(.90,.95,.90),vec3(1.10,1.02,.84),th); if(uSnow>.01) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.88,.95),(1.-lisz)*uSnow*.88*smoothstep(.42,.80,vWN.y*.55+dot(diffuseColor.rgb,vec3(1.1))+(vn(vRo*330.)-.5)*.8));', emis: '{ float bk=max(dot(normalize(vW-uCam),uSun),0.); totalEmissiveRadiance+=diffuseColor.rgb*uSunC*(.03+.24*bk*bk*bk)*vec3(1.05,1.,.5); }' }); lm.alphaToCoverage = true;
   const wm = colMat({}, { key: 'tree', wet: .3, snow: .5 });
@@ -121,7 +164,7 @@ export function drzewa(img, Q) {
       for (let i = 0; i < [20, 8, 0][l]; i++) { const a = i * 2.4, y = 4.6 + i * .42, q = y < 7.4 ? .5 + r() * .7 : 1.5 * (1 - (y - 7.4) / 9); rura(t, V(0, y, 0), V(Math.cos(a) * q, y + (y < 7.4 ? -.05 : .5), Math.sin(a) * q), .035, .012, 4, '#6b5344'); }
       const n = [74, 30, 12][l], w = [1.75, 2.5, 3.6][l]; for (let i = 0; i < n; i++) { const u = (i + .5) / n, y = 7.4 + 6 * u, R0 = 2.15 * Math.sin(Math.PI * Math.min(.96, .2 + .74 * u)), a = i * 2.39996, f = .3 + .7 * Math.sqrt(r()), c = (.80 + .7 * f) * (.85 + r() * .3); karta(b, Math.cos(a) * R0 * f, y + (r() - .5) * .5, Math.sin(a) * R0 * f, w, w * .8, 10, r, V(Math.cos(a) * .6, .6, Math.sin(a) * .6).normalize(), [c * 1.1, c * 1.12, c * .85]); } return [t, b]; },
   };
-  const LOD = [], LIS = []; for (const k in B) { LOD[k] = []; LIS[k] = []; for (const l of [0, 1, 2]) { const [t, b] = B[k](l); LOD[k].push(done(t)); LIS[k].push(done(b)); } } return { LOD, LIS, wm, lm };
+  const LOD = [], LIS = []; for (const k in B) { LOD[k] = []; const bufory = []; for (const l of [0, 1, 2]) { const [t, b] = B[k](l); LOD[k].push(done(t)); bufory.push(b); } LIS[k] = korony(bufory, Q.treeD || [78, 215], [4,5,6,10].includes(+k)); } return { LOD, LIS, wm, lm };
 }
 
 export function createDzicz(world, scene, Q, img) {
