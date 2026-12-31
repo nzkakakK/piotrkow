@@ -69,6 +69,17 @@ function sprawdz() {
   klatka(0);
   obraz.k=.6; klatka(0); klatka(.2);
   obraz.k=1; klatka(0);
+  obraz.taa=false;
+  U.uWet.value=.85;
+  kamera.rotation.x=-Math.PI/2;
+  szyby.rotation.x=-Math.PI/2;
+  szyby.position.set(0,-8,0);
+  const mokra=klatka(0);
+  U.uTime.value+=.327;
+  const powtorka=klatka(0);
+  if(!mokra.some(c=>c>15) || mokra.some((c,i)=>Math.abs(c-powtorka[i])>1)) throw Error('Szum na mokrej jezdni');
+  U.uWet.value=0;
+  obraz.taa=true;
   obraz.tylko=true; klatka(0);
   if(obraz.mOut.uniforms.czasowe.value) throw Error('Aktywne TAA w próbie bez efektów');
   if(wyniki.some(([a,b])=>+b>=+a)) throw Error('Migotanie '+JSON.stringify(wyniki));

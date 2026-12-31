@@ -64,15 +64,36 @@ ${CHMURY}
       // Ciepły pas przy słońcu, chłodniejszy horyzont po przeciwnej stronie.
       float nisko=1.-smoothstep(.04,.48,sun.y);
       float pas=(1.-smoothstep(.0,.32,y))*nisko*dv*(1.-night);
-      c*=1.-pas*(1.-s)*.17;
-      c+=sunC*(pow(s,5.)*(.14+.26*pas)+pow(s,40.)*.23)*dv;
+      // Zmierzch po stronie przeciwnej do słońca ma chłodniejszy dolny pas
+      // i wąską różową poświatę powyżej cienia Ziemi.
+      float przeciw=max(0.,-dot(v,sun));
+      float zmierzch=(1.-smoothstep(.015,.23,abs(sun.y)))*dv*przeciw*(1.-night);
+      float luk=1.-smoothstep(.015,.105,abs(y-.105));
+      c=mix(c,top,(.19*pas+.34*zmierzch)*(1.-s));
+      c=mix(c,vec3(.78,.32,.35),zmierzch*luk*.34);
+      float s2=s*s,s5=s2*s2*s,s10=s5*s5,s20=s10*s10;
+      c+=sunC*(s5*(.14+.26*pas)+s20*s20*.23)*dv;
       // Tarcza i szersza poświata. Wygładzanie tarczy w skali piksela.
       float odl=length(v-sun), pxSl=max(.0004,.6*fwidth(odl));
       float tarcza=1.-smoothstep(.005-pxSl,.005+pxSl,odl);
       c+=sunC*dv*(.33/(1.+1750.*odl*odl)+1.55*tarcza);
-      if(night>.01){ vec2 q=v.xz/(v.y+.3)*46.; float r=h21(floor(q)); c+=vec3(.9,.92,1.)*step(.985,r)*smoothstep(.22,.1,length(fract(q)-.5))*(.35+.65*fract(r*97.))*night*(1.-cl)*smoothstep(.03,.25,y); float mo=dot(v,normalize(vec3(-.45,.5,.55))); c=mix(c,vec3(.98,.95,.84),smoothstep(.99915,.99935,mo)*night*dv); c+=vec3(.3,.36,.5)*pow(max(mo,0.),60.)*.35*night*dv; }
+      if(night>.01){
+        vec2 q=v.xz/(y+.3)*46.;
+        float r=h21(floor(q));
+        float filtr=clamp(length(fwidth(q))*.45,.035,.28);
+        float punkt=1.-smoothstep(.15-filtr,.15+filtr,length(fract(q)-.5));
+        c+=vec3(.9,.92,1.)*step(.985,r)*punkt*(.35+.65*fract(r*97.))*night*(1.-cl)*smoothstep(.03,.25,y);
+        vec3 ks=normalize(vec3(-.45,.5,.55));
+        float dystans=length(v-ks), szer=max(.0004,.6*fwidth(dystans));
+        float tarczaK=1.-smoothstep(.0046-szer,.0046+szer,dystans);
+        c+=vec3(.32,.43,.69)*(.09/(1.+120.*dystans*dystans)+.21/(1.+2400.*dystans*dystans))*night*dv;
+        c=mix(c,vec3(1.,.96,.84),tarczaK*night*dv);
+      }
       ${MAPA ? 'if(v.y>.004){ vec2 q=v.xz/(abs(v.x)+v.y+abs(v.z)); vec4 ch=textureLod(uCh,vec2(q.x+q.y,q.x-q.y)*.5+.5,0.); c=c*ch.a+ch.rgb; }' : CHMURY.replace('float ma=m*mix(.94,.75,night); E=mix(E,mix(dk,lit,l),ma); T*=1.-ma;', 'c=mix(c,mix(dk,lit,l),m*mix(.94,.75,night));').replace('fa*=1.-night; E=mix(E,k,fa); T*=1.-fa;', 'c=mix(c,mix(k,c,night),fa);')}
-      if(alt<1.){ float az=atan(v.z,v.x)*5.0929; float h1=.016+.02*fbm(vec2(az*1.,2.))+.006*vn(vec2(az*22.,5.)), h2=.006+.014*fbm(vec2(az*1.6,9.))+.005*vn(vec2(az*34.,1.)); float k=1.-alt; c=mix(c,mix(hor,haze,.38),step(v.y,h1*k)); c=mix(c,mix(hor,haze,.72),step(v.y,h2*k)); }
+      if(alt<1.){ float az=atan(v.z,v.x)*5.0929; float h1=.016+.02*fbm(vec2(az*1.,2.))+.006*vn(vec2(az*22.,5.)), h2=.006+.014*fbm(vec2(az*1.6,9.))+.005*vn(vec2(az*34.,1.)); float k=1.-alt;
+        float px=max(.0004,fwidth(v.y)*.7);
+        c=mix(c,mix(hor,haze,.38),1.-smoothstep(h1*k-px,h1*k+px,v.y));
+        c=mix(c,mix(hor,haze,.72),1.-smoothstep(h2*k-px,h2*k+px,v.y)); }
       c+=vec3(.75,.82,1.)*flash; if(v.y<0.) c=mix(hor,haze,.3); gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`.replace('+.0*l2(v.xz)', '') }));

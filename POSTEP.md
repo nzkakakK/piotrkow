@@ -6,6 +6,23 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · przewody nad miastem · wersja eeb27bbe5b
+
+Na panoramie z 65 m nad okolicą dworca przy zachodzie słońca widać było ciemną kreskę nad torami aż po horyzont. W src/world.js i src/rail.js zmieniono wyłącznie materiał przewodów. Trakcja i linie energetyczne korzystają z src/przewody.js. Do 18 m zachowują pełne krycie, dalej uwzględniają odległość i mgłę, a od 320 m zanikają całkowicie. Przezroczyste linie nie zapisują głębi. Bez zmian geometrii, ruchu kolei i rozdzielczości.
+
+W sh tools/cienie.sh przewody.mjs w Chromium kontrast czerwonego kanału względem białego tła dla 8, 18, 36, 90, 170, 250, 320 i 900 m wyniósł odpowiednio 211, 211, 104, 40, 19, 5, 0 i 0. Przy 90 m w gęstej mgle spadł do 12. Do oceny w ruchu zostały drgania cienkich przewodów z bliska i koszt na GTX.
+
+### Codex · odbicia, materiały, roślinność, atmosfera i koszt renderowania · wersja 18d3f56ff8
+
+Punkt wyjścia fcef962. Zmiany dotyczą całego miasta, zachowują rozdzielczość i dotychczasowe ustawienia jakości. Brak zmian mechanik i mapy. Bez nowych zasobów zewnętrznych. TAA pozostaje opcjonalne pod F8.
+
+- **Odbicia** w src/main.js, src/odbicia.js i src/core.js. Dwie gotowe mapy łączą się przed przeliczeniem próbek sRGB na światło liniowe. Po zakończeniu przejścia odpada drugi odczyt. Po wyjściu z auta mapa zostaje przy punkcie rejestracji. Nie przesuwa się za pieszym przez miasto. Na postoju nowa ściana powstaje co 6 klatek, w ruchu nadal co 3 lub co 2. Usunięto tymczasowe tablice pozycji tworzone co klatkę. To zmniejsza liczbę odświeżeń na postoju, nie oznacza dwukrotnie szybszego renderowania gry.
+- **Materiały** w src/powloka.js, src/laguna.js i src/core.js. Szyby pełnego modelu Laguny wcześniej nie miały włączonego odbicia otoczenia. Teraz reagują na kąt i uszkodzenia. Lakier ma filtrowane ziarno, odblask oparty na rozkładzie GGX i szerszy połysk. Szorstkość zależy od warstwy, wody i stanu blachy. Zachowano lekki model światła rozproszonego Lamberta. Model PBR jest częściowy. Asfalt korzysta z istniejącej mapy szorstkości. Na mokrej jezdni poprawiono przejście między próbkami głębi i wygaszanie odbić przy krawędzi. Odbicia ekranowe wciąż mają ograniczony zasięg przy obiektach poza kadrem.
+- **Roślinność** w src/rosliny.js. Chłodniejsze wnętrze korony, jaśniejsze końcówki, bardziej ażurowe brzegi skupisk liści, ograniczenie zlewania się dalekich liści i traw. Główny ruch gałęzi pozostaje, szczegółowe drgania wygasają z odległością. Bez nowych tekstur i zwiększania liczby trójkątów.
+- **Atmosfera** w src/sky.js, src/core.js i src/obraz.js. Zamglenie uwzględnia średnią wysokość nad ziemią i kierunek patrzenia. Do 25 m pomijamy obliczenia zwykłej mgły. Doszły barwy przeciwległego horyzontu o zmierzchu, wygładzenie gwiazd, tarczy księżyca i linii lasu. Drobny szum końcowy jest słabszy i nieruchomy w obu trybach. Nie dodano buforów ani przebiegów pełnoekranowych.
+- **Sprawdzenie** w Chromium na SwiftShaderze. W sh tools/cienie.sh odblask.mjs największy skok czerwonego kanału podczas przejścia między dwiema mapami wyniósł 4 na lakierze i 2 na szybie w skali 0–255. To próbki materiału na płaszczyźnie. Przeszły też odbicia.mjs, cienie.mjs, cien_jazda.mjs, chmury.mjs, witryna.mjs, materialy_obrazu.mjs i taa.mjs z dodatkowym sprawdzeniem mokrej powierzchni. W Node przeszły korony.mjs, swiatlo.mjs, rytm_odbic.mjs i przyciecia.mjs.
+- **Do sprawdzenia przez właściciela**. Brak fizycznej GTX 1050 Ti. Nie ma potwierdzenia stałych 60 FPS. Porównać w F4 koszt aut, drzew i odbić, w Esc → Testy czas co setnej klatki. Na Słowackiego i przy dworcu zwrócić uwagę na jasność szyb, krawędzie koron, mokrą drogę i ewentualne smugi po F8. Testy zrzutów korzystają z lokalnego trybu debugowania i wyłączonego interfejsu. Ostatnią optymalizację próbkowania mokrej nawierzchni sprawdzono w osobnym teście WebGL.
+
 ### Codex · światło dzienne, zmierzch i stabilność cieni · wersja 7e27893896
 
 Baza c713722. Zmiany całego miasta, działają też w trybie klasycznym. Bez zmiany rozdzielczości, zasięgu mapy, mechanik i domyślnego ustawienia TAA. Bez dodatkowych zasobów.
