@@ -6,7 +6,7 @@ const FS = `
   uniform sampler2D scena, poprzedni, tD;
   uniform mat4 doPoprzedniej;
   uniform vec2 nf, krok, przesuniecie;
-  uniform bool ciaglosc;
+  uniform bool ciaglosc; uniform float czasHistorii;
   void main(){
     float d=texture2D(tD,v).r;
     float z=nf.x*nf.y/(nf.y-d*(nf.y-nf.x));
@@ -32,15 +32,41 @@ const FS = `
     vec3 roznica=abs(h.rgb-m);
     float zmiana=max(roznica.r,max(roznica.g,roznica.b));
     float ruch=length((uv-v)/krok);
-    float waga=mix(.84,.62,smoothstep(1.,24.,ruch))*zgodnosc;
-    waga*=1.-.91*smoothstep(.10,.51,zmiana);
+    // Na gładkich zboczach faktury długi ślad interpolacji usuwa detal.
+    // Przy naprzemiennych cienkich liniach sąsiedzi są podobni do siebie.
+    vec3 grad=abs(a-b)+abs(c-e);
+    float krawedz=smoothstep(.058,.23,max(grad.r,max(grad.g,grad.b)));
+    float waga=mix(.89,.68,smoothstep(1.,24.,ruch))*czasHistorii*zgodnosc;
+    // Tłumimy podpikselowe drgania, ale skracamy historię na czytelnym konturze.
+    // Przy dojeździe siatka okien rozszerza się wokół osi widoku.
+    // Wtedy nawet małe przesunięcie środka nie oznacza stabilnego detalu.
+    float dojazd=smoothstep(.002,.012,abs(p.w-1.));
+    float przemieszczenie=smoothstep(.02,.22,ruch)*(1.-dojazd);
+    float spojnosc=1.-smoothstep(.032,.104,zmiana);
+    waga*=1.-.60*krawedz*przemieszczenie*spojnosc;
+    float szczyt=max(max(m.r,m.g),m.b);
+    float hdr=smoothstep(1.,2.,szczyt);
+    waga*=1.-mix(.94,.49,hdr)*smoothstep(.17,.48,zmiana);
+    waga=min(waga,.91);
     // Blisko kamery ruch auta często różni się od ruchu jezdni.
     waga*=1.-.82*(1.-smoothstep(4.,13.,z))*smoothstep(.4,4.,ruch);
 
     // Gdy historia odpada, przywracamy środek próbki z sąsiednich pikseli.
-    vec2 f=abs(przesuniecie)*(1.-waga);
+    vec2 f=abs(przesuniecie)*(1.-.7*waga);
     vec3 teraz=m+(przesuniecie.x<0.?a-m:b-m)*f.x+(przesuniecie.y<0.?c-m:e-m)*f.y;
-    gl_FragColor=vec4(mix(teraz,historia,waga),z);
+    // Częściowa kompensacja kolejnych interpolacji dwuliniowych.
+    // Pomijamy duży kontrast, cienkie światła i zmiany głębokości.
+    vec3 zakres=hi-lo;
+    float amplituda=max(zakres.r,max(zakres.g,zakres.b));
+    vec3 detal=m-.25*(a+b+c+e);
+    float pasmo=(1.-smoothstep(.15,.38,amplituda))*krawedz*spojnosc;
+    // Tylko przy oscylacji niezgodnej z kierunkiem ruchu: pochłaniaj
+    // zmienną część sygnału, bez powielania krawędzi odsłoniętego tła.
+    float zmienny=(1.-spojnosc)*zgodnosc*(1.-smoothstep(.15,.31,amplituda));
+    teraz-=detal*zmienny*.30;
+    vec3 kolor=mix(teraz,historia,waga);
+    kolor+=clamp(detal,-.035,.035)*pasmo*waga*.84*przemieszczenie;
+    gl_FragColor=vec4(clamp(kolor,lo-.012,hi+.012),z);
   }`;
 
 // Osiem par o zerowej średniej. Na postoju bez szumu od przesuwania projekcji.
@@ -49,7 +75,7 @@ const Y = [-1/6, 1/6, -7/18, -1/18, 5/18, -5/18, 1/18, 7/18];
 
 export function createTAA(A, rt, material) {
   const buf = [rt(), rt()];
-  const u = {
+  const u = { czasHistorii:{value:1},
     scena: { value: A.texture }, poprzedni: { value: null },
     doPoprzedniej: { value: new T.Matrix4() }, ciaglosc: { value: false },
     krok: { value: new T.Vector2() }, przesuniecie: { value: new T.Vector2() }
@@ -60,7 +86,8 @@ export function createTAA(A, rt, material) {
   let indeks = 0, faza = 0, gotowe = false, ogniskowa = 0, w = 0, h = 0;
   return {
     reset() { gotowe = false; faza = 0; },
-    rysuj(draw, scene, cam) {
+    rysuj(draw, scene, cam, dt=1/60) {
+      u.czasHistorii.value=Math.pow(.82,Math.max(.5,Math.min(3,dt*60))-1);
       if (w !== A.vw || h !== A.vh || buf[0].width !== A.width || buf[0].height !== A.height) {
         this.reset();
         w = A.vw; h = A.vh;

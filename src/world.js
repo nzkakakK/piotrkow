@@ -551,10 +551,48 @@ export function createWorld(D, Q) {
     var lampsM = new T.InstancedMesh(LG, LM, Math.max(1, SL.length)); lampsM.frustumCulled = false; root.add(lampsM); SL.forEach((o, i) => { M.compose(V(o.x, o.y + .13, o.z), q.setFromAxisAngle(V(0, 1, 0), o.a), V(o.s || 1, o.s || 1, 1)); lampsM.setMatrixAt(i, M); lampsM.setColorAt(i, new T.Color(0)); });
     /* poświata zapalonej soczewki, najmocniejsza nocą */ var blaskM = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, blending: T.AdditiveBlending }), Math.max(1, SL.length)); blaskM.frustumCulled = false; blaskM.renderOrder = 5; root.add(blaskM); SL.forEach((o, i) => { M.compose(V(o.x + Math.sin(o.a) * .09, o.y + .13, o.z + Math.cos(o.a) * .09), q.setFromAxisAngle(V(0, 1, 0), o.a), V(1.15 * (o.s || 1), 1.15 * (o.s || 1), 1)); blaskM.setMatrixAt(i, M); blaskM.setColorAt(i, new T.Color(0)); });
     for (const [li, h, r] of [[l, 4, .1], [m, 7, .13], [w, 3, .08]]) for (const [x, , z, a] of li) post(glob, x, z, r, { br: h === 7 ? 'sygnalD' : 'sygnal', after() { SL.forEach((o, i) => { const dx = o.x - x, dz = o.z - z; if (Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < .3 && Math.hypot(dx, dz) < (h === 7 ? ARM + .3 : .3)) { lampsM.setMatrixAt(i, M.makeScale(0, 0, 0)); blaskM.setMatrixAt(i, M); } }); lampsM.instanceMatrix.needsUpdate = blaskM.instanceMatrix.needsUpdate = true; } }); }
-  const SC = [new T.Color(1.25, .012, .008), new T.Color(1.3, .47, 0), new T.Color(0, 1.02, .30)], SO = [new T.Color(.10, .008, .007), new T.Color(.10, .048, .004), new T.Color(.003, .065, .028)], BL = new T.Color(); let nocB = -1;
-  function lampsUp(t) { const bk = t % 1 < .5, nn = Math.round(U.uLamp.value * 8) / 8, prz = nn !== nocB; nocB = nn; let ch = false; SL.forEach((o, i) => { let on, c; if (o.g) { const s = o.g.j.st[o.g.ph]; c = o.k; on = c === 0 ? s === 0 || s === 3 : c === 1 ? s === 1 || s === 3 || s === 4 && bk : s === 2; } else { const s = rules.walk(o.zi); c = o.k === 3 ? 0 : 2; on = c ? s === 1 || s === 2 && bk : s === 0; } if (on !== o.on || prz) { o.on = on; ch = true; lampsM.setColorAt(i, on ? SC[c] : SO[c]); blaskM.setColorAt(i, on ? BL.copy(SC[c]).multiplyScalar(.10 + .34 * nocB) : BL.set(0)); } }); if (ch) lampsM.instanceColor.needsUpdate = blaskM.instanceColor.needsUpdate = true; }
+  const SC = [new T.Color(1.25, .012, .008), new T.Color(1.3, .47, 0), new T.Color(0, 1.02, .30)], SO = [new T.Color(.10, .008, .007), new T.Color(.10, .048, .004), new T.Color(.003, .065, .028)];
+  // Kolor zmieniamy tylko przy zmianie fazy sygnalizacji. Jasność
+  // poświaty ma wspólne, ciągłe sterowanie także podczas zmierzchu.
+  blaskM.material.onBeforeCompile = shader => {
+    relU(shader);
+    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>', `
+      #include <project_vertex>
+      if(dot(instanceColor,instanceColor)==0.)gl_Position=vec4(2.,2.,2.,1.);
+    `);
+  };
+  blaskM.material.customProgramCacheKey=()=> 'sygnal-halo';
+  let ostatnieT, jasnoscLamp=0;
+  function lampsUp(t) {
+    const dt=t-ostatnieT;
+    ostatnieT=t;
+    const cel=U.uLamp.value;
+    jasnoscLamp+= (cel-jasnoscLamp)*(dt>=0 && dt<.25 ? -Math.expm1(-dt*12) : 1);
+    blaskM.material.opacity=.10+.26*jasnoscLamp;
+    haloM.opacity=jasnoscLamp/(1.+.55*jasnoscLamp);
+    const bk=t%1<.5;
+    let ch=false;
+    for(let i=0;i<SL.length;i++){
+      const o=SL[i];
+      let on,c;
+      if(o.g){
+        const s=o.g.j.st[o.g.ph]; c=o.k;
+        on=c===0 ? s===0||s===3 : c===1 ? s===1||s===3||s===4&&bk : s===2;
+      } else {
+        const s=rules.walk(o.zi); c=o.k===3?0:2;
+        on=c ? s===1||s===2&&bk : s===0;
+      }
+      if(on===o.on)continue;
+      o.on=on; ch=true;
+      lampsM.setColorAt(i,on ? SC[c]:SO[c]);
+      blaskM.setColorAt(i,on ? SC[c]:zgaszony);
+    }
+    if(ch) lampsM.instanceColor.needsUpdate=blaskM.instanceColor.needsUpdate=true;
+  }
+  const zgaszony=new T.Color(0);
+  if(!SL.length)blaskM.visible=lampsM.visible=false;
 
   const wzor = (...g) => { for (const q of g) lamable.add(q); }; wzor(GB.l9, GB.l6, GB.l7, GB.l45, GB.l4, GB.post, GB.sgn, GB.stop, GB.stopSz, GB.bench, GB.bin);
   return { przed: this_.przed, elew, relief: relH, set cel(t) { cel = t; }, neony, wzor, takeTree: treeSys.take, polozTree: treeSys.poloz, smash: null, root, glob, woda, watT, cells, edges, adj, nodes: GW.nodes, at, near, surface, krawedzie: [], naKarte, grzejSiatki, nowaOdm, wzorce, przypnij, miekko: (x, z) => { const C = cellAt(x, z); if (!C?.lak) return 1; return C.lak[(clamp((z - C.z0) * 1.28 | 0, 0, 511) * 512 + clamp((x - C.x0) * 1.28 | 0, 0, 511)) * 2] > 152 ? 1 : .2; }, height, floors, decks, owned, floorAt, query, ray, segs, post, rules, hour: 12, marks: labels, bounds: GW.bounds, GW, inPoly, halo, inst, mesh, sign, sweep, metal, cm, szybaW, conc: null, set details(d) { det = d; }, hooks, want, pump, ensure, cellAt, grade, relH, cor: (x, z, y) => cor(x, z, y) ? CO : null, raster,
-    update(cam, t, force) { U.uCam.value.copy(cam.position); poraRoku(U.uSnow.value); treeSys.update(cam, force || treeSys.stale); rules.update(t, this.hour); lampsUp(t); const L = U.uLamp.value > .05; haloM.opacity = U.uLamp.value; const px = cam.position.x, pz = cam.position.z, up = cam.position.y > 40 ? cam.position.y * .8 : 0, cl = l => { for (const [m, c, r, rc] of l) { const dx = c.x - px, dz = c.z - pz, q = r - up, d2 = dx * dx + dz * dz; m.visible = q > 0 && d2 < q * q; if (rc) m.castShadow = d2 < rc * rc; } }; /* zasięg widoczności co trzecią klatkę: w 50 ms nic nie zdąży się zbliżyć */ if (force || !(klc = (klc + 1) % 3)) { cl(glob.culled); for (const C of cells.values()) { cl(C.culled); if (C.pts) C.pts.visible = L; } } } };
+    update(cam, t, force) { U.uCam.value.copy(cam.position); poraRoku(U.uSnow.value); treeSys.update(cam, force || treeSys.stale); rules.update(t, this.hour); lampsUp(t); const L = haloM.opacity > .001; const px = cam.position.x, pz = cam.position.z, up = cam.position.y > 40 ? cam.position.y * .8 : 0, cl = l => { for (const [m, c, r, rc] of l) { const dx = c.x - px, dz = c.z - pz, q = r - up, d2 = dx * dx + dz * dz; m.visible = q > 0 && d2 < q * q; if (rc) m.castShadow = d2 < rc * rc; } }; /* zasięg widoczności co trzecią klatkę: w 50 ms nic nie zdąży się zbliżyć */ if (force || !(klc = (klc + 1) % 3)) { cl(glob.culled); for (const C of cells.values()) { cl(C.culled); if (C.pts) C.pts.visible = L; } } } };
 }

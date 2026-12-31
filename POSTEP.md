@@ -6,6 +6,12 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · audyt obrazu i płynności · df52677d5b
+
+- [Raport, pliki, wyniki i procedura testu](AUDYT_GRAFIKI.md). F8 przełącza klasyczne AA i TAA w 100% rozdzielczości. F3 pokazuje też koszty CPU/GPU, rysowania, światła i poświaty. Nie zmieniałem fizyki ani mapy.
+- Bloom korzysta z ustabilizowanego HDR. Zmieniłem reakcję TAA na dojazd do szyb, krzywą świateł, AO, wyostrzanie i odświeżanie odbić. Mniej pracy przy poświatach i instancjach. Sześć materiałów 2K CC0 ma dokładniejsze kanały danych. Koszt pierwszego pobrania wzrósł o 23,5 MiB. Brakuje miniatur a_szybowiec.webp i m_word.webp, więc do ich dostarczenia przyciski pozostają tekstowe.
+- Pierwsze wyostrzanie pogorszyło szybki dojazd. Po korekcie TAA maksimum skoku na witrynie spadło z 20 do 14. Klasyczny wariant wciąż ma więcej skoków powyżej 20 przy szybkim ruchu. Nie ma pomiaru na docelowej karcie ani potwierdzenia przyczyny pauz 100–133 ms. Potrzebne porównanie F4 i percentyli na Słowackiego.
+
 ### Codex · przebudowa aut 2 → 3 → 4 → 1 · wersja 147c15ddb8
 
 Baza ce94cb8. Zlecone przez właściciela, w tym zawieszenie. Bez nowych plików modeli i tekstur, zmiany wyglądu w istniejących materiałach i siatkach. Ultra i rozdzielczość bez zmian.

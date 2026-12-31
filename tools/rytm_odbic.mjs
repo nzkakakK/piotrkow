@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { RytmOdbic } from '../src/odbicia.js';
-for (const fps of [38, 45, 60]) {
+for (const fps of [38, 45, 60, 90]) {
   const rytm = new RytmOdbic();
   let poprzednia = 0, nr = 0;
   for (const [kmh, oczekiwane] of [[5,18],[50,18],[100,12],[50,12],[20,18]]) {
@@ -8,12 +8,12 @@ for (const fps of [38, 45, 60]) {
     let klatki = 0, sciany = 0;
     while (sciany < 6 && klatki < 30) {
       const w = nr + rytm.waga;
-      assert.ok(w >= poprzednia && w - poprzednia < .101);
+      assert.ok(w >= poprzednia && w - poprzednia < .101*Math.min(1.5,60/fps));
       poprzednia = w;
-      if (rytm.krok(false)) sciany++;
+      if (rytm.krok(false,kmh/3.6,1/fps)) sciany++;
       klatki++;
     }
-    assert.equal(klatki, oczekiwane);
+    assert.equal(klatki, Math.ceil(oczekiwane/Math.min(1.5,60/fps)-1e-6));
     nr++;
     if (kmh === 100) console.log(fps, 'FPS, odstęp przy 100 km/h w metrach', (kmh / 3.6 * klatki / fps).toFixed(2));
   }
