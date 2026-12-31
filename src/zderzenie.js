@@ -92,7 +92,9 @@ export function ryzyko(r0, S, S2, m = 'kier') {
     { k: 'kabina', n: bok ? 'Zgniecenie miednicy i brzucha, krwotok wewnętrzny' : tyl ? 'Zgniecenie przez wciśnięty tył' : 'Zakleszczenie i krwotok wewnętrzny', p: kabina * (tyl && przodM ? .35 : 1), d: zg || 'Kabina zachowała kształt.' },
     { k: 'szyja', n: 'Uraz kręgosłupa szyjnego', p: szyja, d: tyl ? `Fotel pchnął tułów, a głowa została z tyłu. Wskaźnik przeciążenia karku wyniósł ${Math.round(r.nic)}, bezpieczna granica to 15.` : 'Tułów zatrzymały pasy, a głowa poleciała dalej i szarpnęła kark.' },
   ].map(q => ({ ...q, d: q.d + (q.k === 'szyja' ? '' : lz) })).sort((a, b) => b.p - a.p), smierc = 1 - P.reduce((a, q) => a * (1 - q.p), 1);
-  return { P, smierc, ciezki: Math.max(smierc, 1 - (1 - r.pg) * (1 - r.pk) * (1 - r.pn)), g: P[0], slowo: smierc < .02 ? 'znikome' : smierc < .1 ? 'małe' : smierc < .3 ? 'wyraźne' : smierc < .6 ? 'duże' : smierc < .85 ? 'bardzo duże' : 'niemal pewna śmierć' };
+  return { P, smierc, ciezki: Math.max(smierc, 1 - (1 - r.pg) * (1 - r.pk) * (1 - r.pn)), g: P[0], slowo: slowoR(smierc) };
 }
 /* to samo zderzenie przy innych prędkościach */
 export const wgPredkosci = (id, S, S2, kto = 'kier', V = [30, 40, 50, 60, 70, 80, 90, 100]) => { let m = 0; return V.map(v => [v, m = Math.max(m, ryzyko(test(id, S, v, S2), S, S2, kto).smierc)]); };
+
+export function slowoR(p) { return p < .02 ? 'znikome' : p < .1 ? 'małe' : p < .3 ? 'wyraźne' : p < .6 ? 'duże' : p < .85 ? 'bardzo duże' : 'niemal pewna śmierć'; }
