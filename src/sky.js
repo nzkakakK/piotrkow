@@ -36,7 +36,15 @@ ${CHMURY}
     fragmentShader: `varying vec3 d; ${MAPA ? 'uniform sampler2D uCh;' : ''} uniform vec3 top,hor,haze,sunC,sun; uniform float cl,ov,t,night,flash,alt,uPr; ${NOISE}
     float den(vec2 p){ return fbm(p)*.50+fbm(p*2.7+5.)*.27+fbm(p*7.1+9.)*.15+fbm(p*17.+2.)*.08; }
     void main(){ vec3 v=normalize(d); float y=max(v.y,0.), dv=1.-min(ov,1.); vec3 c=mix(hor,top,smoothstep(0.,.62,y)*.85+.15*smoothstep(0.,.12,y)); float s=max(dot(v,sun),0.);
-      c+=sunC*(pow(s,5.)*.16+pow(s,40.)*.2)*dv; c=mix(c,sunC*1.15+vec3(.12),smoothstep(.9988,.9991,s)*dv);
+      // Ciepły pas przy słońcu, chłodniejszy horyzont po przeciwnej stronie.
+      float nisko=1.-smoothstep(.04,.48,sun.y);
+      float pas=(1.-smoothstep(.0,.32,y))*nisko*dv*(1.-night);
+      c*=1.-pas*(1.-s)*.17;
+      c+=sunC*(pow(s,5.)*(.14+.26*pas)+pow(s,40.)*.23)*dv;
+      // Tarcza i szersza poświata. Wygładzanie tarczy w skali piksela.
+      float odl=length(v-sun), pxSl=max(.0004,.6*fwidth(odl));
+      float tarcza=1.-smoothstep(.005-pxSl,.005+pxSl,odl);
+      c+=sunC*dv*(.33/(1.+1750.*odl*odl)+1.55*tarcza);
       if(night>.01){ vec2 q=v.xz/(v.y+.3)*46.; float r=h21(floor(q)); c+=vec3(.9,.92,1.)*step(.985,r)*smoothstep(.22,.1,length(fract(q)-.5))*(.35+.65*fract(r*97.))*night*(1.-cl)*smoothstep(.03,.25,y); float mo=dot(v,normalize(vec3(-.45,.5,.55))); c=mix(c,vec3(.98,.95,.84),smoothstep(.99915,.99935,mo)*night*dv); c+=vec3(.3,.36,.5)*pow(max(mo,0.),60.)*.35*night*dv; }
       ${MAPA ? 'if(v.y>.004){ vec2 q=v.xz/(abs(v.x)+v.y+abs(v.z)); vec4 ch=textureLod(uCh,vec2(q.x+q.y,q.x-q.y)*.5+.5,0.); c=c*ch.a+ch.rgb; }' : CHMURY.replace('float ma=m*mix(.94,.75,night); E=mix(E,mix(dk,lit,l),ma); T*=1.-ma;', 'c=mix(c,mix(dk,lit,l),m*mix(.94,.75,night));').replace('fa*=1.-night; E=mix(E,k,fa); T*=1.-fa;', 'c=mix(c,mix(k,c,night),fa);')}
       if(alt<1.){ float az=atan(v.z,v.x)*5.0929; float h1=.016+.02*fbm(vec2(az*1.,2.))+.006*vn(vec2(az*22.,5.)), h2=.006+.014*fbm(vec2(az*1.6,9.))+.005*vn(vec2(az*34.,1.)); float k=1.-alt; c=mix(c,mix(hor,haze,.38),step(v.y,h1*k)); c=mix(c,mix(hor,haze,.72),step(v.y,h2*k)); }
@@ -67,7 +75,9 @@ ${CHMURY}
       const moon = night * .75 * (1 - ov * .8); sun.intensity = si * (1 - ov * .9) + moon; sun.color.copy(si > .01 ? sc : gray.set(0x9db4e0)); const dir = si > .01 ? u.sun.value : new T.Vector3(-.45, .5, .55).normalize(); U.uSun.value.copy(dir); U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity);
       const tx = Q.shadowR * 2 / (Q.shadow || 1); const rgt = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), dir).normalize(), up = new T.Vector3().crossVectors(dir, rgt), kot = new T.Vector3(Math.round(focus.x / 48) * 48, 0, Math.round(focus.z / 48) * 48), f = focus.clone().sub(kot); /* siatka cienia zaczepiona blisko gracza: zaczepiona w środku miasta przesuwała się z każdym ruchem słońca i krawędzie cieni drżały */ const p = rgt.clone().multiplyScalar(Math.round(f.dot(rgt) / tx) * tx).addScaledVector(up, Math.round(f.dot(up) / tx) * tx).addScaledVector(dir, f.dot(dir)).add(kot); sun.target.position.copy(p); sun.position.copy(p).addScaledVector(dir, 260); sun.target.updateMatrixWorld();
       U.uGlow.value.copy(sc).multiplyScalar(.34 * (1 - ov) * Math.min(1, si)); const mg = 1 + 1.1 * sstep(-7, 1, el) * sstep(15, 5, el); U.uFog.value.set(S.w.fog * (Q.fogK || 1) * mg, .97); scene.fog.color.copy(hor); scene.fog.density = S.w.fog * (Q.fogK || 1) * .9;
-      hemi.intensity = amb * (Q.post ? 1.36 + night * 1.5 : 1 + night * .15) * (1 + ov * .35 * (1 - night)) * (1 - .30 * U.uPr.value * (1 - night)) + S.flash * 2; hemi.color.copy(sh).lerp(gray.setRGB(.82, .86, .92), ov * .7 * (1 - night)); hemi.groundColor.copy(hz).multiplyScalar(Q.post ? .60 : .55); S.expo = 1;
+      hemi.intensity = amb * (Q.post ? 1.36 + night * 1.5 : 1 + night * .15) * (1 + ov * .35 * (1 - night)) * (1 - .30 * U.uPr.value * (1 - night)) + S.flash * 2; hemi.color.copy(sh).lerp(gray.setRGB(.82, .86, .92), ov * .7 * (1 - night)); // Odbicie od gruntu jest mniej błękitne niż światło z góry.
+      const grunt=(1.-night)*(1.-ov);
+      hemi.groundColor.copy(hz).lerp(gray.setRGB(.86*L,.79*L,.70*L),.28*grunt).multiplyScalar(Q.post ? .60 : .55); S.expo = 1;
       U.uLamp.value = sstep(1.5, -3, el - ov * 2.2) * (Q.post ? 2 : 1.3); U.uNight.value = sstep(3, -4, el - ov * 2); U.uWet.value = S.wet; U.uSnow.value = S.snow; U.uWind.value = S.w.wind;
       ru.col.value.copy(hor).multiplyScalar(1.1).addScalar(.02 + U.uLamp.value * .03); ru.a.value = S.w.rain * .42; rain.visible = S.w.rain > .03; snow.visible = S.w.snow > .03; snow.material.uniforms.a.value = 0; ru.a.value = Math.max(S.w.rain * .42, S.w.snow * .85); snow.material.uniforms.px.value = renderer.getPixelRatio();
       S.night = night; S.amb = amb;

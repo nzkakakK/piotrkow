@@ -6,6 +6,18 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · materiały i światło · wersja d7a845bfff
+
+Punkt wyjścia 84966c4. Zmiany dotyczą tylko grafiki. Bez zmian fizyki, zasięgu mapy, rozdzielczości i ustawień jakości. Wykorzystano własne obliczenia oraz już obecne tekstury Poly Haven CC0. Bez nowych plików zasobów.
+
+- Auta floty z widoku zewnętrznego mają oddzielną warstwę lakieru i szkła w src/powloka.js. Przy skośnym spojrzeniu rośnie udział otoczenia, maleje światło pigmentu i wnętrza. Opuszczona szyba zachowuje widok bez odbicia. Na dalszych autach dwie skale szumu pobierane są z dwóch kanałów jednej tekstury jednym odczytem.
+- Asfalt wykorzystuje szorstkość już zapisaną w niebieskim kanale mapy materiału. Szeroki połysk reaguje na kąt, wilgoć, cień i śnieg. Fragmenty suchego gruntu poza grupą wody omijają obliczenia odbić kałuż.
+- W src/rosliny.js kolor zależy od drzewa i wysokości, bez kwadratowej siatki na liściach. Podmuchy łączą wspólny ruch korony z drobnymi ruchami gałęzi. Światło prześwitujące przez liście i trawy słabnie w cieniu. Kolor koron liczony jest w wierzchołkach. Liczba trójkątów pozostała bez zmian.
+- W src/sky.js tarcza słońca ma promień około 0,29 stopnia z wygładzoną krawędzią i osobną poświatą. Horyzont przy niskim słońcu zależy od kierunku patrzenia. Światło odbite od gruntu ma cieplejszą barwę przy bezchmurnym niebie.
+- Nowy test sh tools/cienie.sh materialy_obrazu.mjs w Chromium ze SwiftShaderem. Kanał czerwony na testowym lakierze na wprost i pod kątem wyniósł 12 i 30, na szkle 11 i 29. Asfalt suchy i wilgotny dał 16 i 21, niebo w południe i o północy 63 i 9. Sprawdzono rysowanie trzech poziomów korony. Są to kontrolowane próby materiałów na małej scenie.
+- Przeszły też testy odbicia.mjs, cienie.mjs, witryna.mjs, korony.mjs, rytm_odbic.mjs i przyciecia.mjs. Pełny rozruch lokalny wykonano na wersji roboczej sprzed ostatniej optymalizacji odległych odbić, testy materiałów na kodzie końcowym.
+- Brak pomiaru sprzętowego na GTX 1050 Ti. Do późniejszego porównania na tej samej trasie zostają odbicia przy dworcu, widok pod słońce wśród drzew, sucha i mokra jezdnia oraz F4 i Esc → Testy. W szczególności sprawdzić, czy dodatkowe obliczenia połysku nie zwiększyły kosztu podłoża.
+
 ### Codex · stabilność odbić i witryn · wersja d139bbaf18
 
 - Zmiany graficzne dotyczą src/main.js i materiału elewacji z src/world.js, który trafił do src/materialBudynkow.js. Mechaniki, fizyka i dane mapy bez zmian. Punktem wyjścia jest e8e3545 z wpisami Claude’a.
