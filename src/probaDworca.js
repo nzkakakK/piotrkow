@@ -49,11 +49,13 @@ export function probaSzkla(shader, klucz, wybor) {
 export function probaDworca({P,sky,wybor,duch,sync,aktywny,reset}) {
   const trasa=trasaDworca(), predkosci=[15,50,100];
   let m=0, bieg=1, stop=true, auto=false, czas=0;
+  let dlugie=0, maks=0, poprzednia=false;
+  function wyzeruj(){dlugie=maks=0;poprzednia=false;}
   const panel=document.createElement('aside');
   panel.id='probaDworca';
-  panel.innerHTML='<small>PRÓBA GRAFIKI　/　01</small><strong></strong><div></div><progress></progress><p></p>';
+  panel.innerHTML='<small>PRÓBA GRAFIKI　/　01</small><strong></strong><div></div><progress></progress><div></div><p></p>';
   document.body.append(panel);
-  const [etykieta,tytul,stan,pasek,opis]=panel.children;
+  const [etykieta,tytul,stan,pasek,pomiar,opis]=panel.children;
   pasek.max=trasa.dl;
   function pokaz(){
     czas=0;
@@ -62,6 +64,7 @@ export function probaDworca({P,sky,wybor,duch,sync,aktywny,reset}) {
     stan.textContent=auto ? (m>=trasa.dl?'Plac Kościuszki':m<149?'POW':'Słowackiego')+' · '+Math.round(m)+' m · '+(stop?'pauza · ':'')+predkosci[bieg]+' km/h':'Jazda własna';
     pasek.hidden=!auto;
     pasek.value=m;
+    pomiar.textContent='Powyżej 25 ms · '+dlugie+'   /   maks. '+Math.round(maks)+' ms';
     opis.textContent=(auto?'Spacja  start / pauza\n← →  ±10 m     ↑ ↓  prędkość\nG  przejmij auto\n':'')+'F6  od początku     F9  A/B\nF8  wygładzanie     F10  dzień / noc';
   }
   function ustaw(){
@@ -71,7 +74,7 @@ export function probaDworca({P,sky,wybor,duch,sync,aktywny,reset}) {
   function start(){
     if(!P.spirit && P.car) duch();
     if(!P.spirit)return;
-    auto=true; stop=true; m=0;
+    auto=true; stop=true; m=0; wyzeruj();
     ustaw(); reset(); pokaz();
   }
   addEventListener('keydown', e=>{
@@ -86,9 +89,9 @@ export function probaDworca({P,sky,wybor,duch,sync,aktywny,reset}) {
     if(k==='KeyG'){
       // Wyjazd równolegle do ulicy również przy bocznym widoku na dworzec.
       if(m<57)P.spirit.yaw+=1.42*(1-T.MathUtils.smoothstep(m,10,57));
-      duch();auto=!!P.spirit;
+      duch();auto=!!P.spirit;wyzeruj();
     }
-    if(k==='Space'){if(m>=trasa.dl)m=0;stop=!stop;}
+    if(k==='Space'){if(m>=trasa.dl){m=0;wyzeruj();}stop=!stop;}
     if(k==='ArrowUp') bieg=Math.min(2,bieg+1);
     if(k==='ArrowDown') bieg=Math.max(0,bieg-1);
     if(k==='ArrowLeft'||k==='ArrowRight'){
@@ -97,9 +100,17 @@ export function probaDworca({P,sky,wybor,duch,sync,aktywny,reset}) {
     pokaz();
   },true);
   start();
-  return {krok(dt){
+  return {pomiar(raw,gra){
+    const licz=gra && (!auto || !stop);
+    if(licz && poprzednia && raw>0){
+      const ms=raw*1000;
+      if(ms>25)dlugie++;
+      maks=Math.max(maks,ms);
+    }
+    poprzednia=licz;
+  },krok(dt){
     if(auto && !P.spirit){auto=false;pokaz();}
-    if(!auto)return false;
+    if(!auto){czas+=dt;if(czas>.5)pokaz();return false;}
     if(!stop){
       m=Math.min(trasa.dl,m+dt*predkosci[bieg]/3.6);
       if(m>=trasa.dl)stop=true;

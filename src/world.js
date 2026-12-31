@@ -1,3 +1,4 @@
+import { naTrasie, kafleTrasy, rozgrzejGeometrie } from './plynnaTrasa.js';
 import { przewody } from './przewody.js';
 import { materialBudynkow } from './materialBudynkow.js';
 import { zdarz } from './przyciecia.js';
@@ -402,17 +403,19 @@ export function createWorld(D, Q) {
       for (let i = 0; i < ix.length; i += 3) if (!la[ix[i] * 4 + 1]) { const A = ix[i] * 3, B = ix[i + 1] * 3, c = ix[i + 2] * 3, ux = a[B] - a[A], uy = a[B + 1] - a[A + 1], uz = a[B + 2] - a[A + 2], vx = a[c] - a[A], vy = a[c + 1] - a[A + 1], vz = a[c + 2] - a[A + 2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; for (const w of [A, B, c]) { n[w] = nx; n[w + 1] = ny; n[w + 2] = nz; } }
       g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setAttribute('normal', new T.BufferAttribute(n, 3)); g.setAttribute('aLay', new T.BufferAttribute(la, 4)); if (jez) for (let i = 0; i < ix.length; i += 3) if (la[ix[i] * 4] === 8) { const A = ix[i] * 3, B = ix[i + 1] * 3, c = ix[i + 2] * 3; if (woda.dep(q.x + (a[A] + a[B] + a[c]) / 3, q.z + (a[A + 2] + a[B + 2] + a[c + 2]) / 3) > -.04) ix[i + 1] = ix[i + 2] = ix[i]; } g.setIndex(new T.BufferAttribute(ix, 1)); yield; yield* drapeK(g, q.x, q.z); yield; const rod = klasy(g, C, wiej); const m = new T.Mesh(g, rod.map(k => gmat(k + zima))); m.userData.rod = rod; m.userData.klucz = 'ground'; m.renderOrder = .5; /* po domach i autach: zasłonięte podłoże nic nie kosztuje */ PODL.add(m); C.own.push({ dispose: () => PODL.delete(m) }); m.position.set(q.x, 0, q.z); m.receiveShadow = true; m.matrixAutoUpdate = false; own(C, m); yield;
     }
+    yield "maska";
     setMask(C.i, C.j, 110); /* prawdziwa nawierzchnia już stoi: daleki teren znika od razu, inaczej przebijałby przez jezdnię aż do wczytania reszty kafla */
     if (owned.length) { /* budynki z własnym modelem (galeria, McDonald's) znikają z kafla razem z drzwiami i szyldem */ if (W.buildings) W.buildings = W.buildings.filter(p => { const q = p.slice(0, -1), c = q.reduce((s, v) => [s[0] + v[0] / q.length, s[1] + v[1] / q.length], [0, 0]); return !mine(...c); }); for (const k of ['doors', 'balconies']) if (W[k]) W[k] = W[k].filter(b => k === 'doors' ? !mine(b[0], b[1], 1.5) : !mine(b[0], b[2], 1.5)); if (W.labels) W.labels = W.labels.filter(l => !mine(l[1], l[2])); W.mall = null; }
     if (h.b.n) {
       const b = h.b, g = new T.BufferGeometry(), p = new Int16Array(bin.buf, bin.at + b.p, b.n * 4), a = new Float32Array(b.n * 3), q = new Int8Array(bin.buf, bin.at + b.q, b.n * 4), n = new Float32Array(b.n * 3); for (let i = 0; i < b.n; i++) { if (i % 24000 === 23999) yield; for (let k = 0; k < 3; k++) { a[i * 3 + k] = p[i * 4 + k] / 50; n[i * 3 + k] = q[i * 4 + k] / 127; } } yield;
       g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setAttribute('normal', new T.BufferAttribute(n, 3)); g.setAttribute('aUv', attr(bin, Int16Array, b.u, b.n, 2)); g.setAttribute('aInf', attr(bin, Uint8Array, b.f, b.n, 4)); const ix = attr(bin, b.w ? Uint32Array : Uint16Array, b.i, b.c, 1), I = ix.array, X = C.x0 + CELL / 2, Z = C.z0 + CELL / 2; for (const p of owned) { const xs = p.map(q => q[0]), zs = p.map(q => q[1]), x0 = Math.min(...xs) - 1.2, x1 = Math.max(...xs) + 1.2, z0 = Math.min(...zs) - 1.2, z1 = Math.max(...zs) + 1.2; if (x1 < C.x0 || z1 < C.z0 || x0 > C.x0 + CELL || z0 > C.z0 + CELL) continue; for (let i = 0; i < I.length; i += 3) { let x = 0, z = 0; for (let k = 0; k < 3; k++) { x += a[I[i + k] * 3] / 3; z += a[I[i + k] * 3 + 2] / 3; } x += X; z += Z; if (x > x0 && x < x1 && z > z0 && z < z1 && mine(x, z, 1)) I[i + 1] = I[i + 2] = I[i]; } yield; } g.setIndex(ix); const m = new T.Mesh(g, bm); m.position.set(C.x0 + CELL / 2, 0, C.z0 + CELL / 2); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; own(C, m); yield;
     }
-    setMask(C.i, C.j, 255);
     if (h.d) { // charakterystyczne budynki: siatka z barwą w wierzchołkach; alfa 40–200 to szyba świecąca nocą, 255 lampa
       const d = h.d, g = new T.BufferGeometry(), p = new Int16Array(bin.buf, bin.at + d.p, d.n * 4), a = new Float32Array(d.n * 3), q = new Int8Array(bin.buf, bin.at + d.q, d.n * 4), n = new Float32Array(d.n * 3), k = new Uint8Array(bin.buf, bin.at + d.k, d.n * 4), c = new Float32Array(d.n * 4), t = new T.Color(); for (let i = 0; i < d.n; i++) { if (i % 9000 === 8999) yield; for (let j = 0; j < 3; j++) { a[i * 3 + j] = p[i * 4 + j] / 100; n[i * 3 + j] = q[i * 4 + j] / 127; } t.setRGB(k[i * 4] / 255, k[i * 4 + 1] / 255, k[i * 4 + 2] / 255, T.SRGBColorSpace); c[i * 4] = t.r; c[i * 4 + 1] = t.g; c[i * 4 + 2] = t.b; c[i * 4 + 3] = k[i * 4 + 3] / 255; }
       g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setAttribute('normal', new T.BufferAttribute(n, 3)); g.setAttribute('aCol', new T.BufferAttribute(c, 4)); g.setIndex(attr(bin, d.w ? Uint32Array : Uint16Array, d.i, d.c, 1)); yield; yield* drapeK(g, C.x0 + CELL / 2, C.z0 + CELL / 2); yield; const m = new T.Mesh(g, objM); m.userData.br = 1; m.position.set(C.x0 + CELL / 2, 0, C.z0 + CELL / 2); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; own(C, m); yield;
     }
+    yield "maska";
+    setMask(C.i, C.j, 255);
     for (const [t, x, y, z, a, w, hh, c, bg] of W.napisy || E) sign(C, t, x, y, z, a, w, hh * 1.35, { c, bg: bg || undefined, s: 170, cw: Math.min(2048, Math.max(256, Math.round(w / (hh * 1.35) * 256))), k: .5 });
     const mk = (l, m) => { if (!l?.length) return; const q = new T.Mesh(quadGeo(l), m); q.receiveShadow = true; q.renderOrder = 1; q.matrixAutoUpdate = false; own(C, q, 500); };
     mk(PRO && C.lak ? W.marks?.filter(m => { const d = C.lak[(clamp((m[1] - C.z0) * 1.28 | 0, 0, 511) * 512 + clamp((m[0] - C.x0) * 1.28 | 0, 0, 511)) * 2] / 16 - 3.5; return d < -1.3 || d > 1; }) : W.marks, PM[0]); mk((zebC.get(C.k) || []).map(([z]) => [z[0], z[1], z[2], 4, z[3] - .3]), PM[1]); mk(W.slots?.map(s => [s[0] - Math.sin(s[2]) * 1.25, s[1] + Math.cos(s[2]) * 1.25, s[2], 4.8, .1]), PM[2]); yield;
@@ -432,7 +435,7 @@ export function createWorld(D, Q) {
     for (const p of W.buildings || E) { const n = p.length - 1, hh = p[n][0]; if ((Math.hypot(p[0][0] - 1560, p[0][1] - 743) < 60 && inPoly(1560, 743, p.slice(0, -1))) || p.slice(0, -1).some(q => Math.hypot(q[0] - 1622.6, q[1] - 858.4) < 9.5)) continue; /* dworzec i wieża mają własne ściany z drzwiami */ const br = drobny(p, n, hh), s = []; for (let i = 0; i < n; i++) s.push(segs(C, p[i], p[(i + 1) % n], hh, br ? { br: br.br, grp: br } : hh < 3.4 && n > 2 ? { po: p.slice(0, -1) } : undefined)); if (br) br.s = s; } yield; for (const f of W.fences || E) f[4] === 4 ? segs(C, [f[0], f[1]], [f[2], f[3]], 4.1) : segs(C, [f[0], f[1]], [f[2], f[3]], 1.4, { br: ['plot', 'siatka', 'murek', 'zywoplot', '', 'murek', 'plot', 'deski'][f[4]] || 'plot', top: [1.3, 1.3, 1.07, 0, 0, 1.34, 1.5, 1.4][f[4]] }); yield;
     for (const t of W.trees || E) if (t[2] !== 5 && t[2] !== 10) post(C, t[0], t[1], t[2] === 4 || t[2] === 6 ? .35 : .28 * t[3], t[2] === 4 || t[2] === 6 ? { br: 'krzak' } : t[2] === 2 || t[3] < .75 ? { br: 'drzewko', k: t[3] ** 2 * 1.4 } : t[2] < 4 || t[2] > 6 ? { br: 'drzewo', k: t[3] ** 2 } : undefined); for (const l of lm) post(C, l[0], l[1], .12, { br: l[3] === 9 ? 'lampa9' : l[3] === 4 ? 'lampa4' : 'lampa6' }); for (const b of C.bn) post(C, b[0], b[2], .38, { br: 'lawka' }); for (const b of C.bi) post(C, b[0], b[2], .2, { br: 'smietnik' }); for (const s of W.stops || E) if (s[4]) { const c = Math.sin(s[2]), d = -Math.cos(s[2]), bx = s[0] - Math.cos(s[2]) * .78, bz = s[1] - Math.sin(s[2]) * .78; segs(C, [bx - c * 2, bz - d * 2], [bx + c * 2, bz + d * 2], 2.4, { br: 'wiata' }); } yield;
     firmy.add(C, W.firmy); firmy.lokale(C, W.lok); for (const [x, z] of W.swiat || E) neon(C, x, z, '#ffd9a0', 7, .5); const byl = [], juz = new Set(); for (const [n, x, z, hh, , px, pz] of [...(W.labels || E)].sort((a, b) => (b[5] != null) - (a[5] != null))) { if (!W.buildings) continue; const poly = W.buildings.find(p => inPoly(x, z, p.slice(0, -1))) || W.buildings.reduce((m, p) => Math.hypot(p[0][0] - x, p[0][1] - z) < Math.hypot(m[0][0] - x, m[0][1] - z) ? p : m), fi = firma(n), kl = poly[0] + ''; if (fi && byl.some(q => q[0] === fi && Math.hypot(q[1] - (px ?? x), q[2] - (pz ?? z)) < 70)) continue; if (fi && firmy.szyld(C, n, poly.slice(0, -1), px ?? x, pz ?? z, hh)) { byl.push([fi, px ?? x, pz ?? z]); juz.add(kl); continue; } if (juz.has(kl)) continue; const b = marka(n); if (!b) continue; const r = near(x, z, e => e.cl > 1), q = at(r.e, r.s), w = wall(poly.slice(0, -1), q.x, q.z, 5); if (!w) continue; const sw = Math.min(w.L * .8, n.length > 18 ? 9 : 6); sign(C, n.replace(' Piotrków Trybunalski', ''), w.mx + w.nx * .15, Math.max(2.9, hh - 1.1), w.mz + w.nz * .15, Math.atan2(w.nx, w.nz), sw, sw / 4.6, { bg: b[0], c: b[1], s: n.length > 16 ? 96 : 150, k: brand[n] ? 1 : .5 }); for (let u = -.35; u < .4; u += .35) neon(C, w.mx + w.nx * 1.4 - w.nz * u * sw, w.mz + w.nz * 1.4 + w.nx * u * sw, '#ffc98a', 6, .45); }
-    if (W.mall) mall(C, W.mall.slice(0, -1)); yield; if (det) yield* det.add(C, W); C.on = true; setMask(C.i, C.j, 255); for (const f of hooks) f.add?.(C, W); C.bin = null; yield; yield* sklej(C);
+    if (W.mall) mall(C, W.mall.slice(0, -1)); yield; if (det) yield* det.add(C, W); C.on = true; for (const f of hooks) f.add?.(C, W); C.bin = null; yield; yield* sklej(C);
   }
   let det = null;
   function mall(C, p) { // Focus Mall: neony, przeszklone wejścia i pas witryn wzdłuż parteru
@@ -452,8 +455,20 @@ export function createWorld(D, Q) {
   const smieci = []; function* sprzatnij(C) { const l = []; C.g.traverse(o => { if (o.isInstancedMesh) l.push(o); }); yield; let n = 0; for (const o of l) { o.dispose(); if (++n % 12 === 0) yield; } for (const o of C.own) { o.dispose?.(); if (++n % 12 === 0) yield; } for (const k of C.keys) { const q = cgrid.get(k)?.filter(o => o.own !== C); if (q?.length) cgrid.set(k, q); else cgrid.delete(k); if (++n % 60 === 0) yield; } }
   function drop(C, powoli) { cells.delete(C.k); if (C.neon) { neony.delete(C.neon); C.neon = null; } const q = queue.indexOf(C); if (q >= 0) queue.splice(q, 1); setMask(C.i, C.j, 0); root.remove(C.g); { const g = sprzatnij(C); if (powoli) smieci.push(g); else while (!g.next().done); } if (C.on) for (const f of hooks) f.del?.(C); treeSys.touch(); }
   function want(x, z, r = RL) {
-    for (const C of [...cells.values()]) if (cd(C.i, C.j, x, z) > r + 110 || (C.st < 0 && performance.now() - C.fail > 5000)) { drop(C, true); break; } /* najwyżej jeden kafel na raz */
-    const l = []; for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) if (inR(i, j) && !cells.has(ck(i, j))) { const d = cd(i, j, x, z); if (d <= r) l.push([d, i, j]); } l.sort((a, b) => a[0] - b[0]);
+    const trasa=D.laboratorium && naTrasie(x,z);
+    for(const C of cells.values()) {
+      const zaDaleko=trasa ? !kafleTrasy(C.i,C.j) : cd(C.i,C.j,x,z)>r+110;
+      if(zaDaleko || (C.st<0 && performance.now()-C.fail>5000)){drop(C,true);break;}
+    }
+    const l=[];
+    const i0=trasa?3:Math.floor((x-r)/CELL), i1=trasa?6:Math.floor((x+r)/CELL);
+    const j0=trasa?0:Math.floor((z-r)/CELL), j1=trasa?3:Math.floor((z+r)/CELL);
+    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){
+      if(!inR(i,j) || cells.has(ck(i,j)))continue;
+      const d=cd(i,j,x,z);
+      if(trasa?kafleTrasy(i,j):d<=r)l.push([d,i,j]);
+    }
+    l.sort((a,b)=>a[0]-b[0]);
     for (const [, i, j] of l) { if (loading > 3) break; const C = { i, j, k: ck(i, j), x0: i * CELL, z0: j * CELL, st: 0, g: new T.Group(), culled: [], own: [], keys: new Set() }; C.g.matrixAutoUpdate = false; root.add(C.g); cells.set(C.k, C); fetchCell(C); } return l.length;
   }
   /* Nowe obiekty kafla wchodzą do sceny dopiero wtedy, gdy ich tekstury są już na karcie, a shader skompilowany w tle.
@@ -461,7 +476,7 @@ export function createWorld(D, Q) {
   const czeka = [], wlasc = ren.properties, proba = new T.Group(); let cel = null;
   /* siatki idą na kartę porcjami, zanim się pokażą: rysunek do obrazka 1 × 1 przesyła wszystkie tablice obiektu */
   const mini = new T.WebGLRenderTarget(1, 1), zas = new T.Scene(), zasM = new T.MeshBasicMaterial(), bajty = o => { const g = o.geometry; let s = (g?.index?.array.byteLength || 0) + (o.instanceMatrix?.array.byteLength || 0); for (const k in g?.attributes) s += g.attributes[k].array?.byteLength || 0; return s; }; zas.overrideMaterial = zasM; zas.matrixWorldAutoUpdate = false;
-  const naKarte = o => { if (!o.isMesh || o.geometry.attributes.position?.isInterleavedBufferAttribute) return; const f = o.frustumCulled, v = o.visible, rt = ren.getRenderTarget(), kids = o.children; o.frustumCulled = false; o.visible = true; o.children = []; zas.children = [o]; ren.setRenderTarget(mini); ren.render(zas, D.cam); ren.setRenderTarget(rt); zas.children = []; o.frustumCulled = f; o.visible = v; o.children = kids; };
+  const naKarte = o => rozgrzejGeometrie(ren, zas, mini, D.cam, o);
   /* materiał zastępczy w każdej odmianie skompilowany od razu, a nie przy pierwszej siatce w trakcie jazdy */
   const grzejSiatki = () => { const g = new T.PlaneGeometry(.01, .01), a = new T.Mesh(g, zasM), b = new T.InstancedMesh(g, zasM, 1), c = new T.InstancedMesh(g, zasM, 1); c.setColorAt(0, new T.Color(1, 1, 1)); for (const o of [a, b, c]) naKarte(o); b.dispose(); c.dispose(); g.dispose(); };
   /* ten sam materiał ma osobny program dla zwykłej siatki, zestawu kopii i zestawu z barwami; gotowa jedna odmiana nie znaczy, że gotowe są pozostałe */
@@ -478,7 +493,15 @@ export function createWorld(D, Q) {
       else if (wys > 0 && wys + q.b > 1.1e6) break;
       else { wys += q.b; if (q.b > 6e5) zdarz('siatka ' + (q.b / 1e6).toFixed(1) + ' MB'); naKarte(q.o); q.p.add(q.o); czeka.shift(); }
       if (performance.now() - t > ms) return true; }
-    while (queue.length) { const C = queue[0], kon = C.gen.next().done; if (!pilne) przygotuj(C); if (kon) { zamroz(C); zdarz('kafel gotowy'); C.gen = null; C.st = 2; if (queue[0] === C) queue.shift(); } if (performance.now() - t > ms) return true; } return czeka.length > 0; };
+    while (queue.length) {
+      const C=queue[0];
+      // Nie usuwaj dalekiego terenu ani brył, dopóki siatki, które je
+      // zastąpią, czekają na teksturę, kompilację lub wysłanie na GPU.
+      if (C.czekaMaska && czeka.length) return true;
+      const krok=C.gen.next();
+      C.czekaMaska=krok.value==="maska";
+      if (!pilne) przygotuj(C);
+      if (krok.done) { zamroz(C); zdarz('kafel gotowy'); C.gen = null; C.st = 2; if (queue[0] === C) queue.shift(); } if (performance.now() - t > ms) return true; } return czeka.length > 0; };
   /* Kafle wzorcowe: razem zawierają każdy rodzaj materiału, jaki jest w mieście. Za ekranem wczytywania powstają na chwilę, ich programy się kompilują i zostają, a same kafle znikają. W czasie jazdy nic się już nie kompiluje */
   const przypnij = () => { for (const p of ren.info.programs) if (!p.stale) { p.stale = 1; p.usedTimes++; } };
   async function wzorce(L, cb) {

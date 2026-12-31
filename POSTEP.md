@@ -6,6 +6,13 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · płynność i nocne reflektory · 773e412c66
+
+- [Próba](https://nzkakakk.github.io/piotrkow/?proba=dworzec) przygotowuje przed startem stały zestaw 14 kafli i ich siatki. Każdy zajmuje osobne miejsce w atlasie 4×4. Po wyjeździe z okolicy wraca normalne wczytywanie. W Chromium w trybie debug start miał 14 gotowych kafli, wywołanie want w sześciu punktach trasy nie zleciło żadnego nowego. Koszt to dłuższy start i więcej pamięci. Licznik próby pokazuje klatki powyżej 25 ms i maksimum, pomija pauzę. F6 zeruje pomiar, G zaczyna pomiar jazdy autem. Szyby A/B pozostają bez zmian.
+- W całej grze src/world.js czeka z ukrywaniem dalekiego podłoża i budynków na wysłanie ich lokalnych odpowiedników. Wstępny transfer siatki korzysta z jednego trójkąta. Test WebGL sprawdził pełny bufor 92 448 B i 3968 trójkątów w normalnym rysowaniu bez ponownego transferu.
+- src/main.js, src/vehicles.js i src/plynnaTrasa.js usuwają możliwość podwójnego nałożenia plamy przed Laguną i łagodzą przełączanie długich. Dla obu sprawnych lamp nocą Ultra moc reflektora mijania spadła ze 136 do 82, drogowego z 353,6 do 191. Zasięg docelowy nadal 75 i 150 m. Automat kamery nie ma wiązki gracza, do oceny użyć G i F10.
+- Przeszły sh tools/cienie.sh plynna_trasa.mjs oraz proba_dworca.mjs, sh tools/stery.sh swiatlo.mjs i node tools/przyciecia.mjs. Brak pomiaru na docelowej GTX. Widoczne zmiany modeli z dystansem nadal mogą występować. Jeżeli przycięcia zostają na stałym zestawie kafli, porównać te same metry i czasy z F3 oraz Esc → Testy. Próba nie odtwarza kosztu normalnego ruchu.
+
 ### Codex · próba przy dworcu · 04a0ce28f0
 
 - [Otwórz próbę](https://nzkakakk.github.io/piotrkow/?proba=dworzec) albo Esc → Testy → Próba grafiki. Własny tryb na obecnej mapie, bez modyfikacji kafli i fizyki. Ultra 100%, TAA, stała godzina 10, słonecznie, liczba aut w ruchu i pieszych ustawiona na zero. Zapis konfiguracji i stanu gry w tym trybie wyłączony.

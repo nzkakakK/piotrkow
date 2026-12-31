@@ -23,6 +23,10 @@ function test(){
   };
   ok(Math.abs(przejazd(38)-przejazd(60))<.001,'Różna droga');
   key('ArrowRight');lab.krok(.02);
+  key('F6');key('Space');
+  for(const dt of [.1,.016,.026,.117])lab.pomiar(dt,true);
+  key('Space');lab.pomiar(.5,true);
+  ok(document.querySelector('#probaDworca').textContent.includes('25 ms · 2   /   maks. 117 ms'),'Czasy klatek');
   const stop=P.spirit.x;
   key('F9');key('F10');lab.krok(.02);
   ok(stop===P.spirit.x && wybor.value && sky.S.hour===21,'A/B lub pauza');
