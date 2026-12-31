@@ -6,6 +6,16 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · migotanie okien i test TAA · wersja 1d725594bd
+
+Baza 163f262. Bez zmian mechanik, mapy, nowych zasobów ani obniżania rozdzielczości.
+
+- **Poprawka dla wszystkich** w src/core.js i src/materialBudynkow.js. Przy patrzeniu prawie wzdłuż osi pokoju mała ujemna składowa kierunku mogła dać ujemną odległość do ściany. To powodowało błyski. Witryny i osobny materiał szyb dworca, komendy i obiektów miasta używają teraz jednej funkcji odległości. W drugiej grupie żaluzje są też filtrowane według rozmiaru piksela.
+- **Próba TAA** w src/taa.js i src/obraz.js. F8 w trakcie jazdy lub Esc → Ustawienia → Wygładzanie obrazu. Domyślnie klasyczne, wybór jest zapisywany. F3 pokazuje TAA, a F4 uruchomione z TAA porównuje koszt z trybem klasycznym. Pozostaje MSAA. TAA korzysta z ruchu kamery i głębokości, ogranicza historię kolorami sąsiadów i odrzuca ją po zmianach kadru. Bez przesuwania próbek na postoju. Dwa bufory RGBA16F powstają po pierwszym włączeniu i zostają do ponownego użycia, około 27 MiB przy 1920 × 919.
+- **Pomiary** w Chromium na SwiftShaderze, sh tools/cienie.sh witryna.mjs. W 25 tys. porównań czerwonego kanału na symulowanej witrynie przy kroku 2,5 cm liczba zmian o ponad 20 spadła z 2457 przed naprawą do 3 w klasycznym i 0 w TAA. Przy kroku 18 cm odpowiednio 2098, 115 i 0. Maksymalne skoki przy 18 cm wyniosły 160, 61 i 20. Osobna próba kierunku na materiale pokoj() dworca dała 53, 53, 53. To nie jest pomiar całego budynku.
+- **Regresje** w sh tools/cienie.sh taa.mjs. Przejazd przed drobną siatką, odsłonięcie tła (120 → 201 → 120), postój, teleport, zmiana rozmiaru i skali, powrót do klasycznego, macierze kamery i tryb bez efektów. Przeszły też odbicia.mjs, cienie.mjs, materialy_obrazu.mjs, korony.mjs, rytm_odbic.mjs i przyciecia.mjs. Symulacja F4 na sztucznych czasach przywraca tryb i MSAA. Gra uruchomiła się w roboczej wersji z TAA na Ultra 480 × 270 niedaleko dworca przed ostatnią zmianą wnętrz. Finalne shadery okien sprawdzone w osobnych testach.
+- **Co zostaje**. Brak sprzętowego pomiaru GTX 1050 Ti. Przy pierwszym przełączeniu możliwa pauza na przygotowanie buforów i programu. TAA nie ma wektorów ruchu poszczególnych aut i pieszych, więc trzeba sprawdzić smugi i ostrość przy wyprzedzaniu. Do porównania w pełnej rozdzielczości okna przy dworcu, korony drzew, odbicia auta i F4. Nie włączać TAA wszystkim przed sprawdzeniem płynności.
+
 ### Codex · materiały i światło · wersja d7a845bfff
 
 Punkt wyjścia 84966c4. Zmiany dotyczą tylko grafiki. Bez zmian fizyki, zasięgu mapy, rozdzielczości i ustawień jakości. Wykorzystano własne obliczenia oraz już obecne tekstury Poly Haven CC0. Bez nowych plików zasobów.

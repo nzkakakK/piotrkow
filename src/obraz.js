@@ -1,5 +1,6 @@
 // Obraz na mocniejszy sprzęt: cieniowanie zakamarków, blask, smugi słońca i barwy jak z aparatu.
 // Świat rysuje się do bufora HDR (kolory już w sRGB, bez obcinania), a tu powstaje z niego gotowa klatka.
+import { createTAA } from './taa.js';
 import { T, U, NOISE } from './core.js';
 /* ta sama krzywa sRGB niezależnie od celu rysowania: przezroczystości wyglądają identycznie z potokiem i bez niego */
 T.ShaderChunk.colorspace_fragment = 'gl_FragColor = sRGBTransferOETF( gl_FragColor );';
@@ -34,11 +35,11 @@ export function createObraz(R, Q) {
       vec3 w=(mw*vec4(p,1.)).xyz; float pud=smoothstep(.5,.74,fbm(w.xz*.16+4.)+uWet*.1); float rn=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
       vec2 rip=(vec2(vn(w.xz*3.1),vn(w.zx*3.3+7.))-.5)*mix(.16,.014,pud); vec3 N=normalize(vup+(viewMatrixN(rip))), V=normalize(p), r=reflect(V,N); float s=.25+rn*.35; vec2 q=v; float hit=0.; for(int i=0;i<${Q.post > 1 ? 34 : 22};i++){ vec3 h=p+r*s; vec4 k=pr*vec4(h,1.); if(k.w<.1) break; q=k.xy/k.w*.5+.5; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.) break; float dz=-h.z-dep(q); if(dz>.02&&dz<.6+s*.35){ hit=1.; break; } s*=${Q.post > 1 ? '1.2' : '1.32'}; }
       if(hit<.5&&s>20.&&r.y>0.){ hit=.7; } vec2 e=smoothstep(vec2(0.),vec2(.12),q)*smoothstep(vec2(0.),vec2(.08),1.-q); float fr=.12+.88*pow(1.-max(dot(-V,vup),0.),3.5); gl_FragColor=vec4(min(lin(texture2D(t,clamp(q,.001,.999)).rgb),vec3(9.)),hit*e.x*e.y*fr*uWet*mix(.28,.92,pud)*(1.-smoothstep(70.,120.,z))); }`.replace('viewMatrixN(rip)', '(vec4(rip.x,0.,rip.y,0.)*mw).xyz'), { t: { value: A.texture }, px, mw, pr, vup, uWet: U.uWet, uNz: U.uNz });
-  const mOut = M(`${LIN} ${DEP} uniform sampler2D t,tA,tB,tR,tO; uniform float uWet; uniform vec2 px; uniform vec3 uHaze,uHor; uniform float uNight,uUnd,uTime,uPr,uOst; uniform vec2 pa;
+  const mOut = M(`${LIN} ${DEP} uniform sampler2D t,tA,tB,tR,tO; uniform bool czasowe; uniform float uWet; uniform vec2 px; uniform vec3 uHaze,uHor; uniform float uNight,uUnd,uTime,uPr,uOst; uniform vec2 pa;
     float lum(vec3 c){ return dot(min(c,1.),vec3(.299,.587,.114)); }
     /* wygładzenie krawędzi i odzyskanie ostrości: obraz sceny może mieć mniejszą rozdzielczość niż ekran */
     vec3 wez(vec2 u){ vec3 m=texture2D(t,u).rgb, a=texture2D(t,u+vec2(-pa.x,-pa.y)*.75).rgb, b=texture2D(t,u+vec2(pa.x,-pa.y)*.75).rgb, e=texture2D(t,u+vec2(-pa.x,pa.y)*.75).rgb, f=texture2D(t,u+pa*.75).rgb; float lm_=lum(m), la=lum(a), lb=lum(b), le=lum(e), lf=lum(f), mn=min(lm_,min(min(la,lb),min(le,lf))), mx=max(lm_,max(max(la,lb),max(le,lf))), rz=mx-mn;
-      vec3 r=m; if(rz>max(.045,mx*.12)){ vec2 d=vec2(-((la+lb)-(le+lf)),(la+le)-(lb+lf)); float re=max((la+lb+le+lf)*.03125,.008); d=clamp(d/(min(abs(d.x),abs(d.y))+re),-6.,6.)*pa; vec3 p=.5*(textureLod(t,u-d*.1667,0.).rgb+textureLod(t,u+d*.1667,0.).rgb), q=p*.5+.25*(textureLod(t,u-d*.5,0.).rgb+textureLod(t,u+d*.5,0.).rgb); float lq=lum(q); r=lq<mn||lq>mx?p:q; }
+      vec3 r=m; if(!czasowe && rz>max(.045,mx*.12)){ vec2 d=vec2(-((la+lb)-(le+lf)),(la+le)-(lb+lf)); float re=max((la+lb+le+lf)*.03125,.008); d=clamp(d/(min(abs(d.x),abs(d.y))+re),-6.,6.)*pa; vec3 p=.5*(textureLod(t,u-d*.1667,0.).rgb+textureLod(t,u+d*.1667,0.).rgb), q=p*.5+.25*(textureLod(t,u-d*.5,0.).rgb+textureLod(t,u+d*.5,0.).rgb); float lq=lum(q); r=lq<mn||lq>mx?p:q; }
       vec3 o=(a+b+e+f)*.25; vec3 lo=min(m,min(min(a,b),min(e,f))), hi=max(m,max(max(a,b),max(e,f))); return clamp(r+(r-o)*uOst,lo-(hi-lo)*.06,hi+(hi-lo)*.06); }
     void main(){ vec3 c=lin(max(wez(v),0.)); float z=dep(v), a=texture2D(tA,v).r;
       c*=mix(mix(vec3(.24,.25,.28),vec3(1.),a),vec3(1.),smoothstep(60.,150.,z)*.7);
@@ -48,15 +49,27 @@ export function createObraz(R, Q) {
         if(uPr>.001){ /* barwy z drogi za miastem: zieleń przygaszona w stronę oliwki, ciepłe światła, głębszy cień */ float gr=clamp((c.g-max(c.r,c.b))/max(c.g,.001)*2.2,0.,1.); vec3 k=mix(vec3(l),c,.84); k=mix(k,vec3(k.g*.98,k.g*.93,k.b*.92),gr*.45); k*=mix(vec3(.93,.97,1.02),vec3(1.05,1.005,.93),smoothstep(.02,.42,l)); c=mix(c,max(k,0.),uPr*(1.-uNight*.6)); } }
       /* krzywa filmowa: głębsze cienie i miękkie światła zamiast obcięcia do bieli */
       c*=1.12; c=clamp(c*(2.51*c*.62+.06)/(c*(2.43*c*.62+.46)+.14),0.,1.);
-      vec2 q=v-.5; c*=1.-dot(q,q)*.30; c=enc(c); c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+fract(uTime)*61.,vec2(.06711056,.00583715))))-.5)*.016; gl_FragColor=vec4(c,1.); }`,
-    { t: { value: A.texture }, tA: { value: ao2.texture }, tB: { value: up[0].texture }, tR: { value: ray.texture }, tO: { value: od.texture }, uWet: U.uWet, px: { value: new T.Vector2() }, pa: { value: new T.Vector2() }, uOst: { value: .2 }, uHaze: U.uHaze, uHor: U.uHor, uNight: U.uNight, uUnd: U.uUnd, uTime: U.uTime, uPr: U.uPr });
+      vec2 q=v-.5; c*=1.-dot(q,q)*.30; c=enc(c); c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+(czasowe ? 0. : fract(uTime)*61.),vec2(.06711056,.00583715))))-.5)*.016; gl_FragColor=vec4(c,1.); }`,
+    { czasowe: { value: false }, t: { value: A.texture }, tA: { value: ao2.texture }, tB: { value: up[0].texture }, tR: { value: ray.texture }, tO: { value: od.texture }, uWet: U.uWet, px: { value: new T.Vector2() }, pa: { value: new T.Vector2() }, uOst: { value: .2 }, uHaze: U.uHaze, uHor: U.uHor, uNight: U.uNight, uUnd: U.uUnd, uTime: U.uTime, uPr: U.uPr });
   const S = new T.Vector2(); let W = 0, H = 0; const w = new T.Vector3(), f = new T.Vector3();
   let k0 = 0; const wsz = (t, w, h) => { t.vw = Math.max(2, Math.round(w)); t.vh = Math.max(2, Math.round(h)); t.viewport.set(0, 0, t.vw, t.vh); t.scissor.set(0, 0, t.vw, t.vh); };
   const size = () => { R.getDrawingBufferSize(S); const m = Math.max(1, API.k), w = Math.max(64, Math.round(S.x * m)), h = Math.max(36, Math.round(S.y * m)); if (w !== W || h !== H) { W = w; H = h; k0 = 0; const r = k => [Math.max(2, W >> k), Math.max(2, H >> k)]; A.setSize(W, H); ao.setSize(...r(1)); ao2.setSize(...r(1)); od.setSize(...r(1)); ray.setSize(...r(2)); dn.forEach((d, i) => d.setSize(...r(i + 1))); up.forEach((d, i) => d.setSize(...r(i + 1))); }
     if (k0 === API.k) return; k0 = API.k; const k = API.k / m; uKs.value.set(k, k); for (const t of [A, ao, ao2, od, ray, ...dn, ...up]) wsz(t, t.width * k, t.height * k); mOut.uniforms.pa.value.set(1 / A.vw, 1 / A.vh); mOut.uniforms.uOst.value = .18 + (1 - API.k) * .9; };
   const pass = (draw, m, to) => { quad.material = m; R.setRenderTarget(to); draw(sc, oc); };
-  const API = { k: 1, A, mOut, /* smugi słońca i mokre odbicia rysują się rzadko; raz za ekranem wczytywania, żeby nie kompilowały się w jeździe */ grzej(draw) { size(); const t = R.getRenderTarget(); pass(draw, mRay, ray); pass(draw, mOd, od); R.setRenderTarget(t); }, render(draw, scene, cam) {
-    size(); R.setRenderTarget(A); draw(scene, cam); if (this.tylko) { pass(draw, mOut, null); return; } const auto = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false;
+  let historia;
+  const API = { taa: false, k: 1, A, mOut, /* smugi słońca i mokre odbicia rysują się rzadko; raz za ekranem wczytywania, żeby nie kompilowały się w jeździe */ grzej(draw) { size(); const t = R.getRenderTarget(); pass(draw, mRay, ray); pass(draw, mOd, od); R.setRenderTarget(t); }, render(draw, scene, cam) {
+    size(); R.setRenderTarget(A);
+    const taa = this.taa && !this.tylko && cam.isPerspectiveCamera;
+    mOut.uniforms.czasowe.value = !!taa;
+    mOut.uniforms.t.value = A.texture;
+    if (taa) {
+      historia ??= createTAA(A, rt, M);
+      historia.rysuj(draw, scene, cam);
+    } else {
+      historia?.reset();
+      draw(scene, cam);
+    }
+    if (this.tylko) { pass(draw, mOut, null); return; } const auto = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false;
     nf.value.set(cam.near, cam.far); const ty = Math.tan(cam.fov * Math.PI / 360) / (cam.zoom || 1); tan.value.set(ty * cam.aspect, ty); px.value.set(1 / ao.vw, 1 / ao.vh); pass(draw, mAo, ao); pass(draw, mBl, ao2);
     if (U.uWet.value > .05) { mw.value.copy(cam.matrixWorld); pr.value.copy(cam.projectionMatrix); vup.value.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); pass(draw, mOd, od); }
     for (let i = 0; i < N; i++) { const s = i ? dn[i - 1] : A; src.value = s.texture; first.value = i ? 0 : 1; sp.value.set(1 / s.vw, 1 / s.vh); pass(draw, mDn, dn[i]); }
@@ -64,6 +77,7 @@ export function createObraz(R, Q) {
     /* słońce na ekranie: smugi tylko wtedy, gdy patrzymy mniej więcej w jego stronę */
     w.copy(U.uSun.value).multiplyScalar(1000).add(cam.position); cam.getWorldDirection(f); const c = f.dot(U.uSun.value); w.project(cam); const k = Math.max(0, Math.min(1, (c - .35) / .4)) * (U.uUnd.value > 0 ? 0 : 1) * (1 - U.uNight.value * .8); sun.value.set(w.x * .5 + .5, w.y * .5 + .5, k); L.value.copy(U.uGlow.value).multiplyScalar(1.1);
     if (k > .001) pass(draw, mRay, ray); else if (ray.k !== 0) { R.setRenderTarget(ray); R.clear(); } ray.k = k > .001 ? 1 : 0;
+    if (taa) mOut.uniforms.t.value = historia.polacz(pass, draw);
     mOut.uniforms.px.value.set(1.15 / W * Math.max(1, H / 1100), 1.15 / H * Math.max(1, H / 1100)); pass(draw, mOut, null); R.shadowMap.autoUpdate = auto;
   } }; return API;
 }

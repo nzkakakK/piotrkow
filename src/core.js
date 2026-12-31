@@ -273,6 +273,21 @@ export function build(list) { // [geometria, macierz|null, kolor]
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('aCol', new T.BufferAttribute(C, 4)); g.setIndex(new T.BufferAttribute(I, 1)); return g;
 }
 export const mat4 = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
+// Obie odmiany okien muszą mierzyć odległość do ściany przed promieniem.
+// Przy d tuż poniżej zera sign(d + epsilon) wskazywał przeciwny kierunek
+// niż step(0, d). Ujemna odległość powodowała błyski na osi widoku.
+export const PROMIEN_POKOJU = `
+  vec3 odleglosciScian(vec3 p, vec3 d){
+    return mix(p,1.-p,step(vec3(0.),d))/(abs(d)+1e-5);
+  }`;
 /* wnętrze za nieprzezroczystą szybą: pomieszczenia 3,2 × 3,1 m liczone z kierunku patrzenia; zwraca barwę dzienną, noc: barwa pokoju przy zapalonym świetle, on: czy się świeci */
-export const POKOJ = `vec3 pokoj(vec3 kol,out vec3 noc,out float on){ vec3 I=normalize(vW-uCam), N=normalize(vec3(vWN.x,0.,vWN.z)); if(dot(I,N)>0.) N=-N; vec3 tw=vec3(N.z,0.,-N.x); vec2 u=vec2(dot(vW,tw)/3.2,vW.y/3.1), c=floor(u); u-=c; vec3 d=vec3(dot(I,tw)/3.2,I.y/3.1,max(-dot(I,N),.02)/4.6), p0=vec3(u,0.), e=(vec3(step(0.,d.xy),1.)-p0)/(d+sign(d+1e-7)*1e-5); float t=min(min(e.x,e.y),e.z), h=h21(c+7.), h2=h21(c*1.9+3.); vec3 r=p0+d*t, m=mix(vec3(.60,.59,.55),vec3(.46,.52,.56),step(.5,h)); vec3 q=m*.85; if(t==e.y) q=d.y>0.?mix(vec3(.72),vec3(1.5),step(.36,fract(r.x*2.))*step(fract(r.x*2.),.62)*step(.3,fract(r.z*2.))):vec3(.30,.29,.28); else if(t==e.z){ q=mix(m,mix(vec3(.24,.15,.09),vec3(.42,.43,.45),step(.5,h2)),step(r.y,.28+.4*step(.6,h21(vec2(floor(r.x*4.),c.x))))); } q*=mix(1.,.45,r.z); float zal=h2<.35?step(1.-h*.8,u.y):0.; q=mix(q,vec3(.62)*(.75+.25*step(.5,fract(vW.y*9.))),zal*.85); noc=q; on=step(.45,h21(c+31.)); return mix(q*mix(vec3(.13),vec3(.42),zal),kol*.5,.22); }`;
+export const POKOJ = PROMIEN_POKOJU + `vec3 pokoj(vec3 kol,out vec3 noc,out float on){ vec3 I=normalize(vW-uCam), N=normalize(vec3(vWN.x,0.,vWN.z)); if(dot(I,N)>0.) N=-N; vec3 tw=vec3(N.z,0.,-N.x); vec2 u=vec2(dot(vW,tw)/3.2,vW.y/3.1), c=floor(u); u-=c; vec3 d=vec3(dot(I,tw)/3.2,I.y/3.1,max(-dot(I,N),.02)/4.6), p0=vec3(u,0.), e=odleglosciScian(p0,d); float t=min(min(e.x,e.y),e.z), h=h21(c+7.), h2=h21(c*1.9+3.); vec3 r=p0+d*t, m=mix(vec3(.60,.59,.55),vec3(.46,.52,.56),step(.5,h)); vec3 q=m*.85; if(t==e.y) q=d.y>0.?mix(vec3(.72),vec3(1.5),step(.36,fract(r.x*2.))*step(fract(r.x*2.),.62)*step(.3,fract(r.z*2.))):vec3(.30,.29,.28); else if(t==e.z){ q=mix(m,mix(vec3(.24,.15,.09),vec3(.42,.43,.45),step(.5,h2)),step(r.y,.28+.4*step(.6,h21(vec2(floor(r.x*4.),c.x))))); } q*=mix(1.,.45,r.z); float szer=max(fwidth(vW.y),.0001);
+  float zal=h2<.35?clamp((u.y-1.+h*.8)*3.1/szer+.5,0.,1.):0.;
+  // Średnia jasność żaluzji w obrębie piksela. Przy szerokości całego
+  // okresu lub większej poszczególne listwy przestają być rozróżnialne.
+  float faza=fract(vW.y*9.), w=min(1.,szer*9.);
+  vec2 krawe=faza+vec2(-.5,.5)*w;
+  vec2 jasne=.5*floor(krawe)+max(fract(krawe)-.5,0.);
+  float pas=(jasne.y-jasne.x)/w;
+  q=mix(q,vec3(.62)*(.75+.25*pas),zal*.85); noc=q; on=step(.45,h21(c+31.)); return mix(q*mix(vec3(.13),vec3(.42),zal),kol*.5,.22); }`;
 export const colMat = (o = {}, p = {}) => std({ roughness: .7, ...o }, { key: 'col' + (p.key || ''), vhead: 'attribute vec4 aCol; varying vec4 vCol;' + (p.vhead || ''), vert: 'vCol=aCol;' + (p.vert || ''), fhead: 'varying vec4 vCol;' + (p.fhead || ''), color: 'diffuseColor.rgb*=vCol.rgb;' + (p.color || ''), emis: p.emis || 'totalEmissiveRadiance+=vCol.rgb*vCol.a*uLamp*6.;', ...(p.rest || {}) });

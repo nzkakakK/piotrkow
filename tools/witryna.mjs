@@ -1,7 +1,8 @@
 // sh tools/cienie.sh witryna.mjs
 // Powolny dojazd do oświetlonej witryny. Jednolity atlas izoluje wnętrze od ram i ścian.
 import { materialBudynkow } from '../src/materialBudynkow.js';
-import { T, U, ramka, patch } from '../src/core.js';
+import { createObraz } from '../src/obraz.js';
+import { T, U, ramka, patch, POKOJ } from '../src/core.js';
 
 function sprawdz() {
   const renderer = new T.WebGLRenderer(), gl = renderer.getContext();
@@ -28,23 +29,57 @@ function sprawdz() {
   const ekran=new T.Mesh(g,bm);
   scena.add(ekran);
   const pix=new Uint8Array(65*65*4);
-  let prev=null,max=0,suma=0,zmiany=0;
-  for(let i=0;i<41;i++){
-    kamera.position.set(0,0,15-i*.025);
-    U.uCam.value.copy(kamera.position);
-    renderer.render(scena,kamera);
-    gl.readPixels(0,0,65,65,gl.RGBA,gl.UNSIGNED_BYTE,pix);
-    if(gl.getError()!==gl.NO_ERROR)throw Error('GL');
-    if(prev)for(let y=20;y<45;y++) for(let x=20;x<45;x++) {
-      const o=(y*65+x)*4,d=Math.abs(pix[o]-prev[o]);
-      max=Math.max(max,d);suma+=d;if(d>20)zmiany++;
+  const draw=renderer.render.bind(renderer);
+  function przejazd(obraz,krok) {
+    let prev=null,max=0,suma=0,zmiany=0;
+    for(let i=0;i<41;i++){
+      kamera.position.set(0,0,15-i*krok);
+      U.uCam.value.copy(kamera.position);
+      if (obraz) obraz.render(draw,scena,kamera); else draw(scena,kamera);
+      gl.readPixels(0,0,65,65,gl.RGBA,gl.UNSIGNED_BYTE,pix);
+      if(gl.getError()!==gl.NO_ERROR)throw Error('GL');
+      if(prev)for(let y=20;y<45;y++) for(let x=20;x<45;x++) {
+        const o=(y*65+x)*4,d=Math.abs(pix[o]-prev[o]);
+        max=Math.max(max,d);suma+=d;if(d>20)zmiany++;
+      }
+      prev=pix.slice();
     }
-    prev=pix.slice();
+    return {max,suma,zmiany};
   }
-  const wynik = JSON.stringify({max,suma,zmiany});
-  // Stary shader dawał 1137 zmian >20 w 25 tys. porównań. Odrzuć też pusty obraz.
-  if (!suma || zmiany > 800 || suma > 85000) throw Error(wynik);
-  return wynik;
+  const samo=przejazd(null,.025);
+  if (!samo.suma || samo.zmiany>80 || samo.suma>20000) throw Error(JSON.stringify(samo));
+  const obraz=createObraz(renderer,{post:2}), wyniki=[];
+  for(const krok of [.025,.18]) {
+    obraz.taa=false;
+    const klasyczne=przejazd(obraz,krok);
+    obraz.taa=true;
+    const taa=przejazd(obraz,krok);
+    wyniki.push({krok,klasyczne,taa});
+    // 25 tys. porównań na przejazd. Przy patrzeniu wzdłuż osi błędny znak
+    // odległości do ściany powodował ponad 2 tys. skoków nawet bez ruchu w bok.
+    if(!klasyczne.suma || klasyczne.zmiany>400 || !taa.suma ||
+       taa.suma>=klasyczne.suma || taa.zmiany>60) throw Error(JSON.stringify(wyniki));
+  }
+  // Osobny materiał stosowany m.in. na dworcu. Promienie po obu stronach
+  // zera mają trafić w tę samą tylną ścianę. Stałe ziarno wyłącza żaluzje.
+  const oko={value:new T.Vector3(1.6,1.3,15)};
+  ekran.material=new T.ShaderMaterial({
+    uniforms:{uCam:oko},
+    vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`uniform vec3 uCam;
+      vec3 vW=vec3(1.6,1.3,0.), vWN=vec3(0.,0.,1.);
+      float h21(vec2 a){return .5;}
+      ${POKOJ}
+      void main(){ vec3 noc; float on; pokoj(vec3(1.),noc,on); gl_FragColor=vec4(noc,1.); }`
+  });
+  const dworzec=[-1e-6,0,1e-6].map(d=>{
+    oko.value.set(1.6+d,1.3+d,15);
+    draw(scena,kamera);
+    gl.readPixels(32,32,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pix);
+    return pix[0];
+  });
+  if(dworzec[0]<10 || Math.max(...dworzec)-Math.min(...dworzec)>1) throw Error('Dworzec '+dworzec);
+  return JSON.stringify({samo,wyniki,dworzec});
 }
 try { document.body.textContent = 'OK ' + sprawdz(); }
 catch (e) { document.body.textContent = 'Błąd ' + e.message; }
