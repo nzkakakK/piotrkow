@@ -56,6 +56,6 @@ export class Atmosfera {
   plyn(dt) { this.t += dt; const a = this.sredni(120, this._b ||= [0, 0]); const d = this.dr ||= [0, 0]; d[0] += a[0] * dt; d[1] += a[1] * dt; }
 }
 /* nagrzewanie i szorstkość według nawierzchni gry (kody z rastrów kafli i mapy) */
-export const GRUNT = { 0: [.95, .02], 1: [.95, .02], 2: [.95, .05], 3: [.85, .3], 4: [.85, .3], 5: [.8, .3], 7: [.82, .02], 8: [.05, .0005], 9: [.92, .01], 10: [.42, .6], 12: [.38, .9], 13: [.60, .04], 14: [.45, .4], 15: [.8, .5] };
+export const GRUNT = { 0: [.95, .02], 1: [.95, .02], 2: [.95, .05], 3: [.85, .3], 4: [.85, .3], 5: [.8, .3], 7: [.82, .02], 8: [.05, .0005], 9: [.92, .01], 10: [.42, .6], 11: [.55, .03], 12: [.38, .9], 13: [.60, .04], 14: [.45, .4], 15: [.8, .5] };
 /* pora dnia, chmury i mokry grunt wyznaczają siłę słońca oraz wysokość warstwy wymieszanej */
 export function pogodaNaNiebo(w, elew, godz, mokro = 0, snieg = 0) { const sl = Math.max(0, Math.sin(elew * Math.PI / 180)) / .86, op = clamp(1 - .92 * clamp(w.ov, 0, 1) - .35 * w.rain - w.snow, 0, 1), dzien = sst(8, 13.5, godz) * (1 - .55 * sst(17, 20.5, godz)); return { slonce: clamp(sl * op * (1 - .55 * mokro) * (1 - .7 * snieg), 0, 1), podstawa: lerp(350, 1500, dzien * lerp(.55, 1, op)), wiatr: 1.2 + w.wind * 2.6, T0: (snieg > .3 ? -2 : 17) + 8 * sl * op }; }

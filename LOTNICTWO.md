@@ -8,15 +8,17 @@ Zasada nadrzędna: najpierw jakość fundamentów, później ilość zawartości
 | --- | --- | --- |
 | 0.1 fundament aerodynamiczny | model, silnik lotu, stery, przeciągnięcie, korkociąg, start z zadanej wysokości, diagnostyka | zrobione, do oceny właściciela |
 | 0.2 powietrze | wiatr, podmuchy, turbulencja, kominy, duszenia, zbocza, wpływ słońca i podłoża | zrobione, do oceny właściciela |
-| 0.3 jakość pilotażu | kabina, przyrządy, trymer, hamulce, animacje, dźwięki, kamery, kontakt z ziemią | pierwsza wersja, lista braków niżej |
-| 0.4 operacje na lotnisku | hangar, wypchnięcie, wyciągarka, lina, hol za samolotem, pełny lot od startu do lądowania | nie zaczęte |
+| 0.3 jakość pilotażu | kabina, przyrządy, trymer, hamulce, animacje, dźwięki, kamery, kontakt z ziemią | druga wersja: nowy model, kamera, dźwięki, klawiatura; do oceny właściciela |
+| 0.4 operacje na lotnisku | hangar, wypchnięcie, wyciągarka, lina, hol za samolotem, pełny lot od startu do lądowania | wyciągarka, lina i hol zrobione, do oceny; hangar i wypychanie nie zaczęte |
 | 0.5 szybownictwo | szkolenie, instruktor, licencja SPL, przeloty, dziennik lotów, szybowce innych pilotów | nie zaczęte |
 
 ### Czego brakuje
 
-- **Start z powietrza jest rozwiązaniem tymczasowym.** Szybowca stojącego na trawie nie da się jeszcze wystartować wyciągarką ani holem. Robi to panel testowy.
+- Start z powietrza (panel testowy) zostaje jako narzędzie do prób, normalnie startuje się wyciągarką albo za samolotem.
+- **Uproszczenia startu:** nowa lina pojawia się przy szybowcu od razu, bez ciągnika, który by ją przywiózł. Pomocnik trzyma skrzydło, ale nie biega. Holownik po wyczepieniu wraca i ląduje według prostego automatu, bez kręgu nadlotniskowego innych maszyn.
 - Lotnisko wygląda jak dotąd. Nie ma jeszcze hangarów, wieży, budynku akademii i strefy spadochronowej według zdjęć.
-- W kabinie: nie ma radia, tylne miejsce nie ma własnej tablicy, instruktora nie widać.
+- W kabinie nie ma radia, a instruktor z tylnego miejsca jeszcze nic nie mówi.
+- Model powstał z danych i ogólnego wyglądu typu, bez rysunków warsztatowych. Znaki SP-3050 są umowne.
 - Dźwięki są syntezowane, nie nagrane.
 - Zderzenie z przeszkodą kończy lot. Nie ma uszkodzeń częściowych.
 - Za granicą mapy (ok. 1,2 km) szybowiec wraca nad lotnisko.
@@ -76,7 +78,32 @@ Znane odchyłki: z wysuniętymi hamulcami przeciągnięcie wypada ok. 58 i 65 km
 
 Pad jest podstawą: lewa gałka drążek, LT i RT nogi, RB i LB hamulce aerodynamiczne, krzyżak góra i dół trymer, B trymuje w bieżącym położeniu drążka, A hamulec koła, prawa gałka rozglądanie, R3 patrz przed siebie, L3 znaczniki miejsc, krzyżak w lewo od nowa, w prawo mapa, X panel testowy, View kamera.
 
-Klawiatura jest uproszczona: strzałki zadają przechylenie i prędkość, a układ prowadzenia porusza sterami. Pełne sterowanie z klawiatury włącza się w panelu testowym.
+Klawiatura ma trzy tryby, przełącza je T:
+
+- **Wspomagane** (domyślne): klawisz rusza drążkiem, im dłużej trzymany, tym dalej, Shift od razu do oporu. Po puszczeniu szybowiec utrzymuje położenie, w zakręcie nos sam idzie po łuku, a gdy brakuje prędkości, opada. Nic nie jest zablokowane: pętla, beczka, przeciągnięcie i korkociąg są możliwe.
+- **Pełne**: klawisze to wprost wychylenia sterów.
+- **Proste**: zadaje się przechył i prędkość.
+
+Układ: prawa ręka na strzałkach (drążek), lewa na A D (nogi), W S (hamulce), Z X (trymer), Q (trymuj tu), Spacja (wyrównanie, na ziemi hamulec koła), E (odczep linę), 1 i 2 (wyciągarka, hol), C kamera, N znaczniki, K panel, H ściąga. Panel pozwala przenieść drążek na WASD i odwrócić górę z dołem. Ściąga z lewej strony pokazuje klawisze i rzeczywiste położenie sterów, H zmienia ją na sam schemat albo chowa.
+
+## Start z ziemi (`lina.js`, `ziemia.js`)
+
+Lina to łańcuch mas połączonych sprężyście, z ciężarem, oporem powietrza i tarciem o trawę. Siła działa na prawdziwy zaczep pod kadłubem, więc sama zadziera nos albo go opuszcza. Bezpiecznik pęka przy 750 daN. Holownik ma własny ciąg, opór i reakcję na linę: uniesienie jego ogona kończy się odczepieniem. Za śmigłem jest strumień powietrza.
+
+| Sprawdzian | Wynik w grze |
+| --- | --- |
+| wyciągarka, bez wiatru, lina 985 m | ok. 295 m |
+| wyciągarka, 6 m/s pod wiatr | ok. 357 m |
+| hol do 600 m | ok. 3,5 min, 3,2 m/s |
+
+Z klawiatury (poza trybem pełnym) i z włączonym instruktorem układ prowadzi po torze startu, a gracz poprawia. Z pada startuje się samemu. Limity 110 km/h za wyciągarką i 150 km/h za samolotem oraz bezpiecznik: [karta danych BGA](https://members.gliding.co.uk/wp-content/uploads/sites/3/2015/04/Puchacz-Data-sheet1.pdf).
+
+## Odczucie lotu (`wrazenia.js`, `dzwiek.js`)
+
+- Skrzydła uginają się sprężyście i oddziałują na opływ: ok. 17 cm w locie prostym, 65 cm przy 3,7 g (sztywność oszacowana [S]). Oderwane strugi trzęsą ogonem, koła czują nierówności.
+- Kamera: pole widzenia rośnie z prędkością, przeciążenie i zrywy ją odsuwają, głowa w kabinie siedzi na sprężynach i patrzy w zakręt. Drobiny w powietrzu i smugi z końcówek przy dużym przeciążeniu.
+- Szybkość przechylania zależy od prędkości: 18°/s przy 80, 26 przy 110 i 35 przy 150 km/h.
+- Dźwięki: wariometr słychać w każdym widoku, przerywany ton w noszeniu, niski w mocnym duszeniu; ostrzeżenie o prędkości, zamki hamulców, ząbki trymera, trzeszczenie skorupy, koło, zaczep, pęknięcie liny.
 
 ## Tryb testowy (klawisz K, na padzie X)
 
@@ -108,3 +135,5 @@ Start z dowolnej wysokości i prędkości, masy załogi, wiatr, turbulencja, nos
 
 ### Po akceptacji fundamentów
 Kolejno: samoloty tłokowe na nowym silniku lotu (zastąpienie `src/lot.js`), Skyvan i spadochrony, śmigłowce, wiatrakowce, samoloty dwusilnikowe i odrzutowe, loty nocne i według przyrządów, pełny ruch lotniczy z rezerwacją pasa i radiem.
+- `sh tools/stery.sh start.mjs`: wyciągarka i hol, wiatr, turbulencja, zerwanie liny, odczepienie.
+- `sh tools/stery.sh klawisze.mjs`: sterowanie wspomagane, pętla, przeciągnięcie, zadarty nos, ugięcie skrzydeł.

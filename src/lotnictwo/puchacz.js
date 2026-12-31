@@ -11,6 +11,7 @@ export const PUCHACZ = {
     prof: { a: 6.05, a0: -4.3 * st, max: 1.72, min: -.95, cd: .0073, k: .0050, clo: .55, cm: -.095, mie: 2.2 * st },
     lotka: { od: .56, do: .97, tau: .47, gora: 30 * st, dol: 15 * st /* [S] */ },
     hamulec: { od: .30, do: .50, cda: 1.18, dcl: .75 } /* [S] płyty nad i pod skrzydłem */ },
+  ugiecie: { k: 2650, m: 9.5, tl: .03, cz: .72 } /* [S] końcówka unosi się ok. 25 cm w locie prostym, własne drgania 2,7 Hz */,
   poziomy: { b: 4.2 /* [D] */, S: 2.0 /* [S] skuteczna */, x: 5.42, y: .42 /* [S] usterzenie krzyżowe [D] */, klin: -.9 * st, a: 4.35, max: 1.2, cd: .009, tau: .74, gora: 35 * st, dol: 20 * st },
   pionowy: { h: 1.5, S: 2.1 /* [S] */, x: 5.55, y: .48, a: 3.0, max: 1.1, cd: .010, tau: .42, wych: 30 * st },
   kadlub: { cda: .060 /* [S] opór kadłuba i połączeń, dopasowany do krzywej opadania */, obj: 1.7, bok: [[-1.55, .9, .8], [.1, 1.45, 1], [2.6, .95, .62], [4.4, .7, .45]] /* [położenie, pole boczne, pole od dołu] [S] */, dl: 8.38 /* [D] */, nos: -2.32 },

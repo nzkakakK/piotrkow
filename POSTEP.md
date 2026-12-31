@@ -239,4 +239,5 @@ Po ponownym wygenerowaniu kafla uruchomić python3 tools/parking_osiedlowy.py. S
 - Kod w `src/lotnictwo/`, zwykły samolot i śmigłowiec zostają na `src/lot.js`.
 - Pas startowy jest wyróżniony na minimapie i mapie (`PAS` w `src/map.js`). Znaczniki miejsc z powietrza (`znaczniki.js`) są domyślnie ukryte, pokazuje je N albo L3.
 - Naprawiony starszy błąd: drugi start samolotem lub śmigłowcem z menu zawieszał się na ośrodku jazdy (`ja()` w `src/poligonZderzen.js`).
-- Kontrola: `sh tools/stery.sh szybowiec.mjs`, `sh tools/stery.sh atmosfera.mjs`, `sh tools/lot.sh`.
+- Kontrola: `sh tools/stery.sh` z `szybowiec.mjs`, `atmosfera.mjs`, `start.mjs`, `klawisze.mjs` oraz `sh tools/lot.sh`.
+- Uwagi właściciela po pierwszej wersji (toporne, mało dynamiczne, niewidoczne stery, brak dźwięków, klawiatura): nowy model, ugięcie skrzydeł, kamera, dźwięki, trzy tryby klawiatury, ściąga na ekranie. Razem z nimi wyciągarka i hol. Czeka na ocenę.
