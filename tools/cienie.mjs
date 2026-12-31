@@ -50,16 +50,22 @@ function sprawdz() {
   const bez = pomiar(0, true);
   mapa(5, 1).shadow.radius = .099;
   const slonce = pomiar(0, false), cien = pomiar(0, true);
+  const jedna = Array.from({ length: 11 }, (_, i) => pomiar(4.1 + .1 * i, true));
   const dal = mapa(10, .00001);
   const oba = [0, 4.3, 4.6, 4.9, 5.2].map(x => pomiar(x, true));
   // Tylko bliska mapa zawiera przeszkodę. Na granicy cień powinien łagodnie zaniknąć.
   dal.shadow.camera.layers.set(5);
   const przejscie = Array.from({ length: 11 }, (_, i) => pomiar(4.1 + .1 * i, true));
-  const wynik = JSON.stringify({ bez, slonce, cien, oba, przejscie });
+  dal.shadow.camera.layers.set(0);
+  const skraj = Array.from({ length: 11 }, (_, i) => {
+    dal.target.position.x = dal.position.x = 8 + .21 * i;
+    return pomiar(6, true);
+  });
+  const wynik = JSON.stringify({ bez, slonce, cien, oba, przejscie, jedna, skraj });
+  const skok = p => Math.abs(p[0] - cien) > 3 || Math.abs(p.at(-1) - slonce) > 3 ||
+    p.some((v, i) => i && (v < p[i-1] - 2 || v > p[i-1] + 85));
   if (slonce < 100 || Math.abs(bez - slonce) > 3 || cien > slonce / 3 ||
-      oba.some(v => Math.abs(v - cien) > 3) || Math.abs(przejscie[0] - cien) > 3 ||
-      Math.abs(przejscie.at(-1) - slonce) > 3 ||
-      przejscie.some((v, i) => i && (v < przejscie[i-1] - 2 || v > przejscie[i-1] + 85))) throw Error(wynik);
+      oba.some(v => Math.abs(v - cien) > 3) || [przejscie,jedna,skraj].some(skok)) throw Error(wynik);
   return wynik;
 }
 try { document.body.textContent = 'OK ' + sprawdz(); }

@@ -37,10 +37,16 @@ const oswietlenie = T.ShaderChunk.lights_fragment_begin.replace(
       #if NUM_DIR_LIGHT_SHADOWS > 1
         if ( udzialDali > 0. ) {
           DirectionalLightShadow daleki = directionalLightShadows[ 1 ];
-          float dal = getShadow( directionalShadowMap[ 1 ], daleki.shadowMapSize,
-            daleki.shadowIntensity, daleki.shadowBias, daleki.shadowRadius, vDirectionalShadowCoord[ 1 ] );
+          vec2 b = abs( vDirectionalShadowCoord[ 1 ].xy - .5 );
+          float skraj = smoothstep( .405, .495, max( b.x, b.y ) );
+          float dal = 1.;
+          if ( skraj < 1. ) dal = mix( getShadow( directionalShadowMap[ 1 ], daleki.shadowMapSize,
+            daleki.shadowIntensity, daleki.shadowBias, daleki.shadowRadius, vDirectionalShadowCoord[ 1 ] ), 1., skraj );
           widokSlonca = mix( widokSlonca, dal, udzialDali );
         }
+      #else
+        vec2 brzeg = abs( vDirectionalShadowCoord[ 0 ].xy - .5 );
+        widokSlonca = mix( widokSlonca, 1., smoothstep( .42, .495, max( brzeg.x, brzeg.y ) ) );
       #endif
       directLight.color *= widokSlonca;
     }
@@ -56,7 +62,13 @@ if (oswietlenie === T.ShaderChunk.lights_fragment_begin) console.warn('Zmienił 
       // Stały układ próbek w mapie cienia. Ruch kamery nie losuje filtra na nowo.
       vec2 u = shadowCoord.xy, texel = 1. / shadowMapSize;
       float z = shadowCoord.z, zf = z - ${(2.2 / 519).toFixed(6)};
-      float blisko = smoothstep( 1./54., 1./36., gl_FragCoord.w );
+      // Na obrzeżu kadru głębokość wzdłuż osi widoku maleje przy samym
+      // obrocie kamery. Miękkość cienia zależy od odległości od obserwatora.
+      #ifdef LAMBERT
+        float blisko = smoothstep( 1./54., 1./36., inversesqrt( dot( vViewPosition, vViewPosition ) ) );
+      #else
+        float blisko = smoothstep( 1./54., 1./36., gl_FragCoord.w );
+      #endif
       vec2 promien = mix( texel * 1.1, vec2(.17 * shadowRadius), blisko );
       float a = texture( shadowMap, vec3( u, z ) );
       for ( int i = 0; i < 5; i ++ ) {

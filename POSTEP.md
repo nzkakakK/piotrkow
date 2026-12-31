@@ -6,6 +6,18 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · światło dzienne, zmierzch i stabilność cieni · wersja 7e27893896
+
+Baza c713722. Zmiany całego miasta, działają też w trybie klasycznym. Bez zmiany rozdzielczości, zasięgu mapy, mechanik i domyślnego ustawienia TAA. Bez dodatkowych zasobów.
+
+- src/swiatlo.js i src/sky.js liczą zasłonięcie tarczy słońca z tego samego szumu, kierunku i wiatru co obie warstwy chmur. Po przejściu chmury słabnie bezpośrednie światło, rośnie udział światła rozproszonego. To wspólne oświetlenie miasta, bez lokalnych plam cieni od chmur. Mokry grunt odbija mniej rozproszonego światła, śnieg rozjaśnia dolną półsferę. Po zmierzchu przejście na kierunek księżyca następuje przy zerowej mocy, bez oświetlania domów od spodu.
+- Bliska i daleka mapa cieni poruszają się względem poprzedniego środka o całkowite wielokrotności rozmiaru piksela. Usunięto przeskoki związane ze zmianą początku siatki co 48 i 256 metrów. W src/core.js cień zanika przy zewnętrznej krawędzi mapy, a miękkość cienia na materiałach Lamberta zależy od odległości od kamery, także podczas obracania widoku.
+- Przejście pogody nie wymusza wielokrotnie przeliczenia całej mapy nieba w jednej klatce. W teście zmiany słońca w deszcz największy aktualizowany obszar spadł ze 100% do 12,5%. Pełne przeliczenie na start i po dużym skoku godziny. src/obraz.js pomija promienie na ekranie, gdy nie mają zauważalnej jasności. Bez nowego przebiegu GPU ani bufora obrazu.
+- sh tools/stery.sh swiatlo.mjs sprawdza ruch obu map, pogodę, szybki zegar i zachód. W 1800 porównaniach przy zmierzchu największa zmiana wektora RGB światła kierunkowego spadła z 0,584 do 0,015. To nie jest pomiar FPS. Pierwsza próba po zmianie dała 0,071. Dopiero osłabienie wpływu wąskich przerw między chmurami przy horyzoncie pozwoliło zaliczyć test.
+- sh tools/cienie.sh cien_jazda.mjs na Chromium i SwiftShaderze. W sześciu porównaniach tego samego kadru 128 × 128 ze zmienianym środkiem mapy liczba zmian o ponad 2 poziomy kanału czerwonego spadła z 576 do 0. Kontrast cienia zmienił się ze 110 na 109. chmury.mjs porównuje matematyczny model zachmurzenia z rzeczywistą mapą WebGL w 12 próbach. Największa różnica wyniosła 0,00133 w skali 0–1.
+- Przeszły też cienie.mjs z dodatkowym testem granic, taa.mjs, witryna.mjs, odbicia.mjs, materialy_obrazu.mjs, rytm_odbic.mjs i przyciecia.mjs. Lokalna gra w pobliżu dworca uruchomiona w Chromium na Ultra 640 × 316 z TAA przed ostatnią zmianą miękkości cienia przy obrocie kamery. Finalne cienie przetestowane w osobnych scenach WebGL.
+- Do sprawdzenia na GTX 1050 Ti przy pełnej rozdzielczości pozostają koszt F4 i Esc → Testy, jazda na Słowackiego, naturalność jasności elewacji i aut pod chmurami, smużenie przy TAA oraz przejścia między porami dnia. Nie ma jeszcze pomiaru sprzętowego ani potwierdzenia równych 60 FPS. Następny etap to odbicia w szybach i lakierze.
+
 ### Codex · migotanie okien i test TAA · wersja 1d725594bd
 
 Baza 163f262. Bez zmian mechanik, mapy, nowych zasobów ani obniżania rozdzielczości.

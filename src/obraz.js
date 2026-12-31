@@ -76,7 +76,9 @@ export function createObraz(R, Q) {
     for (let i = N - 2; i >= 0; i--) { const s = i === N - 2 ? dn[N - 1] : up[i + 1]; src.value = s.texture; hi.value = dn[i].texture; sp.value.set(1 / s.vw, 1 / s.vh); pass(draw, mUp, up[i]); }
     /* słońce na ekranie: smugi tylko wtedy, gdy patrzymy mniej więcej w jego stronę */
     w.copy(U.uSun.value).multiplyScalar(1000).add(cam.position); cam.getWorldDirection(f); const c = f.dot(U.uSun.value); w.project(cam); const k = Math.max(0, Math.min(1, (c - .35) / .4)) * (U.uUnd.value > 0 ? 0 : 1) * (1 - U.uNight.value * .8); sun.value.set(w.x * .5 + .5, w.y * .5 + .5, k); L.value.copy(U.uGlow.value).multiplyScalar(1.1);
-    if (k > .001) pass(draw, mRay, ray); else if (ray.k !== 0) { R.setRenderTarget(ray); R.clear(); } ray.k = k > .001 ? 1 : 0;
+    // Brak promieni pod horyzontem i przy pełnym zachmurzeniu.
+    const promienie = k > .001 && L.value.r + L.value.g + L.value.b > .001;
+    if (promienie) pass(draw, mRay, ray); else if (ray.k !== 0) { R.setRenderTarget(ray); R.clear(); } ray.k = promienie ? 1 : 0;
     if (taa) mOut.uniforms.t.value = historia.polacz(pass, draw);
     mOut.uniforms.px.value.set(1.15 / W * Math.max(1, H / 1100), 1.15 / H * Math.max(1, H / 1100)); pass(draw, mOut, null); R.shadowMap.autoUpdate = auto;
   } }; return API;
