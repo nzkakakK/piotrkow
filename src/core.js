@@ -174,18 +174,44 @@ export function patch(m, o = {}) {
         if(uLamp>.01){ float hh=max(vW.y,0.); float side=.45+.55*clamp(vWN.y,0.,1.); totalEmissiveRadiance+=diffuseColor.rgb*lm.r*(.92+.95*smoothstep(.10,.50,lm.r))*uLamp*vec3(1.22,.84,.46)*side*exp(-hh*.16)*(vWN.y<-.5?.1:1.); }
         ${ne ? 'if(uNeK>0.){ vec2 nu=(vW.xz-uNeB.xy)*vec2(1.,-1.)*uNeB.z+.5; vec2 nw=vec2(vWN.x,-vWN.z)*uNeB.z*1.6; if(all(greaterThan(nu,vec2(0.)))&&all(lessThan(nu,vec2(1.)))) totalEmissiveRadiance+=(diffuseColor.rgb+.02)*texture2D(uNeon,nu+nw).rgb*uNeK*exp(-max(vW.y-3.,0.)*.3); }' : ''}
         ${o.emis || ''}
-        ${gl ? `vec3 blaskSlonca; { vec3 I=normalize(vW-uCam), wn=normalize((vec4(normal,0.)*viewMatrix).xyz); ${o.odb && ne ? `/* każda szyba osadzona minimalnie inaczej i lekko falista, więc odbicia się łamią */ { vec2 k=${o.key === 'bld' ? 'floor(vB*vec2(2.,1.))+vI.z' : 'floor(vec2(dot(vW,vec3(vWN.z,0.,-vWN.x))/1.6,vW.y/3.1))'}; wn=normalize(wn+(vec3(vWN.z,0.,-vWN.x)*(h21(k)-.5)+vec3(0.,h21(k+5.)-.5,0.))*.07+(vn(vW.xy*1.4+vW.z*1.4)-.5)*.035); }` : ''} vec3 rr=reflect(I,wn); /* normalna odwrócona od patrzącego (wygładzona krawędź blachy) nie może dać pełnego lustra */ float nd=dot(-I,wn); nd=max(nd,0.)+.5*smoothstep(.10,-.08,nd); float fr=${o.metal ? o.metal.toFixed(2) : o.odb && ne ? '.10' : '.05'}+${o.metal ? (1 - o.metal).toFixed(2) : '.95'}*pow(1.-clamp(nd,0.,1.),4.); vec2 sa=rr.xz/(abs(rr.x)+abs(rr.z)+.001); ${o.key === 'tafla' ? 'rr.y=min(abs(rr.y),.38); float sk=.035+.06*vn(sa*7.)+.012*vn(sa*31.);' : 'float sk=.05+.30*vn(sa*7.+floor(vW.xz*.02))+.05*vn(sa*31.);'} vec3 rc=mix(uHaze*${o.key === 'tafla' ? '.52' : '.22'},mix(uHor,uTop,smoothstep(.05,.7,rr.y)),${o.key === 'tafla' ? 'smoothstep(sk-.05,sk+.10,rr.y)' : 'smoothstep(sk-.03,sk+.03,rr.y)'}); ${o.odb && ne ? `{ /* naprzeciwko: zarys domów z oknami i koron drzew */ float az=sa.x*(rr.z>0.?1.:-1.)*9.+floor(vW.x*.012+vW.z*.012)*3.7, bk=floor(az), bh=h21(vec2(bk,3.)), wy=.07+.26*bh, dr=.05+.16*vn(vec2(az*2.3,1.))+.04*vn(vec2(az*13.,rr.y*40.)); if(rr.y<wy){ vec2 ok=fract(vec2(az*5.,rr.y*26.)); rc=uHaze*(.26+.30*bh)*(1.-.5*step(.28,ok.x)*step(ok.x,.72)*step(.3,ok.y)*step(ok.y,.8)); } if(rr.y<dr) rc=uHaze*vec3(.13,.18,.09)*(.6+.8*vn(vec2(az*30.,rr.y*60.))); if(rr.y<0.) rc=uHaze*.16; }` : ''} ${o.odb && ne ? 'if(false)' : ''} if(rr.y<sk) rc*=mix(1.,.6+.9*vn(vec2(sa.x*40.,rr.y*30.)),step(0.,rr.y)); ${env ? `{ /* obraz.js wymusza sRGB także w CubeCamera. Przybliżenie sRGB do liniowego RGB przed mieszaniem.
+        ${gl ? `vec3 blaskSlonca; { vec3 I=normalize(vW-uCam), wn=normalize((vec4(normal,0.)*viewMatrix).xyz); ${o.odb && ne ? `/* każda szyba osadzona minimalnie inaczej i lekko falista, więc odbicia się łamią */ { vec2 k=${o.key === 'bld' ? 'floor(vB*vec2(2.,1.))+vI.z' : 'floor(vec2(dot(vW,vec3(vWN.z,0.,-vWN.x))/1.6,vW.y/3.1))'}; wn=normalize(wn+(vec3(vWN.z,0.,-vWN.x)*(h21(k)-.5)+vec3(0.,h21(k+5.)-.5,0.))*.07+(vn(vW.xy*1.4+vW.z*1.4)-.5)*.035); }` : ''} vec3 rr=reflect(I,wn); /* normalna odwrócona od patrzącego (wygładzona krawędź blachy) nie może dać pełnego lustra */ float nd=dot(-I,wn); nd=max(nd,0.)+.5*(1.-smoothstep(-.08,.10,nd)); float fr=${o.metal ? o.metal.toFixed(2) : o.odb && ne ? '.10' : '.05'}+${o.metal ? (1 - o.metal).toFixed(2) : '.95'}*pow(1.-clamp(nd,0.,1.),4.); vec2 sa=rr.xz/(abs(rr.x)+abs(rr.z)+.001);
+          ${o.key === 'tafla' ? 'rr.y=min(abs(rr.y),.38); float sk=.035+.06*vn(sa*7.)+.012*vn(sa*31.);' : 'float sk=.05+.30*vn(sa*7.+vW.xz*.02)+.05*vn(sa*31.);'}
+          vec3 rc=mix(uHaze*${o.key === 'tafla' ? '.52' : '.22'},mix(uHor,uTop,smoothstep(.05,.7,rr.y)),${o.key === 'tafla' ? 'smoothstep(sk-.05,sk+.10,rr.y)' : 'smoothstep(sk-.055,sk+.055,rr.y)'});
+          ${o.odb && ne ? `{
+            // Dalsza zabudowa. Ciągły kierunek także przy zmianie znaku rr.z.
+            float az=dot(sa,vec2(8.,5.))+dot(vW.xz,vec2(.035,.021));
+            float szer=clamp(fwidth(az),.012,.45);
+            float bh=vn(vec2(az*.72,3.)), wy=.07+.26*bh;
+            float dr=.05+.16*vn(vec2(az*2.3,1.))+.04*vn(vec2(az*13.,rr.y*40.));
+            vec2 siatka=vec2(az*5.,rr.y*26.);
+            vec2 ok=abs(fract(siatka)-vec2(.5,.55)), filtr=clamp(fwidth(siatka),.04,.5);
+            vec2 rama=1.-smoothstep(vec2(.22,.25)-filtr,vec2(.22,.25)+filtr,ok);
+            float h=.014+.12*szer;
+            rc=mix(rc,uHaze*(.26+.30*bh)*(1.-.5*rama.x*rama.y),1.-smoothstep(wy-h,wy+h,rr.y));
+            vec3 drzewa=uHaze*vec3(.13,.18,.09)*(.6+.8*vn(vec2(az*30.,rr.y*60.)));
+            rc=mix(rc,drzewa,1.-smoothstep(dr-h,dr+h,rr.y));
+            rc=mix(uHaze*.16,rc,smoothstep(-.02,.02,rr.y));
+          }` : 'rc*=mix(1.,.6+.9*vn(vec2(sa.x*40.,rr.y*30.)),smoothstep(0.,.03,rr.y)*(1.-smoothstep(sk-.04,sk+.04,rr.y)));'}
+          float silaMaterialu=(${gl});
+          ${env ? `{ /* obraz.js wymusza sRGB także w CubeCamera. Przybliżenie sRGB do liniowego RGB przed mieszaniem.
                Dla tekstur z kamery Three.js kierunek X pozostaje bez zmian. */
-          vec3 ray=vW+rr*${o.odb ? '22.' : '14.'};
-          vec3 dxO=dFdx(ray)*${o.odb ? '1.516' : '2.297'}, dyO=dFdy(ray)*${o.odb ? '1.516' : '2.297'};
+          // Ograniczona paralaksa. Przesunięcie ma długość poniżej 0.5,
+          // więc nigdy nie wyzeruje ani nie odwróci jednostkowego kierunku rr.
+          const float r2=${o.odb ? '484.' : '196.'};
+          vec3 p1=vW-uEnvP, p2=vW-uEnvP2;
+          vec3 ray1=rr+p1*inversesqrt(r2+4.*dot(p1,p1));
+          vec3 ray2=rr+p2*inversesqrt(r2+4.*dot(p2,p2));
+          const float rozmycieO=${o.odb ? '1.8' : '2.297'};
+          vec3 dx1=dFdx(ray1)*rozmycieO, dy1=dFdy(ray1)*rozmycieO;
+          vec3 dx2=dFdx(ray2)*rozmycieO, dy2=dFdy(ray2)*rozmycieO;
           float wO=1.-smoothstep(${o.odb ? '18.,34.' : '10.,40.'},distance(vW,uEnvC));
-          if(uEnvK>.5 && wO>0.){
-            vec3 poprzedni=odbLin(textureGrad(uEnv2,ray-uEnvP2,dxO,dyO).rgb);
-            vec3 aktualny=odbLin(textureGrad(uEnv,ray-uEnvP,dxO,dyO).rgb);
+          if(uEnvK>.5 && wO>0. && silaMaterialu>0.){
+            vec3 poprzedni=odbLin(textureGrad(uEnv2,ray2,dx2,dy2).rgb);
+            vec3 aktualny=odbLin(textureGrad(uEnv,ray1,dx1,dy1).rgb);
             vec3 er=mix(poprzedni,aktualny,uEnvM);
-            ${/^fleet|^lag/.test(o.key || '') ? 'float jas=dot(er,vec3(.3,.6,.1)); er*=mix((.32+.62*jas)/(1.+.38*jas),1.,uNight);' : ''}
+            ${/^fleet|^lag/.test(o.key || '') ? 'float jas=dot(er,vec3(.3,.6,.1)); er*=mix((.32+.62*jas)/(1.+jas*(.38+.62*jas)),1.,uNight);' : ''}
             rc=mix(rc,min(er,vec3(3.)),wO);
-          } }` : ''} float silaMaterialu=(${gl});
+          } }` : ''}
           totalEmissiveRadiance+=rc*fr*silaMaterialu;
           // Rozszerzenie wąskiego błysku na krawędziach bez zwiększania jego energii.
           vec3 rozmycie=fwidth(rr);

@@ -2,10 +2,10 @@
 # Test wymaga Playwright i Chromium. Można wskazać przeglądarkę przez CHROMIUM.
 set -eu
 cd "$(dirname "$0")"
-CHROMIUM="${CHROMIUM:-$(command -v chromium)}" node --input-type=commonjs <<'JS'
+TEST="${1:-cienie.mjs}" CHROMIUM="${CHROMIUM:-$(command -v chromium)}" node --input-type=commonjs <<'JS'
 const { chromium } = require('playwright');
 const { buildSync } = require('esbuild');
-const [js] = buildSync({ entryPoints: ['cienie.mjs'], bundle: true, write: false,
+const [js] = buildSync({ entryPoints: [process.env.TEST], bundle: true, write: false,
   nodePaths: [process.cwd() + '/node_modules'] }).outputFiles;
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM || 'chromium',

@@ -350,12 +350,31 @@ function odbicia(s, draw) { if (!kub) { /* trzy komplety: dwa widać (stary prze
   const sh = R.shadowMap.autoUpdate, rr = R.render, t = R.getRenderTarget(); if (!kub.d || ++kub.t % 60 === 0) { kub.t ||= 0; const st = kub.d || []; kub.d = []; for (const q of st) q[0].layers.disable(6); s.traverse(o => { if (o.isLight) { o.layers.enable(6); return; } if (!o.isMesh || o.userData.dal) return; const m = [o.material].flat()[0], k = m?.userData?.klucz || ''; if (m?.isShaderMaterial ? o.renderOrder === 90 : /^(far|farg)$/.test(k)) { o.layers.enable(6); return; } if (!/^(ground|bld|gex|stp|plac|colmce|lisc|collisc|tree|coltree|wall|woda|tafla)/.test(k)) return; /* Grupy drzew są przepisywane w ruchu. Ich pierwsza sfera bywa pusta lub zostaje w poprzedniej dzielnicy. */
     if (o.isInstancedMesh && /^(collisc|coltree|lisc|tree)/.test(k)) { o.layers.enable(6); return; }
     const b = o.isInstancedMesh ? (o.boundingSphere || (o.computeBoundingSphere(), o.boundingSphere)) : o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); kub.d.push([o, b.center.clone().applyMatrix4(o.matrixWorld), b.radius, /^(ground|bld)/.test(k) ? 45 : 70]); }); }
-  for (const [o, c, r, z] of kub.d) if (Math.hypot(c.x - P.x, c.z - P.z) - r < z) o.layers.enable(6); else o.layers.disable(6); U.uEnvK.value = 0; U.uEnv.value = U.uEnv2.value = pustyKub; const X = P.x, Y = P.y + 1.1 + relH(P.x, P.z), Z = P.z; if (kub.ok && Math.hypot(X - kub.k[0].p.x, Z - kub.k[0].p.z) > 90) kub.ok = 0; /* cały komplet powstaje z jednego punktu */ if (!kub.ok || kub.nr === 0) { kc.position.set(X, Y, Z); kc.updateMatrixWorld(); } R.render = draw;
-  if (!kub.ok) { kub.ok = 1; kub.nr = 0; kc.renderTarget = kub.k[0]; kc.update(R, s); kub.k[0].p.copy(kc.position); kub.jeden = 1; U.uEnvM.value = 1; }
-  else { R.shadowMap.autoUpdate = false; const C = kub.k[2], i = kub.nr; C.texture.mipmapsAutoUpdate = i === 5; R.setRenderTarget(C, i); R.clear(); draw(s, kc.children[i]); R.setRenderTarget(t); C.texture.mipmapsAutoUpdate = true; kub.nr = (i + 1) % 6; if (i === 5) { C.p.copy(kc.position); kub.k = [C, kub.k[0], kub.k[1]]; kub.jeden = 0; U.uEnvM.value = 0; } }
-  R.shadowMap.autoUpdate = sh; R.render = rr; U.uEnv.value = kub.k[0].texture; U.uEnv2.value = kub.k[kub.jeden ? 0 : 1].texture; U.uEnvK.value = 1; }
+  for (const [o, c, r, z] of kub.d) if (Math.hypot(c.x - P.x, c.z - P.z) - r < z) o.layers.enable(6); else o.layers.disable(6); U.uEnvK.value = 0; U.uEnv.value = U.uEnv2.value = pustyKub; const X = P.x, Y = P.y + 1.1 + relH(P.x, P.z), Z = P.z; if (kub.ok && Math.hypot(X - kub.k[0].p.x, Z - kub.k[0].p.z) > 90) kub.ok = 0; /* cały komplet powstaje z jednego punktu */ if (!kub.ok || kub.nr === 0) { kc.position.set(X, Y, Z); kc.updateMatrixWorld();
+    // vW i uCam są liczone przed dodaniem wysokości terenu (teren.js).
+    (kub.punkt ||= new T.Vector3()).set(X, P.y + 1.1, Z);
+  }
+  // Sześć ścian ma wspólny punkt obserwacji, także dla szyb i mgły.
+  // Wycinanie liści pomiędzy graczem i kamerą dotyczy tylko głównego widoku.
+  const obserwator = U.uCam.value, wycinanie = U.uGr.value.w;
+  U.uCam.value = kub.punkt;
+  U.uGr.value.w = 0;
+  R.render = draw;
+  try {
+    if (!kub.ok) { kub.ok = 1; kub.nr = 0; kc.renderTarget = kub.k[0]; kc.update(R, s); kub.k[0].p.copy(kub.punkt); kub.jeden = 1; U.uEnvM.value = 1; }
+    else { R.shadowMap.autoUpdate = false; const C = kub.k[2], i = kub.nr; C.texture.mipmapsAutoUpdate = i === 5; R.setRenderTarget(C, i); R.clear(); draw(s, kc.children[i]); R.setRenderTarget(t); C.texture.mipmapsAutoUpdate = true; kub.nr = (i + 1) % 6; if (i === 5) { C.p.copy(kub.punkt); kub.k = [C, kub.k[0], kub.k[1]]; kub.jeden = 0; U.uEnvM.value = 0; } }
+  } finally {
+    U.uCam.value = obserwator;
+    U.uGr.value.w = wycinanie;
+    R.shadowMap.autoUpdate = sh;
+    R.render = rr;
+    U.uEnv.value = kub.k[0].texture;
+    U.uEnv2.value = kub.k[kub.jeden ? 0 : 1].texture;
+    U.uEnvK.value = 1;
+  }
+}
 /* co klatkę: przejście między odbiciami i ich położenie względem auta; opóźnienie przy dużej prędkości ograniczone do 9 m, żeby obraz się nie rozciągał */
-function odbiciaKlatka() { if (!kub?.ok) return; const C = U.uEnvC.value.set(P.x, P.y + 1.1 + relH(P.x, P.z), P.z); U.uEnvM.value = Math.min(1, U.uEnvM.value + 1 / 18); for (const [u, k] of [[U.uEnvP, kub.k[0]], [U.uEnvP2, kub.k[kub.jeden ? 0 : 1]]]) { u.value.copy(k.p).sub(C); u.value.clampLength(0, 9).add(C); } }
+function odbiciaKlatka() { if (!kub?.ok) return; const C = U.uEnvC.value.set(P.x, P.y + 1.1, P.z); U.uEnvM.value = Math.min(1, U.uEnvM.value + 1 / 18); for (const [u, k] of [[U.uEnvP, kub.k[0]], [U.uEnvP2, kub.k[kub.jeden ? 0 : 1]]]) { u.value.copy(k.p).sub(C); u.value.clampLength(0, 9).add(C); } }
 /* kamera postawiona na prawdziwej wysokości terenu i pochylona razem ze zboczem; zwraca funkcję, która cofa zmianę */
 const KQ = new T.Quaternion(), KD = V(0, 0, 0), KM = new T.Matrix4();
 function podnies(c) {

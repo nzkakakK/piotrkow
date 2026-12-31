@@ -12,6 +12,16 @@ Przed nowym zadaniem i przy zmianie jego trudności podaj po polsku krótką rek
 
 Do rutynowych zmian i uruchamiania gotowych testów zalecaj niski poziom. Przy diagnozie, fizyce i optymalizacji dobieraj go do ryzyka błędu. Zachowaj potrzebne testy. Jeśli nie znasz cen lub dostępnych modeli, zaznacz to i nie obiecuj oszczędności na podstawie samej nazwy modelu.
 
+## 31 grudnia 2026 · Codex · wersja 83258ad41d
+
+Zgłoszenie po wersji 109f390846 dotyczyło szybko mrugających okien podczas dojazdu do dworca i okresowej jasnej poświaty na samochodzie.
+
+- W src/core.js wcześniejszy kierunek próbkowania miał postać (punkt powierzchni − środek mapy odbić) + kierunek odbicia × 22 m dla okien lub × 14 m dla aut. Przy prostopadłym dojeździe wektory mogły się skasować, a kierunek przeskoczyć na przeciwległą stronę otoczenia. Teraz przesunięcie ma długość poniżej połowy wektora jednostkowego i każda mapa ma własne pochodne do filtrowania. W odległych odbiciach wygładzone są granice zabudowy, okien i drzew. Powierzchnie bez połysku pomijają odczyty obu map.
+- Na lakierze i szybach floty najjaśniejsze odbicia są łagodnie ograniczane według luminancji. Pozostały osobne bezpośrednie błyski słońca i widok kabiny. Nie zmieniano globalnej mgły, rozdzielczości ani ustawień Ultra.
+- W src/main.js wszystkie sześć widoków jednej mapy używa tego samego obserwatora dla obliczeń szyb, odległości i mgły. Fizyczna kamera uwzględnia rzeźbę terenu, a pozycje w shaderze są zgodne z vW przed dodaniem wysokości terenu. Wycinanie liści na linii kamera–gracz nie wpływa już na odbicia.
+- Nowy test sh tools/cienie.sh odbicia.mjs używa WebGL2 w Chromium ze SwiftShaderem. Dla każdej powierzchni sprawdza centralny piksel przez 41 pozycji co 10 cm, z jasnym i ciemnym tłem po przeciwnych stronach. Największy krok czerwonego kanału w skali 0–255 spadł z 85 do 1 na szybie i z 49 do 1 na lakierze. Przy zmianie jasności testowego nieba z 1 na 2 odczyt na lakierze zmieniał się z 52 na 108, teraz z 42 na 60. Przeszły też sh tools/cienie.sh, sh tools/stery.sh korony.mjs oraz node tools/przyciecia.mjs.
+- To kontrolowana próba materiałów. Brak pomiaru na GTX 1050 Ti i przejazdu porównawczego przez całe skrzyżowanie. Sprawdzić szczególnie okna nad kwiaciarnią na ul. Polskiej Organizacji Wojskowej, dojazd z 35 do 10 m i powolny skręt w słońcu. Przy dalszym migotaniu porównać osobno wnętrza za szybami i odbicia. Zapis testu GPU powinien uwzględniać dodatkową pracę filtrowania oraz pomijanie odczytów na matowych ścianach.
+
 ## 31 grudnia 2026 · Codex · wersja 109f390846
 
 Na drugim filmie przy dworcu, X 1594, Z 892, między 2,3 a 2,8 s tył niebieskiego auta ciemnieje i rozjaśnia się, a na szybie pozostaje silny refleks. Nie widać identyfikatora wersji. Nie potwierdzono, że wszystkie zmiany jasności w nagraniu mają jedną przyczynę.
