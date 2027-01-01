@@ -10,7 +10,7 @@ export function loft(S, a0 = 0, a1 = PI * 2, n = 32, k = 4) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); zewn(g); if (a1 - a0 > 6.28) { const N = g.attributes.normal; for (let i = 0; i < R.length; i++) { const a = i * m, b = a + n, q = V(N.getX(a) + N.getX(b), N.getY(a) + N.getY(b), N.getZ(a) + N.getZ(b)).normalize(); N.setXYZ(a, q.x, q.y, q.z); N.setXYZ(b, q.x, q.y, q.z); } } return g;
 }
 /* płat: profil lotniczy, zwężenie, wznios i skos; s = strona */
-function plat(sp, c0, c1, gr, wzn, skos, s, od = .5) {
+export function plat(sp, c0, c1, gr, wzn, skos, s, od = .5) {
   const PR = []; for (let i = 0; i <= 18; i++) { const t = i / 9 - 1, x = 1 - Math.cos(Math.abs(t) * PI / 2), y = 5 * gr * (.2969 * Math.sqrt(x) - .126 * x - .3516 * x * x + .2843 * x ** 3 - .1036 * x ** 4); PR.push([.3 - x, (t < 0 ? y * 1.15 : -y * .62)]); } const L = [0, od, .93, .985, 1], P = [], I = [], m = PR.length;
   L.forEach((u, i) => { const c = u < od ? c0 : c0 + (c1 - c0) * (u - od) / (1 - od), k = i === 4 ? .25 : i === 3 ? .75 : 1; for (const [x, y] of PR) P.push(x * c * (i === 4 ? .9 : 1) - skos * u, y * c * k + wzn * u, s * u * sp); if (i) for (let j = 1; j < m; j++) { const v = i * m + j, q = [v - m - 1, v - 1, v - m, v - m, v - 1, v]; I.push(...(s > 0 ? q : [q[0], q[2], q[1], q[3], q[5], q[4]])); } });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); zewn(g); return g;

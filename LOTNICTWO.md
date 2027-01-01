@@ -16,7 +16,7 @@ Zasada nadrzędna: najpierw jakość fundamentów, później ilość zawartości
 
 - Start z powietrza (panel testowy) zostaje jako narzędzie do prób, normalnie startuje się wyciągarką albo za samolotem.
 - **Uproszczenia startu:** nowa lina pojawia się przy szybowcu od razu, bez ciągnika, który by ją przywiózł. Pomocnik trzyma skrzydło, ale nie biega. Holownik po wyczepieniu wraca i ląduje według prostego automatu, bez kręgu nadlotniskowego innych maszyn.
-- Lotnisko wygląda jak dotąd. Nie ma jeszcze hangarów, wieży, budynku akademii i strefy spadochronowej według zdjęć.
+- Lotnisko według zdjęć (`src/lotnisko.js`, plan w `src/lotniskoPlan.js`): rząd hangarów przy Lotniczej, aeroklub z salą kontroli, hale strefy spadochronowej, akademia przy Łanowej, płyty, lądowisko, rękawy wiatru, samoloty na postoju. Fasady hangarów od strony płyty i wnętrza są przyjęte, bo zdjęcia ich nie pokazują. Wrota są nieruchome, a stojące samoloty to dekoracja.
 - W kabinie nie ma radia, a instruktor z tylnego miejsca jeszcze nic nie mówi.
 - Model powstał z danych i ogólnego wyglądu typu, bez rysunków warsztatowych. Znaki SP-3050 są umowne.
 - Dźwięki są syntezowane, nie nagrane.
