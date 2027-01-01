@@ -1,3 +1,5 @@
+import {detale,oczysc} from './prezentacja/nadwozie.js';
+import {atlasy} from './prezentacja/atlas.js';
 // Dane nowych modeli aut: wczytanie, tablice rejestracyjne, malowania służb i części dodane do wariantów
 import { rokAuta } from './katalog.js';
 import { T, canvas, loadBin, sstep } from './core.js';
@@ -60,7 +62,17 @@ export async function wczytajAuto(k, px = 2048, wolno = false) {
     const siatka = h => { const n = h.n, P = new Float32Array(n * 3), N = new Float32Array(n * 3), A = new Float32Array(n), C = new Float32Array(n * 4), U = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const o = at + h.v + i * 20; for (let j = 0; j < 3; j++) { P[i * 3 + j] = dv.getInt16(o + j * 2, true) / 5000; N[i * 3 + j] = dv.getInt8(o + 8 + j) / 127; C[i * 4 + j] = lin[dv.getUint8(o + 12 + j)]; } const p = dv.getUint8(o + 6); A[i] = p === 14 ? 5 : p; { let z = dv.getUint8(o + 11) / 255;
       if (p === 0 && z > .12) z = cienBlachy(z, P[i*3+1], N[i*3+1], head.top);
       C[i * 4 + 3] = dv.getUint8(o + 7) ? 1 + z * .9 : z * .45; } U[i * 2] = dv.getUint16(o + 16, true) / 65535; U[i * 2 + 1] = dv.getUint16(o + 18, true) / 65535; } return { P, N, A, C, U, I: new (h.w === 2 ? Uint16Array : Uint32Array)(buf, at + h.i, h.c) }; };
-    const lods = []; for (const h of head.lods.slice(px < 1024 && head.lods.length > 3 ? 1 : 0)) { if (wolno) await chwila(); lods.push(siatka(h)); } if (wolno) await chwila(); A[k] = { ...head, lods, kolo: head.kolo.map(siatka), wn: null, tex: head.tex ? await wczytajObraz(`assets/auta/${k}.webp`, px) : null }; if (wolno) await chwila(); if (rokAuta(k) >= 1996 && !BEZ3.has(k) && !ma3(A[k].lods[0]) && !wlasne3(A[k].lods)) { const q = trzecie(A[k].lods[0]); if (q) A[k].lods = A[k].lods.map((g, i) => i < 3 ? { ...g, ...doloz(g, [], [q]) } : g); } A[k].lamps = lampy(A[k].lods[0], LAMPY_TEX[k] || A[k].lamps); for (const w of ['w', 'wheels']) if (A[k][w]) A[k][w] = osadz(A[k].kolo[0], A[k][w]); if (!A[k].wl) A[k].kolo = [0, 1].map(i => zbudujKolo(DOBOR[k], i)); if (k === 'liftback') for (const g of A[k].lods) for (let i = 0; i < g.I.length; i += 3) { /* czarna klapa bagażnika w barwie nadwozia */ const t = [g.I[i], g.I[i + 1], g.I[i + 2]]; const sr = j => (g.P[t[0] * 3 + j] + g.P[t[1] * 3 + j] + g.P[t[2] * 3 + j]) / 3; if (t.every(q => g.A[q] === 3 || g.A[q] === 0) && sr(0) < -1.8 && sr(1) > .62 && sr(1) < 1.07) for (const q of t) g.A[q] = 0; }
+    const lods = []; for (const h of head.lods.slice(px < 1024 && head.lods.length > 3 ? 1 : 0)) { if (wolno) await chwila(); lods.push(siatka(h)); }
+    let pbr;
+    if((k==='mondeo5'||k==='wrxsti')&&px>=1024){
+      try{pbr=await atlasy(k,lods[0]);}
+      catch(e){console.warn('Używam bazowego materiału '+k,e);}
+    }
+    if(k==='mondeo5'||k==='wrxsti'){
+      for(const lod of lods)oczysc(lod,k==='wrxsti',head.wheels,px>=1024&&lod===lods[0]);
+      if(px>=1024)lods[0]=detale(lods[0],k==='wrxsti');
+    }
+    if (wolno) await chwila(); A[k] = { ...head, pbr, lods, kolo: head.kolo.map(siatka), wn: null, tex: head.tex ? await wczytajObraz(`assets/auta/${k}.webp`, px) : null }; if (wolno) await chwila(); if (rokAuta(k) >= 1996 && !BEZ3.has(k) && !ma3(A[k].lods[0]) && !wlasne3(A[k].lods)) { const q = trzecie(A[k].lods[0]); if (q) A[k].lods = A[k].lods.map((g, i) => i < 3 ? { ...g, ...doloz(g, [], [q]) } : g); } A[k].lamps = lampy(A[k].lods[0], LAMPY_TEX[k] || A[k].lamps); for (const w of ['w', 'wheels']) if (A[k][w]) A[k][w] = osadz(A[k].kolo[0], A[k][w]); if (!A[k].wl || k==='wrxsti') A[k].kolo = [0, 1].map(i => zbudujKolo(DOBOR[k], i)); if (k === 'liftback') for (const g of A[k].lods) for (let i = 0; i < g.I.length; i += 3) { /* czarna klapa bagażnika w barwie nadwozia */ const t = [g.I[i], g.I[i + 1], g.I[i + 2]]; const sr = j => (g.P[t[0] * 3 + j] + g.P[t[1] * 3 + j] + g.P[t[2] * 3 + j]) / 3; if (t.every(q => g.A[q] === 3 || g.A[q] === 0) && sr(0) < -1.8 && sr(1) > .62 && sr(1) < 1.07) for (const q of t) g.A[q] = 0; }
     if (k === 'suv') { /* opony wtopione w nadwozie znikają, zostają obracające się koła */ const w = A[k].wheels; for (const g of A[k].lods) { const I = []; for (let i = 0; i < g.I.length; i += 3) { const t = [g.I[i], g.I[i + 1], g.I[i + 2]], ko = [w[0], w[1]].some(x => t.every(q => Math.hypot(g.P[q * 3] - x, g.P[q * 3 + 1] - .355) < .362 && Math.abs(g.P[q * 3 + 2]) > .58)); if (!ko) I.push(...t); } g.I = new g.I.constructor(I); } w[2] = .345; }
     if (k === 'maluch') A[k].lods = A[k].lods.map(q => doloz(q, [], [[3, 1.0, .575, 0, .70, .07, 1.16], [3, -1.02, .43, 0, .56, .34, .86], [3, .1, .235, 0, 2.3, .05, 1.02], [3, .98, .46, 0, .5, .34, .84]])); /* komora silnika, podłoga i bagażnik: bez nich nadwozie było na wylot */ }
   return A[k];

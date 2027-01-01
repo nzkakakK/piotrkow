@@ -1,5 +1,22 @@
 // Warstwa optyczna floty, nakładana po odczycie odbić i przed oświetleniem rozproszonym.
 export const POWLOKA = `
+      if(uProfil>0. && (vPn<1.5 || vPn==4.)){
+        // Dwa płaty odbicia. Wygładzanie kątowe i mipy zamiast ostrych
+        // krawędzi w odbiciu. Panorama jest przybliżeniem, nie kamerą sceny.
+        float szer=length(fwidth(rr));
+        float mip=clamp(log2(1.+szer*51.)+2.32+relief.a*1.35,2.7,5.);
+        float az=atan(rr.z,rr.x)*.15915494;
+        vec3 env=textureLod(uNieboAuta,vec2(az,(rr.y+.35)/1.35),mip).rgb;
+        // Dalekie sylwetki muszą mieć zbliżoną luminancję przy mijaniu.
+        // Zachowaj pionowy kontrast nieba, ogranicz zmianę wzdłuż ulicy.
+        vec3 obiekty=uHaze*(.19+.23*env.g)*vec3(.84,.91,.96);
+        vec3 niebo=mix(uHor*1.36,uTop*.94,smoothstep(.15,.83,rr.y));
+        niebo+=uHor*(.19*env.b*env.b+.24*strona);
+        vec3 ot=mix(obiekty,niebo,mix(smoothstep(.022,.285,rr.y),env.r,.165));
+        ot=mix(uHaze*.065,ot,smoothstep(-.155,.015,rr.y));
+        ot=mix(ot,uTop,.97*smoothstep(.67,.99,rr.y));
+        rc=mix(rc,ot,.87);
+      }
       // Fresnel szkła. Tylko zamknięta szyba tłumi światło kabiny.
       float kat=1.-clamp(nd,0.,1.);
       float kat2=kat*kat, fresnel=kat2*kat2*kat;
@@ -8,6 +25,11 @@ export const POWLOKA = `
         szorstkosc=.15;
         totalEmissiveRadiance-=em*(.04+fresnel*.86);
         rc*=vec3(.94,.99,1.);
+        if(uProfil>0.){
+          totalEmissiveRadiance*=vec3(.46,.59,.65);
+          fr=.082+.79*fresnel;
+          szorstkosc=.135;
+        }
       } else if(vPn<.5 && pG>0.){
         // Bezbarwna powłoka nad pigmentem. Przy stycznym spojrzeniu widać
         // więcej otoczenia, mniej światła rozproszonego przez kolor bazowy.
@@ -20,7 +42,21 @@ export const POWLOKA = `
           rc*=mix(vec3(1.),vIC+.15,uProfil<1.5?.075:.042);
         }
         fr=mix(fr,.042+.958*fresnel,powloka);
+        if(uProfil>0.){
+          float m=vTx<-.5?metalLak:.4;
+          // Rozproszenie barwionej bazy i odrębna bezbarwna warstwa.
+          vec3 bazaLak=mix(vec3(.038),vIC,m*.43);
+          vec3 odbite=rc*bazaLak*(1.-fresnel)*silaMaterialu;
+          totalEmissiveRadiance+=odbite*(1.-.84*relief.a);
+          fr=mix(.069,.83,fresnel);
+          diffuseColor.rgb*=1.-m*.36;
+          szorstkosc=mix(szorstkosc,relief.a,.78);
+        }
         rc*=mix(vec3(1.),vec3(.91,.96,1.),lakS*(1.-kat)*.55);
+      } else if(uProfil>0. && vPn==4.){
+        fr=.36+.55*fresnel;
+        diffuseColor.rgb*=.55;
+        szorstkosc=relief.a;
       }
 `;
 

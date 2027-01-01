@@ -74,7 +74,21 @@ export function deska(g,mat,st,z,w){
    b(.535,-.338,a*.22,.035,.034,.064,'#25272a',.012);
    for(let j=0;j<4;j++)b(.516,-.336,a*(.201+j*.009),.003,.009,.002,alu);
  }
- // Pionowe nawiewy MK5, pozioma konsola STI z dodatkowym wyświetlaczem.
+ // Podwójne przeszycie wzdłuż krzywizny deski.
+ for(const a of [-1,1]){
+   const lewy=a<0;
+   for(let j=0;j<64;j++){
+     const od=lewy?.031:.613,doU=lewy?.113:.962;
+     const u=od+j*(doU-od)/64;
+     const [x,y,v]=krzywa(u,.462);
+     for(const dy of [0,.004])b(x-.002,y+dy,v,.0019,.0015,(doU-od)*w*.024,szew);
+   }
+ }
+ // Konsola i poziome nawiewy, osobny wyświetlacz w STI.
+ for(const a of [-1,1]){
+   const len=a<0?.075:.502;
+   b(.618,-.266,z+a*(.187+len*.5),.01,.003,len,st?'#9c2233':'#5794c7',.001,0,0,0,.43);
+ }
  b(.663,-.341,z,.16,.341,.334,czarny,.041,0,0,.19);
  b(.588,-.294,z,.048,.193,.318,alu,.02);
  b(.58,-.294,z,.05,.187,.31,'#151921',.018);
@@ -103,9 +117,12 @@ export function deska(g,mat,st,z,w){
      const kat=(j-5.5)*.367;
      b(.503,-.421+.033*Math.cos(kat),z+a*.09+.033*Math.sin(kat),.004,.003,.0015,j<6?'#79c6f4':'#f36445',0,kat,0,0,.62);
    }
+   guzik(.54,-.421,z+a*.09,.039,.034,'#0c1015');
+   ring(.516,-.421,z+a*.09,.035,.0018,alu);
    guzik(.533,-.421,z+a*.09,.03,.046,czarny);
    ring(.51,-.421,z+a*.09,.028,.003,alu);
    for(let i=0;i<20;i++)b(.507,-.421+.025*Math.cos(i*pi/10),z+a*.09+.025*Math.sin(i*pi/10),.004,.003,.001,'#515961',0,i*pi/10);
+   b(.504,-.398,z+a*.09,.002,.006,.003,'#e1ebff',0,0,0,0,.52);
    for(let i=0;i<4;i++)b(.539,-.365,z+a*(.016+i*.027),.014,.018,.024,'#34393e',.003);
  }
  b(.56,-.44,z,.084,.162,.254,'#1d2025',.022);
@@ -126,14 +143,25 @@ export function deska(g,mat,st,z,w){
  }else b(.75,-.113,z,.266,.108,.252,'#171a20',.034);
  scal();
  // Kierownica z profilowanymi uchwytami kciuków i spłaszczonym dołem.
- const os=new T.Group();g.add(os);os.position.set(.531,-.408,0);os.rotation.z=-.19;
+ const os=new T.Group();g.add(os);os.position.set(.526,-.405,0);os.rotation.z=-.19;
  const r=st?.171:.18;
  const chwyt=(u,v)=>{
    const a=2*pi*u,h=2*pi*v,sz=.017+.007*Math.exp(-((Math.abs(Math.cos(a))-.35)**2)/.024);
    const R=r+sz*Math.cos(h);
    return [sz*Math.sin(h),Math.max(st?-.156:-1,r*Math.cos(a))+sz*Math.cos(h)*Math.cos(a),R*Math.sin(a)];
  };
- dodaj(powierzchnia(96,12,chwyt),'#202127');
+ dodaj(powierzchnia(112,16,chwyt),'#272932');
+ // Nasady kciuków i chromowane wstawki przechodzące w ramiona.
+ for(const a of [-1,1]){
+   const q=new T.SphereGeometry(.021,20,12);
+   q.scale(.89,1.96,.97);
+   dodaj(q,'#262930',-.002,.046,a*(r-.014),-.43*a);
+   b(.009,-.032,.114*a,.035,.018,.105,alu,.008,.28*a);
+   for(const t of [.72,2.38]){
+     const [x,y,v]=chwyt(t/(2*pi)*a,0);
+     dodaj(new T.TorusGeometry(.0178,.0014,6,24),'#12151a',x,y-.017*Math.cos(t),v-.017*Math.sin(t)*a,t*a);
+   }
+ }
  for(let i=0;i<124;i++){
    const t=i/124*2*pi,[x,y,z]=chwyt(i/124,.61);
    b(x-.001,y,z,.002,.0018,.0058,szew,0,t);
@@ -157,6 +185,7 @@ export function deska(g,mat,st,z,w){
      for(const j of [-1,1]) b(-.035,-.054,a*.103+j*.009,.005,.009,.012,'#8e9498',.002);
    }
    b(-.031,-.161,0,.012,.01,.063,alu,.004);
+   for(const a of [-1,1])b(-.055,.011,a*.006,.002,.003,.015,'#c6d9e8',.001,a*.52);
    const ow=new T.SphereGeometry(.025,24,12);ow.scale(.16,.44,1);
    dodaj(ow,alu,-.049,.011);dodaj(ow.clone().scale(1,.8,.9),'#183557',-.051,.011);
  }else{

@@ -5,6 +5,8 @@ const PI2 = Math.PI * 2, R = .331, HW = .104;
 const SR = [.40, .41, .43], CI = [.075, .08, .088], GR = [.20, .205, .215], ST = [.30, .305, .31], CZ = [.022, .023, .025], OP = [.021, .021, .023], TL = [.012, .012, .013];
 /* wzór: br promień obręczy, k barwa ramion, ra barwa rantu, u układ ramion */
 export const FELGI = {
+  satin: {br:.235,k:[.24,.265,.29],ra:[.52,.55,.58],seria:1},
+  grafit: {br:.247,k:[.10,.111,.13],ra:[.245,.264,.284],seria:2},
   piec: { br: .228, k: SR, u: [[0, .044, .030, 5]] }, dziesiec: { br: .232, k: SR, u: [[0, .0135, .0105, 10]] }, dwojki: { br: .236, k: SR, u: [[-.105, .015, .012, 5], [.105, .015, .012, 5]] }, igrek: { br: .238, k: GR, ra: SR, y: 5 },
   siodemka: { br: .226, k: SR, u: [[0, .024, .019, 7]] }, kolpak: { br: .206, k: ST, u: [[0, .050, .060, 7]], pl: 1 }, kolpak9: { br: .204, k: ST, u: [[0, .036, .046, 9]], pl: 1 }, stal: { br: .203, k: ST, stal: 1 }, stalcz: { br: .206, k: CZ, stal: 1 },
   ciezar: { br: .205, k: [.36, .365, .37], stal: 2 }, aero: { br: .240, k: GR, u: [[0, .092, .118, 5]], pl: 1 }, siatka: { br: .230, k: SR, ra: [.55, .56, .58], s: 10 }, czarna: { br: .242, k: CZ, ra: CZ, u: [[-.075, .017, .013, 5], [.075, .017, .013, 5]] }, teren: { br: .216, k: GR, ra: SR, y: 5 },
@@ -29,6 +31,44 @@ export function zbudujKolo(typ, lod) {
   /* ramię: przekroje [r, przesunięcie boczne, półszerokość, z przodu] połączone prostymi ściankami z fazką */
   const zh = F.pl ? .072 : .066, ramie = (a, S, k = F.k, gr = .026) => { const c = Math.cos(a), s = Math.sin(a), W = (r, t, z) => [c * r - s * t, s * r + c * t, z], Q = S.map(([r, t, w, z]) => { const f = Math.min(.0045, w * .4); return [W(r, t - w, z - gr), W(r, t - w, z - f), W(r, t - w + f, z), W(r, t + w - f, z), W(r, t + w, z - f), W(r, t + w, z - gr)]; }); for (let i = 0; i < Q.length - 1; i++) for (let j = 0; j < 5; j++) if (!lod || j === 2 || j === 0 || j === 4) { const q = Q[i], w = Q[i + 1], m = lod ? j === 0 ? [0, 2] : j === 4 ? [3, 5] : [2, 3] : [j, j + 1]; plask(q[m[0]], w[m[0]], w[m[1]], q[m[1]], 12, j === 2 ? k : k.map(x => x * .72)); } };
   const zk = HW - .022, rk = br - .013;
+  if(F.seria){
+    const sport=F.seria===2,poler=sport?[.22,.233,.245]:[.565,.60,.63];
+    // Frezowane czoło, wklęsły profil i dwa rozchodzące się ramiona.
+    for(let i=0;i<(sport?6:5);i++){
+      const a=i*PI2/(sport?6:5)+.19;
+      if(sport)ramie(a,[[.036,0,.026,.061],[.091,0,.020,.073],[.123,0,.016,.079]]);
+      for(const d of [-1,1]){
+        const punkty=sport?[[.092,.007*d,.012,.074],[.156,.027*d,.009,.087],[rk,.046*d,.009,.085]]:
+          [[.036,d*.016,.017,.063],[.109,d*.020,.016,.078],[.186,d*.025,.011,.094],[rk,d*.032,.017,.087]];
+        ramie(a,punkty);
+        if(!lod)ramie(a,punkty.map(([r,t,w,h])=>[r,t+d*.002,w*.47,h+.0018]),poler,.0025);
+      }
+    }
+    if(!lod){
+      obrot([[.024,.075],[.028,.075],[.030,.070]],12,poler,32);
+      obrot([[.002,.077],[.022,.077]],12,sport?[.14,.005,.01]:[.008,.042,.093],24);
+      obrot([[.057,.015],[.081,.015],[.09,.009]],12,[.08,.09,.11],32);
+      obrot([[.093,.008],[br*.735,.008]],14,[.27,.28,.29]);
+      // Zacisk pozostaje w ramie zwrotnicy. Kanał 13 odwraca tylko obrót tarczy.
+      const zacisk=sport?[.78,.41,.026]:[.15,.164,.18];
+      const powloka=(r1,r2,z,k,dl)=>{
+        const punkt=(r,a,h)=>[r*Math.cos(a),r*Math.sin(a),h];
+        for(let j=0;j<12;j++){
+          const a=piasta-dl+dl*j/6,b=a+dl/6;
+          const p=punkt(r1,a,z),q=punkt(r2,a,z),u=punkt(r2,b,z),w=punkt(r1,b,z);
+          plask(p,q,u,w,13,k);
+          plask(q,punkt(r2,a,-.015),punkt(r2,b,-.015),u,13,k);
+          plask(p,w,punkt(r1,b,-.015),punkt(r1,a,-.015),13,k);
+          if(!j)plask(p,punkt(r1,a,-.015),punkt(r2,a,-.015),q,13,k);
+          if(j===11)plask(w,u,punkt(r2,b,-.015),punkt(r1,b,-.015),13,k);
+        }
+      };
+      const piasta=2.92;
+      powloka(.121,.189,.031,zacisk,sport?.46:.355);
+      powloka(.132,.178,.035,zacisk.map(c=>c*1.14),.285);
+      powloka(.146,.151,.036,[.025,.027,.029],.155);
+    }
+  }
   if (F.u) for (const [d, w0, w1, il] of F.u) for (let i = 0; i < il; i++) { const a = i / il * PI2 + .3; ramie(a, d ? [[.036, d * .10, w0, zh - .004], [br * .6, d * br * .55, (w0 + w1) / 2, zh + .006], [rk, d * br, w1, zk]] : [[.036, 0, w0, zh - .004], [br * .58, 0, (w0 + w1) / 2 * (F.pl ? 1 : .88), zh + (F.pl ? .012 : .006)], [rk, 0, w1, zk]]); }
   if (F.y) for (let i = 0; i < F.y; i++) { const a = i / F.y * PI2 + .3; ramie(a, [[.034, 0, .024, zh], [br * .52, 0, .019, zh + .008]]); for (const s of [-1, 1]) ramie(a, [[br * .47, s * .006, .0125, zh + .0075], [rk, s * .046, .0105, zk]]); }
   if (F.s) for (let i = 0; i < F.s; i++) { const a = i / F.s * PI2; for (const s of [-1, 1]) ramie(a, [[.040, s * .002, .0055, zh], [br * .62, s * .026, .0048, zh - .002], [rk - .004, s * -.006 + s * .045, .0048, zk - .022]], F.k, .014); }
@@ -43,4 +83,4 @@ export function zbudujKolo(typ, lod) {
 /* nowe koło w miejscu starego: środek opony tam, gdzie był środek koła z modelu */
 export function osadz(m, w) { let a = 9, b = -9; for (let i = 0; i < m.A.length; i++) { a = Math.min(a, m.P[i * 3 + 2]); b = Math.max(b, m.P[i * 3 + 2]); } const s = (w[2] || R) / R, d = ((a + b) / 2 + Math.max(-.02, Math.min(.02, (b - a) / 2 - HW))) * s, o = [...w]; o[3] += d; if (o[5] != null) o[5] += d; return o; }
 /* nazwy do menu */
-export const NAZWYF = { aero: 'pełne aero', ciezar: 'ciężarowe', czarna: 'czarne sportowe', dwojki: 'podwójne ramiona', dziesiec: 'dziesięć ramion', igrek: 'ramiona Y', kolpak: 'kołpak', kolpak9: 'kołpak dziewięcioramienny', piec: 'pięć ramion', siodemka: 'siedem ramion', stal: 'stalowe', stalcz: 'stalowe czarne', teren: 'terenowe', siatka: 'siatka' };
+export const NAZWYF = { satin:"satynowe z polerowanym frontem",grafit:"grafitowe Y", aero: 'pełne aero', ciezar: 'ciężarowe', czarna: 'czarne sportowe', dwojki: 'podwójne ramiona', dziesiec: 'dziesięć ramion', igrek: 'ramiona Y', kolpak: 'kołpak', kolpak9: 'kołpak dziewięcioramienny', piec: 'pięć ramion', siodemka: 'siedem ramion', stal: 'stalowe', stalcz: 'stalowe czarne', teren: 'terenowe', siatka: 'siatka' };

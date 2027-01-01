@@ -1,3 +1,4 @@
+import {oznaczenia} from './oznaczenia.js';
 import {deska} from './deska.js';
 import {T,build,mat4,colMat,canvas,tex,clamp,rng,U} from '../core.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -23,7 +24,13 @@ function skale(s,maks){
     const gr=p.createRadialGradient(x,y,0,x,y,185);
     gr.addColorStop(0,'#090e15');gr.addColorStop(1,s.sti?'#36151a':'#122735');
     p.fillStyle=gr;p.beginPath();p.arc(x,y,184,0,2*pi);p.fill();
-    ring(181,'#83909b',4);ring(169,kolor(s),4);
+    for(let r=36;r<170;r+=4)ring(r,'#b5c5ce15',1);
+    ring(181,'#83909b',4);ring(175,'#253340',6);ring(169,kolor(s),4);
+    ring(137,'#b4cde348',1.8);
+    ring(32,'#7c909c',2);
+    const szklo=p.createLinearGradient(0,0,0,250);
+    szklo.addColorStop(0,'#a4bdd230');szklo.addColorStop(1,'#33557700');
+    p.fillStyle=szklo;p.beginPath();p.arc(x,y,165,pi,2*pi);p.fill();
     if(!i)ring(161,'#fc392e',12,s.red/(1000*maks));
     for(let j=0;j<=n*5;j++){
       const t=kat(j/(5*n)), b=j%5===0, X=r=>x+r*Math.sin(t), Y=r=>y-r*Math.cos(t);
@@ -41,22 +48,37 @@ function skale(s,maks){
 }
 // Szum skóry i splot tkaniny w lokalnych współrzędnych. Mipy wygaszają mikrofakturę.
 function tapicerka(){
-  const a=canvas(128),p=a.getContext('2d'),n=rng(3050),d=p.createImageData(128,128);
+  const a=canvas(256),p=a.getContext('2d'),n=rng(3050),d=p.createImageData(256,256);
   for(let i=0;i<d.data.length;i+=4){
-    const j=i/4;d.data[i]=n()*255;d.data[i+1]=(j+(j>>7))%4*76;d.data[i+2]=n()*255;d.data[i+3]=255;
+    const j=i/4,x=j%256,y=j>>8;
+    const splot=(x+y)%8,otwor=Math.hypot((x+(y%16<8?4:0))%8-4,y%8-4);
+    d.data[i]=n()*255;
+    d.data[i+1]=splot<4?85+28*splot:193-27*(splot-4);
+    d.data[i+2]=otwor<1.6?18:otwor<2.1?226:144;
+    d.data[i+3]=255;
   }
   p.putImageData(d,0,0);
   return colMat({side:T.DoubleSide},{key:'pilotSkora',snow:0,wet:0,
     vhead:'varying vec3 vSiedzenie;',vert:'vSiedzenie=position;',
     fhead:'varying vec3 vSiedzenie; uniform sampler2D uSplot;',
     color:`vec2 uvS=vec2(vSiedzenie.z+.38*vSiedzenie.x,vSiedzenie.y+.62*vSiedzenie.x);
-      vec3 mikro=texture2D(uSplot,uvS*3.47).rgb-.5;
-      float metal=step(.24,vCol.r);
-      diffuseColor.rgb*=1.+mix(mikro.r*.50+mikro.g*.14,mikro.b*.07,metal);
-      diffuseColor.rgb*=mix(.51,1.,smoothstep(-.48,-.14,vSiedzenie.y));
-      float brzeg=pow(1.-abs(dot(normalize(vWN),normalize(uCam-vW))),3.);
-      diffuseColor.rgb+=vec3(.07,.08,.105)*brzeg*(.38+metal*.62);`,
-    rest:{uniforms:{uSplot:{value:tex(a,{linear:true})}},snow:0,wet:0,normal:'normal=normalize(normal+vec3(mikro.rb*.038,0.)*(1.-metal));'},
+      vec3 mikro=texture2D(uSplot,uvS*3.).rgb-.5;
+      float metal=smoothstep(.15,.32,min(vCol.r,vCol.b));
+      float obr=1.-smoothstep(.035,.056,abs(vSiedzenie.x));
+      float skora=obr*smoothstep(.112,.147,length(vSiedzenie.yz));
+      vec3 nK=normalize(vWN)*(gl_FrontFacing?1.:-1.);
+      vec3 kier=normalize(uCam-vW);
+      float brzeg=pow(1.-clamp(dot(nK,kier),0.,1.),3.);
+      float gora=.5+.5*nK.y;
+      float niebo=smoothstep(.21,.91,reflect(-kier,nK).y);
+      float wg=1.-.52*smoothstep(.24,.56,-vSiedzenie.y);
+      float szczotka=texture2D(uSplot,uvS*vec2(.34,3.)).r-.5;
+      diffuseColor.rgb*=1.+mix(mikro.r*.32+mikro.g*.14+skora*mikro.b*.76,szczotka*.18,metal);
+      diffuseColor.rgb*=wg*(.78+.28*gora)*mix(1.,.53,metal);
+      diffuseColor.rgb+=vec3(.09,.11,.14)*(brzeg*.61+niebo*(.07+.12*skora))*wg;
+      diffuseColor.rgb+=vec3(.48,.52,.57)*(.1+.84*niebo+.17*brzeg)*metal*wg;`,
+    rest:{uniforms:{uSplot:{value:tex(a,{linear:true})}},snow:0,wet:0,
+      normal:'normal=normalize(normal+vec3(mikro.rg*.051,0.)*(1.-metal));'},
     emis:'totalEmissiveRadiance+=vCol.rgb*(.034+(.18+.41*uNight)*vCol.a);'});
 }
 export function kokpit(s,c){
@@ -80,7 +102,17 @@ export function kokpit(s,c){
   }
   b(.319,-.537,z,.148,.019,.139,stal);
   b(.319,-.526,z,.133,.017,.127,guma);
-  add(new T.CylinderGeometry(.019,.069,.086,12),.319,-.498,z,skora);
+  // Fałdy skórzanego mieszka zbiegają się pod gałką.
+  const mieszek=new T.CylinderGeometry(.015,.064,.086,56,9, true);
+  const poz=mieszek.attributes.position;
+  for(let i=0;i<poz.count;i++){
+    const t=poz.getY(i)/.086+.5;
+    const kat=Math.atan2(poz.getX(i),poz.getZ(i));
+    const r=1+Math.sin(kat*7+t*.61)*.088+Math.sin(17*t+kat*2)*.048;
+    poz.setX(i,poz.getX(i)*r*1.08);poz.setZ(i,poz.getZ(i)*r);
+  }
+  mieszek.computeVertexNormals();
+  add(mieszek,.319,-.498,z,skora);
 
   for(const a of [-1,1]){
     const Z=z+a*w;
@@ -92,6 +124,9 @@ export function kokpit(s,c){
     for(let i=0;i<4;i++)b(.16+i*.031,-.39,Z-a*.088,.026,.011,.036,guma,.004);
 
     b(.18,-.34,Z-a*.036,.49,.022,.021,st?ak:stal);
+    // Przeszycie i listwa ambientowa w zagłębieniu pod srebrnym rantem.
+    add(new T.BoxGeometry(.78,.003,.006),.237,-.257,Z-a*.06,st?'#ab1727':'#4a91d1',0,0,0,.49);
+    for(let i=0;i<36;i++)b(.038+i*.014,-.361,Z-a*.06,.008,.0018,.003,st?ak:'#999897',0);
     b(.25,-.412,Z-a*.062,.2,.04,.04,guma);
     // Fotele i zagłówki, boczne wałki i kontrastowe szwy.
     const S=z+a*z;
@@ -125,7 +160,21 @@ export function kokpit(s,c){
   const wsteczne=ekran(g,.538,.136,z,.223,.065,lustro);
 
   zamknij();
+  // Obudowy widziane przez boczne okna. Wkład lustrzany łapie niebo
+  // i linię horyzontu z materiału, bez powtarzania rysowania całego miasta.
+  const lustra=[];
+  for(const a of [-1,1]){
+    const zaw=new T.Group();g.add(zaw);
+    zaw.position.set(.535,-.101,z+a*(w+.025));
+    b(.025,-.03,a*.04,.092,.047,.175,guma,.022);
+    b(0,0,a*.136,.114,.139,.256,skora,.049);
+    b(-.045,0,a*.136,.037,.128,.239,guma,.017);
+    b(-.06,.002,a*.136,.016,.115,.218,'#616d76',.007);
+    b(-.065,-.028,a*.133,.01,.049,.21,'#30363a',.005);
+    zamknij(zaw);lustra.push([zaw,a]);
+  }
   const volant=deska(g,mat,st,z,w);
+  const nadruki=oznaczenia(g,z,st);
   if(st){
     add(new T.SphereGeometry(.029,18,12),0,0,0,guma);
     add(new T.CylinderGeometry(.018,.021,.01,18),0,.021,0,ak);
@@ -138,7 +187,7 @@ export function kokpit(s,c){
   ekran(g,.683,-.203,0,.404,.151,skale(s,max));
   const igly=[];
   for(const a of [-1,1]){
-    b(0,.026,0,.003,.065,.0029,st?'#ff4428':'#eafcff',0);
+    b(0,.026,0,.003,.07,.0024,st?'#ff4428':'#eafcff',0);
     dysk(0,0,0,.008,.006,'#65737a');
     const m=zamknij();m.position.set(.676,-.204,a*.1215);igly.push(m);
   }
@@ -164,6 +213,8 @@ export function kokpit(s,c){
   }
   let t=1;
   return {g,update(s,c,col){
+    for(const [zaw,a] of lustra)zaw.rotation.y=-a*(.36+1.05*s.lustra);
+    nadruki.color.setScalar(.78-.31*U.uNight.value);
     wsteczne.material.color.setScalar(.68-.58*U.uNight.value);lak.color.copy(col);const f=c.fn?.v.maska||0;zawias.rotation.z=f*f*(3-2*f)*1.02;
     volant.rotation.x=c.steer*7;
     igly[0].rotation.x=kat(clamp(s.rpm/(max*1000),0,1));

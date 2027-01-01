@@ -12,11 +12,12 @@ const js=require('esbuild').buildSync({entryPoints:[__dirname+(audio?'/para_audi
    const url=new URL(r.request().url()).pathname;
    if(url==='/watek.js')return r.fulfill({path:path.join(__dirname,'../watek.js')});
    if(url==='/')return r.fulfill({contentType:'text/html',body:'<body></body>'});
-   if(!/^\/(assets|data)\/(auta|dzwieki)\/[\w.]+$/.test(url))return r.abort();
+   if(!/^\/(assets|data)\/(auta|dzwieki)\/[\w.-]+$/.test(url))return r.abort();
    return r.fulfill({path:path.join(__dirname,'..',url)});
  });
  await p.goto('http://test/');
  await p.exposeFunction('zapis',(name,url)=>{if(process.argv[2])fs.writeFileSync(path.join(process.argv[2],name+'.png'),Buffer.from(url.split(',')[1],'base64'));});
+ if(process.env.KADRY)await p.evaluate(ids=>window.kadry=ids,process.env.KADRY.split(',').map(Number));
  await p.addScriptTag({content:js});
  if(audio){
    const pcm=await p.evaluate(k=>window.probaAudio(k),k);
