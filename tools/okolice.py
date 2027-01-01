@@ -1,6 +1,6 @@
 """Duża okolica dla lotów: ok. 102 x 77 km wokół miasta (Łask i Szczerców, Tomaszów, Tuszyn, tereny za Radomskiem), w jakości „dobrze z powietrza”.
-Wejście: katalog z B04.npy, B03.npy, B02.npy (Sentinel-2, 15.06.2025, 10 m na piksel), dem.npy (Copernicus GLO-30 co 200 m) oraz segment, building, water .parquet (Overture).
-Wynik: data/okol.webp (całość, 25 m na piksel), data/o/i_j.webp (3,1 m na piksel), data/o/i_j.bin.gz (bryły budynków), data/okol.bin.gz (wysokości co 200 m). Użycie: python3 tools/okolice.py <katalog> [TYLKO=i,j w środowisku]
+Wejście: katalog z B04.npy, B03.npy, B02.npy (Sentinel-2, 15.06.2025, 10 m na piksel) oraz segment, building, water .parquet (Overture).
+Wynik: data/okol.webp (całość, 25 m na piksel), data/o/i_j.webp (3,1 m na piksel), data/o/i_j.bin.gz (bryły budynków). Użycie: python3 tools/okolice.py <katalog> [TYLKO=i,j w środowisku]
 Zmodyfikowane dane Copernicus Sentinel 2025; DEM: © DLR e.V. 2010-2014 i Airbus Defence and Space GmbH 2014-2018, udostępniony przez Unię Europejską i ESA."""
 import sys, os, math, gzip, json, struct, numpy as np, multiprocessing as mp
 from PIL import Image, ImageDraw; from scipy.ndimage import zoom, gaussian_filter, maximum_filter, minimum_filter, laplace, map_coordinates
@@ -43,5 +43,4 @@ if __name__ == '__main__':
     print('kafle', len(s), 'MB', round(sum(s) / 1e6, 1), flush=True)
     if not os.environ.get('TYLKO'):
         f = 2; H, Wd = NJ * TS // 10, NI * TS // 10; im = np.stack([np.asarray(b[:H, :Wd], np.float32) for b in B], -1) / 10000; im = Image.fromarray(srgb(barwa(im))).resize((4096, 3072), Image.LANCZOS); im.save(K + '/data/okol.webp', quality=78, method=6)
-        h = np.load(D + '/dem.npy'); las = np.asarray(Image.fromarray((B[0][:H, :Wd] < 420).astype(np.uint8) * 255).resize((NI * 16, NJ * 16), Image.BOX), np.float32) / 255; h = h[:NJ * 16, :NI * 16] - las * 11; h = gaussian_filter(h, .8); h = map_coordinates(h, np.mgrid[0:NJ * 16 + 1, 0:NI * 16 + 1] - .5, order=1, mode='nearest') - 205
-        q = (h * 10).round().astype('<i2'); hd = json.dumps(dict(nx=NI * 16 + 1, nz=NJ * 16 + 1, x=X0, z=Z0, g=200)).encode(); hd += b' ' * (-len(hd) % 4); open(K + '/data/okol.bin.gz', 'wb').write(gzip.compress(struct.pack('<I', len(hd)) + hd + q.tobytes(), 9)); print('wysokości', h.min(), h.max())
+        # wysokości (data/okol.bin.gz) robi tools/teren_okolicy.py

@@ -5,7 +5,7 @@ export const D = { nx: 2, nz: 2, x: 0, z: 0, g: 40, h: new Float32Array(4) };
 const at = (i, j) => D.h[clamp(j, 0, D.nz - 1) * D.nx + clamp(i, 0, D.nx - 1)];
 /* wysokość jest liniowa w trójkątach siatki: oczko podzielone przekątną x − z = const */
 function relM(x, z) { const X = clamp((x - D.x) / D.g, 0, D.nx - 1.0001), Z = clamp((z - D.z) / D.g, 0, D.nz - 1.0001), i = X | 0, j = Z | 0, u = X - i, v = Z - j, a = at(i, j), c = at(i + 1, j + 1), b = u >= v ? at(i + 1, j) : at(i, j + 1); return u >= v ? a + u * (b - a) + v * (c - b) : a + v * (b - a) + u * (c - b); }
-/* okolica poza miastem: wysokości co 200 m. Przy granicy miasta przechodzą łagodnie w jego dokładną siatkę. Cieniowanie miasta o nich nie wie, rysuje je tylko okolice.js */
+/* okolica poza miastem: wysokości co 80 m. Przy granicy miasta przechodzą łagodnie w jego dokładną siatkę. Cieniowanie miasta o nich nie wie, rysuje je tylko okolice.js */
 export const OK = { nx: 0, nz: 0, x: 0, z: 0, g: 200, h: null, b: null };
 export function setOkolice({ buf, at: o, head: h }, b) { const q = new Int16Array(buf.slice(o, o + h.nx * h.nz * 2)), H = new Float32Array(q.length); for (let i = 0; i < q.length; i++) H[i] = q[i] / 10; Object.assign(OK, h, { h: H, b }); const x = new T.DataTexture(H, h.nx, h.nz, T.RedFormat, T.FloatType); x.needsUpdate = true; U.uOk.value = x; U.uOkB.value.set(h.x, h.z, h.g, 1); U.uOkR.value.set(...b); }
 export function relH(x, z) {
@@ -45,7 +45,7 @@ float relM(highp vec2 p){
   if(f.x>=f.y) return h.x+f.x*(h.y-h.x)+f.y*(h.w-h.y);
   return h.x+f.y*(h.z-h.x)+f.x*(h.w-h.z);
 }
-// Poza granicą miasta: wysokości co 200 m, przy granicy przejście na odcinku 1,6 km, tak samo jak relH w JS.
+// Poza granicą miasta: wysokości co 80 m, przy granicy przejście na odcinku 1,6 km, tak samo jak relH w JS.
 float relO(highp vec2 p, float a, highp float d){
   ivec2 m=textureSize(uOk,0)-1; highp vec2 q=clamp((p-uOkB.xy)/uOkB.z,vec2(0.),vec2(m)-.001); ivec2 i=ivec2(q); highp vec2 f=q-vec2(i);
   highp float h0=texelFetch(uOk,i,0).r, h3=texelFetch(uOk,i+1,0).r, h1=f.x>=f.y?texelFetch(uOk,i+ivec2(1,0),0).r:texelFetch(uOk,i+ivec2(0,1),0).r;

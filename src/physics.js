@@ -45,6 +45,7 @@ kin('karetka', 'dostawczy', { n: 'Karetka', d: '2.3 dCi, 165 KM', m: 2900, boost
 kin('kurier', 'dostawczy', { n: 'Kurierka', d: 'Blaszak z paczkami', m: 2600 });
 kin('burtowy', 'dostawczy', { n: 'Skrzyniowy', d: 'Paka z drewnem', m: 2500, wb: 3.75, r: .36, hl: 3.17, hw: 1.06, eye: [1.25, 1.75, -.45] });
 kin('minibus', 'dostawczy', { n: 'Bus podmiejski', d: '9 miejsc', m: 2700 });
+/* pojemność baterii auta na prąd: z opisu, a gdy jej nie ma, z masy */ export const bateria = S => S.bat ||= +(/(\d+) kWh/.exec(S.d || '') || [])[1] || Math.round(Math.min(90, Math.max(24, 22 + S.m * .024)));
 const HV = { T: TIR, gears: [6.5, 3.9, 2.4, 1.5, 1, .78], fd: 4.1, idle: 600, red: 2350, drive: 'r', cda: 8, brake: 30000, lock: .72, mu: .86, roll: 1.35, big: 1 };
 kin('ciezarowka', 'autobus', { ...HV, n: 'Ciężarówka', d: 'Solówka 12 t, 250 KM', m: 8200, wb: 5.1, cg: .48, tr: 2.04, iz: 46000, r: .5, hl: 4.05, hw: 1.25, eye: [3.1, 2.3, -.6] });
 kin('smieciarka', 'autobus', { ...HV, n: 'Śmieciarka', d: '14 t, 280 KM', m: 9600, wb: 5.1, cg: .46, tr: 2.04, iz: 54000, r: .5, hl: 4.31, hw: 1.25, eye: [3.4, 2.3, -.6] });
@@ -211,7 +212,7 @@ export class Car {
   }
   /* ile kW przyjmie bateria: mała hybrydowa krótko i mocno, duża zależnie od pojemności; im pełniejsza, tym mniej */
   get kwMax() { const S = this.sp; if (!S.kwM) { let m = 0; for (let r = 500; r <= S.red; r += 250) m = Math.max(m, S.T(r) * S.pw * r / 9549); S.kwM = m; } return S.kwM; }
-  przyjmie() { const H = this.sp.hyb, soc = H ? this.hy.soc : this.soc ?? .6, kwh = H ? H.kwh : 22 + this.sp.m * .024; return H ? Math.min(H.kw, kwh * (kwh > 5 ? 6 : 28)) * clamp(((kwh > 5 ? .98 : .82) - soc) / .12, 0, 1) : kwh * 2.4 * clamp((1 - soc) / .1, .03, 1); }
+  przyjmie() { const H = this.sp.hyb, soc = H ? this.hy.soc : this.soc ?? .6, kwh = H ? H.kwh : bateria(this.sp); return H ? Math.min(H.kw, kwh * (kwh > 5 ? 6 : 28)) * clamp(((kwh > 5 ? .98 : .82) - soc) / .12, 0, 1) : kwh * 2.4 * clamp((1 - soc) / .1, .03, 1); }
   /* bilans energii: ekw > 0 pobór z baterii, < 0 ładowanie. ham i tocz to moc (kW) odebrana kołom napędzanym przez hamulec i przez hamowanie silnikiem; reszta idzie w tarcze */
   energia(h, thr, ham, tocz) {
     const S = this.sp, H = S.hyb, q = this.hy, v = Math.abs(this.u), n = (this.nkw || 0) / .92, od = Math.min(ham * sstep(1.2, 4, v) + tocz, H ? H.kw : this.kwMax, this.przyjmie()) * .87; let e;

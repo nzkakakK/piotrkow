@@ -574,7 +574,9 @@ def cand(p, on):
         for rev in ([0] if e['ow'] else [0, 1]):
             pen = d * 3 + (0 if on or d < 1 or (side > 0) == (not rev) else 260) + (60 if e['cl'] in ('residential', 'unknown', 'living_street') else 0); o.append((k, rev, s, pen))
     if not o: # pętle poza jezdnią: najbliższa ulica
-        j = int(okt.nearest(p)); k = okb[j]; e = drive[k]; d = e['g'].distance(p)
+        j = okt.nearest(p)
+        if j is None: return o
+        j = int(j); k = okb[j]; e = drive[k]; d = e['g'].distance(p)
         if d < 110: o = [(k, r_, min(max(e['g'].project(p), .5), e['g'].length - .5), d + 60) for r_ in ([0] if e['ow'] else [0, 1])]
     return sorted(o, key=lambda t: t[3])[:4]
 FC = dict(secondary=1, tertiary=1, primary=1, residential=1.35, unclassified=1.15, living_street=2.5, unknown=2)
