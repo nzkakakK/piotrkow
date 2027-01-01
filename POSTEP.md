@@ -8,7 +8,7 @@
 - Barwa pól bierze się ze zdjęcia satelitarnego (`uSat`), z bliska nakłada się na nią faktura trawy. Uprawy i kępy drzew odczytywane są z barwy zdjęcia, duże lasy z mapy.
 - Wysokość terenu poza miastem znają teraz wszystkie materiały (`relO` w `src/teren.js`), z tym samym przejściem co w JS.
 - Mapa w grze obejmuje całość (`data/w/mapa.webp`, `nazwy.json.gz`); na ekranie jazdy pojawia się nazwa miejscowości; start i przeniesienie działają w każdym punkcie.
-- Czego jeszcze nie ma poza miastem: ruchu aut i pieszych, trasy po drogach w nawigacji, wiaduktów (skrzyżowania dwupoziomowe są płaskie), znaków i sygnalizacji. Wygląd domu dobierany jest z typu i obrysu, nie ze zdjęć.
+- Sieć ulic okolicy (`data/w/siec.bin.gz`, `src/siec.js`) dołącza się do miejskiej: ruch aut, piesi, pierwszeństwo, znaki i nawigacja działają na całej mapie. Brakuje jeszcze wiaduktów (skrzyżowania dwupoziomowe są płaskie) i sygnalizacji. Wygląd domu dobierany jest z typu i obrysu, nie ze zdjęć.
 - Aby poprawić wybrane miejsce, zmień regułę w `typ()` (`tools/swiat.py`) i uruchom `TYLKO=i,j python3 tools/swiat.py <katalog>`.
 
 ## Podział pracy po rozszerzeniu pilotażu

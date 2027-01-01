@@ -3,7 +3,7 @@
 import { wrap } from './core.js'; import { ulozZnaki } from './znaki.js';
 const YEL = 3, CLR = 2, RY = 1.4; // żółte, wszystkie czerwone, czerwone z żółtym [s]
 export function createRules(GW, edges, adj, at) {
-  const N = GW.nodes, D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), jn = new Int32Array(N.length).fill(-1), J = [], isRb = N.map((_, n) => adj[n].some(e => e.rb)), zebs = new Map(), big = n => adj[n].length > 2;
+  const N = GW.nodes, D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), jn = new Array(N.length).fill(-1), J = [], isRb = N.map((_, n) => adj[n].some(e => e.rb)), zebs = new Map(), big = n => adj[n].length > 2;
   GW.zebra.forEach((z, i) => (zebs.get(z[4]) || zebs.set(z[4], []).get(z[4])).push([z[5], i]));
   const away = (q, s) => q.d + (q.out ? q.e.L - s : s); // odległość punktu s odcinka łańcucha od węzła
   /* odcinki od węzła n wzdłuż e aż do następnego skrzyżowania: [{ e, out: kierunek od węzła, d: odległość początku }] */
@@ -28,7 +28,7 @@ export function createRules(GW, edges, adj, at) {
 
   /* ---------- wloty: ranga (3 droga z pierwszeństwem, 2 równorzędne, 1 ustąp, 0.5 stop), faza, sd: odległość linii zatrzymania od węzła ---------- */
   const aps = new Map(), zeb = GW.zebra.map(() => null); // zeb: przejście -> { j, ph }, ph = faza aut, które je przecinają
-  for (const j of J) {
+  const wloty = J => { for (const j of J) {
     for (const n of j.nodes) if (big(n)) for (const e of new Set(adj[n])) { if (inner(e)) continue; const c = chain(n, e, 80); if (e.ow && e.b !== n) { j.sig && c.length && (j.outs ||= []).push(c); continue; } const rev = e.b === n ? 0 : 1, a = { e, rev, j, n, c, len: c.L, rank: 2, sign: null, ph: 0 }; a.at = d => { let k = c.length - 1; while (k && c[k].d > d) k--; const q = c[k]; return at(q.e, q.e.L - (d - q.d), q.out ? 0 : 1); }; const q = a.at(Math.min(5, c.L * .7)); a.dx = q.dx; a.dz = q.dz; a.sd = half(n); j.ap.push(a); aps.set(e.i * 2 + rev, a); }
     const A = j.ap, mc = Math.max(...A.map(a => a.e.cl), 0), top = A.filter(a => a.e.cl === mc), dot = (a, b) => a.dx * b.dx + a.dz * b.dz;
     if (j.rb) for (const a of A) { a.rank = a.e.rb ? 10 : 1; if (!a.e.rb) a.sign = 'rondo'; }
@@ -45,7 +45,9 @@ export function createRules(GW, edges, adj, at) {
     for (const c of [...A.map(a => a.c), ...(j.outs || [])]) for (const q of c) for (const [zs, i] of zebs.get(q.e.i) || []) if (away(q, zs) < 34) zeb[i] ||= { j, ph: phz(i) };
     for (const n of j.nodes) for (const e of adj[n]) if (inner(e)) for (const [, i] of zebs.get(e.i) || []) zeb[i] ||= { j, ph: phz(i) };
     for (const a of A) { for (const o of j.pts) for (const q of a.c) if (o.e === q.e && away(q, o.s) < 45) a.sd = Math.max(a.sd, away(q, o.s)); for (const q of a.c) for (const [zs] of zebs.get(q.e.i) || []) { const d = away(q, zs); if (d < Math.max(28, a.sd + 5)) a.sd = Math.max(a.sd, d + 3.4); } a.sd = Math.min(a.sd, a.len - .5); }
-  }
+  } }; wloty(J);
+  /* skrzyżowania poza miastem dochodzą później (siec.js): te same zasady, zwraca nowe wloty */
+  const nowyWezel = () => { jn.push(-1); isRb.push(false); }, dodaj = ns => { const o = J.length; for (const n of ns) if (adj[n].some(e => e.rb)) isRb[n] = true; for (const n of ns) if (jn[n] < 0 && big(n)) add(isRb[n] ? [n] : grow(new Set([n]), 22, m => jn[m] < 0 && D(N[m], N[n]) < 30), { sig: false, rb: isRb[n] }); const l = J.slice(o); wloty(l); return l.flatMap(j => j.ap); };
   /* ---------- samodzielne przejścia ze światłami ---------- */
   const solo = [], soloAt = i => { const z = GW.zebra[i], e = edges[z[4]]; let j = solo.find(q => Math.hypot(q.x - z[0], q.z - z[1]) < 34); if (!j) solo.push(j = { i: J.length + solo.length, nodes: [], ap: [], x: z[0], z: z[1], st: [0, 0], sig: true, ped: true, g: [26, 13] }); zeb[i] = { j, ph: 0 }; for (const rev of e.ow ? [0] : [0, 1]) { let q = e, r = rev, s = (rev ? e.L - z[5] : z[5]) - 3.4; while (s < .5) { const n = r ? q.b : q.a, w = adj[n].length === 2 && adj[n].find(x => x !== q); if (!w) { s = .5; break; } r = w.b === n ? 0 : 1; q = w; s += w.L; } j.ap.push({ e: q, rev: r, j, rank: 3, ph: 0, solo: true, len: q.L, sd: 0, at: () => at(q, s, r), z: i, k: e, kr: rev }); } };
   for (const o of lone) { let b = -1, bd = 14; GW.zebra.forEach((z, i) => { const d = Math.hypot(z[0] - o.p[0], z[1] - o.p[1]); if (d < bd && !zeb[i]) { bd = d; b = i; } }); if (b >= 0) soloAt(b); }
@@ -61,5 +63,5 @@ export function createRules(GW, edges, adj, at) {
   const ways = a => { const r = [0, 0, 0]; for (const n of a.j.nodes) if (big(n)) for (const e of adj[n]) { if (inner(e) || e === a.e || e.cl < 2 || e.ow && e.a !== n || ban.has(a.e.i * 1e5 + e.i)) continue; const q = at(e, Math.min(4, e.L / 2), e.a === n ? 0 : 1), t = wrap(Math.atan2(q.dz, q.dx) - Math.atan2(a.dz, a.dx)); if (Math.abs(t) < 2.6) r[t < -.6 ? 0 : t > .6 ? 2 : 1] = 1; } return r; };
   const ban = new Set(GW.zakaz.map(([a, b]) => a * 1e5 + b));
   const zn = ulozZnaki(GW, edges, at, { inner, half, chain });
-  return { zn, J, jn, isRb, inner, half, aps, heads, zeb, walk, ways, update, lit, big, chain, ban, get night() { return night; } };
+  return { dodaj, nowyWezel, zn, J, jn, isRb, inner, half, aps, heads, zeb, walk, ways, update, lit, big, chain, ban, get night() { return night; } };
 }

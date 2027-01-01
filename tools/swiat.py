@@ -1,7 +1,7 @@
 """Świat za miastem w standardzie miasta: lekkie kafle wektorowe (3,2 x 3,2 km), z których gra sama buduje kafle 400 x 400 m w tym samym układzie co tools/kafel.py.
 Wejście: katalog z building, segment, land_use, water, place, division .parquet (Overture, wycinek jak w tools/okolice.py). Wynik: data/w/i_j.bin.gz
 Użycie: python3 tools/swiat.py <katalog> [TYLKO=i,j w środowisku]. Odczyt: src/swiatDane.js, budowa kafla: src/swiatKafel.js"""
-import sys, os, math, gzip, json, struct, re, numpy as np, shapely, shapely.affinity, multiprocessing as mp
+import sys, os, math, gzip, json, struct, re, numpy as np, shapely, shapely.affinity, shapely.ops, multiprocessing as mp
 from shapely import box, STRtree; from scipy.ndimage import gaussian_filter
 K = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); D = sys.argv[1]; X0, Z0, NI, NJ, TS, CS = -60000, -28000, 32, 24, 3200, 400; MI = (-2800, -4000, 10400, 5200)
 LON0, LAT0 = 19.66259, 51.41733; KX = 111320 * math.cos(math.radians(LAT0)); KY = 111250; J = 20 # jednostek na metr
@@ -138,9 +138,53 @@ def mapa(): # mapa okolicy w jasnym stylu mapy miasta (25 m na punkt) i nazwy mi
     for n, c, s, p in zip(t['names'].to_pylist(), t['class'].to_pylist(), t['subtype'].to_pylist(), g):
         if c in ('city', 'town', 'village', 'hamlet') and n and X0 < p.x < X0 + NI * TS and Z0 < p.y < Z0 + NJ * TS and not (MI[0] < p.x < MI[2] and MI[1] < p.y < MI[3] and c != 'city'): o[n['primary'], round(p.x, -3), round(p.y, -3)] = [n['primary'], round(p.x), round(p.y), dict(city=0, town=1, village=2, hamlet=3)[c]]
     open(f'{K}/data/w/nazwy.json.gz', 'wb').write(gzip.compress(json.dumps(sorted(o.values(), key=lambda q: q[3]), ensure_ascii=False, separators=(',', ':')).encode(), 9, mtime=0)); print('mapa', os.path.getsize(f'{K}/data/w/mapa.webp'), 'nazwy', len(o))
+def siec(): # sieć ulic poza miastem dla ruchu aut, pieszych, znaków i nawigacji: węzły i odcinki jak GW.nodes i GW.edges, połączone z siecią miasta
+    import pyarrow.parquet as pq; from collections import defaultdict
+    M = json.loads(gzip.open(K + '/data/miasto.json.gz').read()); mw = M['nodes']; md = STRtree([shapely.LineString(e[2]) for e in M['edges']]); mt = STRtree(shapely.points(mw)); tu = set()
+    for e in M['edges']: tu |= {e[0], e[1]}
+    t = pq.read_table(f'{D}/segment.parquet', columns=['geometry', 'subtype', 'class', 'names', 'connectors', 'access_restrictions', 'speed_limits', 'road_flags', 'road_surface']); CLS = dict(motorway=6, trunk=6, primary=5, secondary=5, tertiary=4, unclassified=3, residential=2, unknown=1, living_street=0); VD = {6: (110, 140), 5: (50, 90), 4: (50, 70), 3: (40, 60), 2: (30, 50), 1: (30, 30), 0: (20, 20)}
+    c = np.array([str(a) for a in t['class'].to_pylist()]); q = np.flatnonzero(np.isin(c, list(CLS))); t = t.take(q); c = c[q]; g = wsp(t); kn, ar, sl, fl, nn, su = (t[a].to_pylist() for a in ('connectors', 'access_restrictions', 'speed_limits', 'road_flags', 'names', 'road_surface')); ile = defaultdict(int)
+    for k in kn:
+        for a in k: ile[a['connector_id']] += 1
+    W, WI, E, NZ, mia = [], {}, [], {'': 0}, SEG['mi']
+    def wezel(k, x, z):
+        if k not in WI:
+            j = mt.query(shapely.Point(x, z).buffer(1.5), 'intersects')
+            if len(j): WI[k] = -1 - int(j[0])
+            else: WI[k] = len(W); W.append((x, z))
+        return WI[k]
+    for n in range(len(g)):
+        F = set(v for r in fl[n] or [] if not r.get('between') or r['between'][1] - r['between'][0] > .5 for v in r['values'])
+        if F & {'is_tunnel', 'is_under_construction', 'is_abandoned'}: continue
+        L = g[n]; dl = L.length; link = 'is_link' in F; cl = CLS[c[n]]; w = 5 if link else SZ[c[n]]; jed = 0
+        for r in ar[n] or []:
+            h = (r.get('when') or {})
+            if r['access_type'] == 'denied' and h.get('heading') and not h.get('mode') and not h.get('using') and not r.get('between'): jed = 1 if h['heading'] == 'backward' else 2
+        if c[n] in ('motorway', 'trunk') and link: jed = jed or 1
+        pr = [a for a in kn[n] if ile[a['connector_id']] > 1 or a['at'] in (0, 1)]; v = next((int(r['max_speed']['value']) for r in sl[n] or [] if r.get('max_speed') and not r.get('when')), 0); nm_ = (nn[n] or {}).get('primary') or ''; NZ.setdefault(nm_, len(NZ)); grunt = (su[n] or [{}])[0].get('value') in ('unpaved', 'gravel', 'dirt', 'sand')
+        for a, b in zip(pr, pr[1:]):
+            s = shapely.ops.substring(L, a['at'] * dl, b['at'] * dl)
+            if s.geom_type != 'LineString' or s.length < .6: continue
+            m = s.interpolate(.5, normalized=True); k = md.query(m.buffer(3), 'intersects')
+            if len(k) or MI[0] + 4 < m.x < MI[2] - 4 and MI[1] + 4 < m.y < MI[3] - 4: continue
+            C = np.array(s.simplify(.25).coords); ua, ub = (wezel(r['connector_id'], *C[i]) for r, i in ((a, 0), (b, -1)))
+            if ua == ub: continue
+            rb = 0
+            if jed and 8 < s.length < 170 and len(s.coords) > 3: # łuk o stałym promieniu 6-38 m: rondo
+                Q = np.array(s.coords); A_ = np.column_stack([2 * Q, np.ones(len(Q))]); sol, *_ = np.linalg.lstsq(A_, (Q ** 2).sum(1), rcond=None); r_ = math.sqrt(max(0, sol[2] + sol[0] ** 2 + sol[1] ** 2)); rb = int(6 < r_ < 38 and np.abs(np.hypot(*(Q - sol[:2]).T) - r_).max() < .7 and s.length / r_ > .5)
+            if jed == 2: C = C[::-1]; ua, ub = ub, ua
+            mi_ = int(len(mia.query(m, 'intersects')) > 0); E.append((ua, ub, cl, w, 1 if jed else 0, rb, v or VD[cl][0 if mi_ else 1], NZ[nm_], mi_, int(grunt), C))
+    P = Pas()
+    for x, z in W: a, b = math.floor(x / 400), math.floor(z / 400); P.b('wi', a, b); P.b('wx', round((x - a * 400) * 20)); P.b('wz', round((z - b * 400) * 20))
+    for ua, ub, cl, w, jed, rb, v, nz, mi_, gr, C in sorted(E, key=lambda e: (round(e[10][0][0] / 1600), round(e[10][0][1] / 1600))):
+        for k, u in (('a', ua), ('b', ub)): P.b(k + 'h', u >> 12); P.b(k + 'l', u & 4095)
+        P.a('cl', cl); P.a('w', round(w * 10)); P.a('f', jed | rb << 1 | mi_ << 2 | gr << 3); P.a('v', v); P.b('nz', nz); R = [C[0]]
+        for q in C[1:]: d = np.hypot(*(q - R[-1])); m = int(d // 1500) + 1; o = R[-1]; R += [o + (q - o) * i / m for i in range(1, m + 1)]
+        R = np.array(R); i = np.round((R - R[0]) * 20).astype(int); d = np.diff(i, axis=0); P.b('n', len(d)); P.b('x', *d[:, 0].tolist()); P.b('z', *d[:, 1].tolist()); a = C[0]; u, k = math.floor(a[0] / 400), math.floor(a[1] / 400); P.b('pi', u, k); P.b('px', round((a[0] - u * 400) * 20)); P.b('pz', round((a[1] - k * 400) * 20))
+    print('sieć: węzły', len(W), 'odcinki', len(E), 'ronda', sum(e[5] for e in E), 'złączone z miastem', sum(1 for v in WI.values() if v < 0), 'bajty', P.zapis(dict(nz=list(NZ)), K + '/data/w/siec.bin.gz'))
 if __name__ == '__main__':
-    dane(); os.makedirs(K + '/data/w', exist_ok=True); mapa()
-    if os.environ.get('MAPA'): sys.exit()
+    dane(); os.makedirs(K + '/data/w', exist_ok=True); mapa() if not os.environ.get('SIEC') else None; siec()
+    if os.environ.get('MAPA') or os.environ.get('SIEC'): sys.exit()
     tu = [tuple(map(int, t.split(','))) for t in os.environ['TYLKO'].split()] if os.environ.get('TYLKO') else [(i, j) for i in range(NI) for j in range(NJ) if not (X0 + i * TS >= MI[0] and X0 + (i + 1) * TS <= MI[2] and Z0 + j * TS >= MI[1] and Z0 + (j + 1) * TS <= MI[3])]
     with mp.get_context('fork').Pool(4) as P:
         s = []
