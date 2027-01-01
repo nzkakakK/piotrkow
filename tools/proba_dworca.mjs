@@ -1,6 +1,7 @@
 // sh tools/cienie.sh proba_dworca.mjs
 import { T, REJ, U, patch, ramka } from '../src/core.js';
-import { probaDworca, trasaDworca, probaSzkla } from '../src/probaDworca.js';
+import { materialWitryn } from '../src/witryny.js';
+import { probaDworca, trasaDworca } from '../src/probaDworca.js';
 import { materialBudynkow } from '../src/materialBudynkow.js';
 
 function test(){
@@ -13,7 +14,7 @@ function test(){
     x=s.x;z=s.z;
   }
   ok(tr.dl>675 && tr.dl<725,'Długość '+tr.dl);
-  const P={car:true},sky={S:{hour:10}},wybor={value:false};
+  const P={car:true},sky={S:{hour:10}},wybor={value:2};
   const lab=probaDworca({P,sky,wybor,duch(){P.spirit=P.spirit?null:{};},sync(){},aktywny:()=>true,reset(){}});
   function key(code){document.body.dispatchEvent(new KeyboardEvent('keydown',{code,bubbles:true}));}
   const przejazd=fps=>{
@@ -29,7 +30,7 @@ function test(){
   ok(document.querySelector('#probaDworca').textContent.includes('25 ms · 2   /   maks. 117 ms'),'Czasy klatek');
   const stop=P.spirit.x;
   key('F9');key('F10');lab.krok(.02);
-  ok(stop===P.spirit.x && wybor.value && sky.S.hour===21,'A/B lub pauza');
+  ok(stop===P.spirit.x && wybor.value===1 && sky.S.hour===21,'A/B lub pauza');
   key('Space');for(let i=0;i<3200;i++)lab.krok(1/60);
   ok(P.spirit.x===2136,'Koniec trasy');
   key('KeyG');ok(!lab.krok(.02),'Auto');
@@ -41,7 +42,7 @@ function test(){
   kamera.position.z=10;
   U.uCam.value.copy(kamera.position);
   U.uHor.value.setRGB(.7,.8,.9);
-  REJ.proba=(shader,k)=>probaSzkla(shader,k,wybor);
+  REJ.witryny=(shader,k)=>materialWitryn(shader,k,wybor);
   ramka(r,()=>({scena,kier:[]}));
   const ft=new T.DataArrayTexture(new Uint8Array(28*4),1,1,28);ft.needsUpdate=true;
   const pal=Array.from({length:36},()=>new T.Color(1,1,1));
@@ -53,8 +54,8 @@ function test(){
   mesh.material=patch(new T.MeshLambertMaterial(),{key:'colstg'});
   const pix=new Uint8Array(4);
   function kolor(b){wybor.value=b;r.render(scena,kamera);gl.readPixels(16,16,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pix);return pix[0];}
-  const a=kolor(false),b=kolor(true);
-  ok(a!==b && a===kolor(false) && !gl.getError(),'Szkło '+a+' '+b);
-  return JSON.stringify({metry:tr.dl,a,b});
+  const a=kolor(0),b=kolor(1),c=kolor(2);ok(c!==a && c!==b,"Brak wnętrza");
+  ok(a!==b && a===kolor(0) && !gl.getError(),'Szkło '+a+' '+b);
+  return JSON.stringify({metry:tr.dl,a,b,c});
 }
 try{document.body.textContent='OK '+test();}catch(e){document.body.textContent=e.stack;}

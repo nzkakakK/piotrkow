@@ -25,6 +25,14 @@ const FS = `
     vec3 b=texture2D(scena,v+vec2(krok.x,0.)).rgb;
     vec3 c=texture2D(scena,v-vec2(0.,krok.y)).rgb;
     vec3 e=texture2D(scena,v+vec2(0.,krok.y)).rgb;
+    // Pojedynczy rozbłysk HDR bez potwierdzenia w sąsiedztwie i
+    // poprzedniej klatce. Zachowaj barwę i ciągłe światła oraz nowe tło.
+    vec3 otoczenie=max(max(a,b),max(c,e));
+    float pik=max(m.r,max(m.g,m.b));
+    float prog=max(1.,max(otoczenie.r,max(otoczenie.g,otoczenie.b)))+.14;
+    float poprzedniPik=max(h.r,max(h.g,h.b));
+    float nadwyzka=max(0.,pik-max(prog,poprzedniPik+.16));
+    m*=1.-zgodnosc*(nadwyzka*nadwyzka/(.22+nadwyzka))/max(1.,pik);
     vec3 lo=min(m,min(min(a,b),min(c,e))), hi=max(m,max(max(a,b),max(c,e)));
     // Tło odsłonięte przez pojazd nie może odziedziczyć jego koloru.
     // Przy zmianie refleksu w obrębie jednej powierzchni tolerujemy drobne wahania.

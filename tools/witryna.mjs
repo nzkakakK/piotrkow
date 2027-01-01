@@ -2,7 +2,8 @@
 // Powolny dojazd do oświetlonej witryny. Jednolity atlas izoluje wnętrze od ram i ścian.
 import { materialBudynkow } from '../src/materialBudynkow.js';
 import { createObraz } from '../src/obraz.js';
-import { T, U, ramka, patch, POKOJ } from '../src/core.js';
+import { materialWitryn } from '../src/witryny.js';
+import { T, U, REJ, ramka, patch, POKOJ } from '../src/core.js';
 
 function sprawdz() {
   const renderer = new T.WebGLRenderer(), gl = renderer.getContext();
@@ -21,6 +22,8 @@ function sprawdz() {
   U.uHaze.value.setRGB(.2,.2,.2);
   U.uNight.value=1;
   U.uEnvK.value=0;
+  const tryb={value:0};
+  REJ.witryny=(s,k)=>materialWitryn(s,k,tryb);
   const BO = materialBudynkow(FT, pal, rf, PRO);
   const bm=patch(new T.MeshLambertMaterial(),BO);
   const g=new T.PlaneGeometry(10,10);
@@ -60,6 +63,17 @@ function sprawdz() {
     if(!klasyczne.suma || klasyczne.zmiany>400 || !taa.suma ||
        taa.suma>=klasyczne.suma || taa.zmiany>60) throw Error(JSON.stringify(wyniki));
   }
+  const nowe=[];
+  for(const krok of [.025,.18]){
+    tryb.value=2;
+    obraz.resetHistorii();
+    obraz.taa=false;
+    const klasyczne=przejazd(obraz,krok);
+    obraz.taa=true;
+    const taa=przejazd(obraz,krok);
+    nowe.push({krok,klasyczne,taa});
+    if(!taa.suma || taa.max>10 || taa.zmiany || taa.suma>=klasyczne.suma)throw Error(JSON.stringify(nowe));
+  }
   // Osobny materiał stosowany m.in. na dworcu. Promienie po obu stronach
   // zera mają trafić w tę samą tylną ścianę. Stałe ziarno wyłącza żaluzje.
   const oko={value:new T.Vector3(1.6,1.3,15)};
@@ -79,7 +93,7 @@ function sprawdz() {
     return pix[0];
   });
   if(dworzec[0]<10 || Math.max(...dworzec)-Math.min(...dworzec)>1) throw Error('Dworzec '+dworzec);
-  return JSON.stringify({samo,wyniki,dworzec});
+  return JSON.stringify({samo,wyniki,nowe,dworzec});
 }
 try { document.body.textContent = 'OK ' + sprawdz(); }
 catch (e) { document.body.textContent = 'Błąd ' + e.message; }

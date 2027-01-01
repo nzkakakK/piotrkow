@@ -454,19 +454,24 @@ export function createWorld(D, Q) {
   /* kafel znika z obrazu od razu, ale zwalnianie jego pamięci idzie po trochu: naraz potrafiło zatrzymać grę na 100 ms przy szybkiej jeździe */
   const smieci = []; function* sprzatnij(C) { const l = []; C.g.traverse(o => { if (o.isInstancedMesh) l.push(o); }); yield; let n = 0; for (const o of l) { o.dispose(); if (++n % 12 === 0) yield; } for (const o of C.own) { o.dispose?.(); if (++n % 12 === 0) yield; } for (const k of C.keys) { const q = cgrid.get(k)?.filter(o => o.own !== C); if (q?.length) cgrid.set(k, q); else cgrid.delete(k); if (++n % 60 === 0) yield; } }
   function drop(C, powoli) { cells.delete(C.k); if (C.neon) { neony.delete(C.neon); C.neon = null; } const q = queue.indexOf(C); if (q >= 0) queue.splice(q, 1); setMask(C.i, C.j, 0); root.remove(C.g); { const g = sprzatnij(C); if (powoli) smieci.push(g); else while (!g.next().done); } if (C.on) for (const f of hooks) f.del?.(C); treeSys.touch(); }
-  function want(x, z, r = RL) {
+  function want(x, z, r = RL, predkosc = 0, kat = 0) {
     const trasa=D.laboratorium && naTrasie(x,z);
     for(const C of cells.values()) {
       const zaDaleko=trasa ? !kafleTrasy(C.i,C.j) : cd(C.i,C.j,x,z)>r+110;
       if(zaDaleko || (C.st<0 && performance.now()-C.fail>5000)){drop(C,true);break;}
     }
     const l=[];
-    const i0=trasa?3:Math.floor((x-r)/CELL), i1=trasa?6:Math.floor((x+r)/CELL);
-    const j0=trasa?0:Math.floor((z-r)/CELL), j1=trasa?3:Math.floor((z+r)/CELL);
+    // Ok. 3 sekundy wyprzedzenia. Mieścimy się w dotychczasowym
+    // marginesie usuwania kafli i czterech kolumnach atlasu.
+    const dystans=trasa || r>460 ? 0 : clamp(predkosc*3,-105,105);
+    const px=x+dystans*Math.cos(kat), pz=z-dystans*Math.sin(kat);
+    const i0=trasa?3:Math.floor((Math.min(x,px)-r)/CELL), i1=trasa?6:Math.floor((Math.max(x,px)+r)/CELL);
+    const j0=trasa?0:Math.floor((Math.min(z,pz)-r)/CELL), j1=trasa?3:Math.floor((Math.max(z,pz)+r)/CELL);
     for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){
       if(!inR(i,j) || cells.has(ck(i,j)))continue;
       const d=cd(i,j,x,z);
       if(trasa?kafleTrasy(i,j):d<=r)l.push([d,i,j]);
+      else if(dystans && cd(i,j,px,pz)<=r)l.push([d,i,j]);
     }
     l.sort((a,b)=>a[0]-b[0]);
     for (const [, i, j] of l) { if (loading > 3) break; const C = { i, j, k: ck(i, j), x0: i * CELL, z0: j * CELL, st: 0, g: new T.Group(), culled: [], own: [], keys: new Set() }; C.g.matrixAutoUpdate = false; root.add(C.g); cells.set(C.k, C); fetchCell(C); } return l.length;

@@ -35,6 +35,28 @@ function test(){
     if(detal/24<(taa?14:23)||szczyt<180||szczyt>=255||skok/23>5||R.info.render.calls>(taa?13:12))throw Error(JSON.stringify({taa,detal:detal/24,skok:skok/23,szczyt,rysowania:R.info.render.calls}));
     wyniki.push({taa,detal:detal/24,skok:skok/23,otoczka:otoczka/24,szczyt,rysowania:R.info.render.calls});
   }
+  // Błysk na tej samej powierzchni, potem ciągła lampa o tej samej mocy.
+  const pik={value:0}, promien={value:0};
+  plansza.material=new T.ShaderMaterial({
+    uniforms:{pik,promien},
+    vertexShader:plansza.material.vertexShader,
+    fragmentShader:`uniform float pik,promien;
+      void main(){vec2 d=abs(gl_FragCoord.xy-vec2(48.5));
+        gl_FragColor=vec4(vec3(.25+(max(d.x,d.y)<=promien?pik:0.)),1.);}`});
+  function odczyt(moc,r=0){
+    pik.value=moc; promien.value=r; ob.render(draw,scena,kamera);
+    gl.readPixels(48,48,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pasek);
+    return pasek[0];
+  }
+  ob.resetHistorii();
+  const bezHistorii=odczyt(3.5);
+  ob.resetHistorii();
+  const tlo=odczyt(0), blysk=odczyt(3.5), po=odczyt(0);
+  let lampa;
+  for(let i=0;i<8;i++)lampa=odczyt(3.5,2);
+  const pomiar={bezHistorii,tlo,blysk,po,lampa};
+  if(blysk>bezHistorii-5||lampa<bezHistorii-6||Math.abs(po-tlo)>10)throw Error(JSON.stringify(pomiar));
+  wyniki.push(pomiar);
   return JSON.stringify(wyniki);
 }
 try {document.body.textContent='OK '+test();} catch(e){document.body.textContent=e.stack;}

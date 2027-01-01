@@ -26,26 +26,6 @@ export function trasaDworca() {
   }};
 }
 
-// Wariant B izoluje niestabilność proceduralnych wnętrz i odbić.
-// W zwykłej grze ten kod GLSL nie trafia do materiałów.
-export function probaSzkla(shader, klucz, wybor) {
-  if(klucz!=='bld' && klucz!=='colstg') return;
-  shader.uniforms.uSzkloB=wybor;
-  const maska=klucz==='bld'?'clamp(gG,0.,1.)':'1.';
-  shader.fragmentShader='uniform bool uSzkloB;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-    if(uSzkloB && abs(vWN.y)<.5){
-      vec3 nLab=normalize(vWN), vLab=normalize(vW-uCam);
-      float brzeg=pow(1.-clamp(abs(dot(vLab,nLab)),0.,1.),4.);
-      float wys=reflect(vLab,nLab).y;
-      vec3 niebo=mix(uHor,uTop,smoothstep(.04,.75,wys));
-      vec3 panorama=mix(.17*uHaze,niebo,smoothstep(-.12,.32,wys));
-      vec3 szyba=panorama*(.31+.52*brzeg)*vec3(.78,.93,1.)+
-        mix(vec3(.016,.024,.031),vec3(.25,.135,.052),uNight);
-      outgoingLight=mix(outgoingLight,szyba,${maska});
-    }
-    #include <opaque_fragment>`);
-}
-
 export function probaDworca({P,sky,wybor,duch,sync,aktywny,reset}) {
   const trasa=trasaDworca(), predkosci=[15,50,100];
   let m=0, bieg=1, stop=true, auto=false, czas=0;
@@ -60,12 +40,12 @@ export function probaDworca({P,sky,wybor,duch,sync,aktywny,reset}) {
   function pokaz(){
     czas=0;
     etykieta.textContent='DWORZEC   /   SŁOWACKIEGO   →   RYNEK';
-    tytul.textContent=wybor.value?'B   •   Szkło bez wnętrz':'A   •   Obecne szyby';
+    tytul.textContent=['A   •   Poprzednie szyby','B   •   Szkło bez wnętrz','C   •   Głębia witryn'][wybor.value];
     stan.textContent=auto ? (m>=trasa.dl?'Plac Kościuszki':m<149?'POW':'Słowackiego')+' · '+Math.round(m)+' m · '+(stop?'pauza · ':'')+predkosci[bieg]+' km/h':'Jazda własna';
     pasek.hidden=!auto;
     pasek.value=m;
     pomiar.textContent='Powyżej 25 ms · '+dlugie+'   /   maks. '+Math.round(maks)+' ms';
-    opis.textContent=(auto?'Spacja  start / pauza\n← →  ±10 m     ↑ ↓  prędkość\nG  przejmij auto\n':'')+'F6  od początku     F9  A/B\nF8  wygładzanie     F10  dzień / noc';
+    opis.textContent=(auto?'Spacja  start / pauza\n← →  ±10 m     ↑ ↓  prędkość\nG  przejmij auto\n':'')+'F6  od początku     F9  C/B/A\nF8  wygładzanie     F10  dzień / noc';
   }
   function ustaw(){
     trasa.kadr(P.spirit,m);
@@ -84,7 +64,7 @@ export function probaDworca({P,sky,wybor,duch,sync,aktywny,reset}) {
     e.preventDefault(); e.stopImmediatePropagation();
     if(e.repeat && !['ArrowLeft','ArrowRight'].includes(k))return;
     if(k==='F6')return start();
-    if(k==='F9'){wybor.value=!wybor.value;reset();}
+    if(k==='F9'){wybor.value=(wybor.value+2)%3;reset();}
     if(k==='F10'){sky.S.hour=sky.S.hour>=18?10:21;reset();}
     if(k==='KeyG'){
       // Wyjazd równolegle do ulicy również przy bocznym widoku na dworzec.

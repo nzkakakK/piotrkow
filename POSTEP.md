@@ -6,6 +6,14 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · witryny w mieście i start próby · f39d914e8d
+
+- W całym mieście standardowe budynki bld i szkło dworca colstg korzystają z wariantu C. src/witryny.js tworzy własne tekstury z mipmapami. Dwie warstwy wnętrza przesuwają się względem siebie podczas jazdy. Odbicie nieba jest niezależne od mapy odbić auta. Inne indywidualne materiały budynków pozostały bez zmian.
+- src/core.js ogranicza szczyty jasności odbicia z zachowaniem proporcji RGB. src/taa.js tłumi izolowany pik HDR przy zgodnej głębokości. Wygładzanie jest domyślnie aktywne, zapisany wybór F8 pozostaje w mocy. W próbie F9 przełącza C (głębia), B (bez wnętrza), A (dawny materiał). F10 zmienia porę dnia.
+- src/main.js grupuje kompilację i wstępne wysyłanie siatek okolicy, ponownie używa wpisów listy odbić. src/world.js wyprzedza auto przy pobieraniu kafli o maksymalnie 105 m. Pełna gra zachowuje ruch i skalę 100%. Próba przygotowuje 14 kafli i pomija dodatkową losową flotę. W lokalnym teście liczba żądań data/auta spadła z 42 do 9. Chromium SwiftShader 640×306 dotarł do rozgrzewania po 65 s (wcześniej 117 s), do panelu po 208 s. Brak pełnego czasu starego startu. Koszt renderowania programowego nadal duży.
+- Przeszły testy WebGL proba_dworca, witryna, ostrosc, taa, odbicia, odblask, materialy_obrazu, plynna_trasa oraz rytm_odbic. Na wzorcu witryny z TAA maksymalny skok przy kroku 18 cm spadł z 14 do 6, przy 2,5 cm z 4 do 2. Przy wolnym ruchu suma drobnych zmian wzrosła z 1433 do 2380. Test HDR dał 239 zamiast 251 dla pojedynczego piku i 251 dla stałej lampy.
+- Do weryfikacji na GTX 1050 Ti pozostają rzadki wspólny błysk, płynność z pełnym ruchem, pamięć i czas startu na użytkowym GPU. Nie udało się odtworzyć losowego błysku z przejazdów użytkownika. Przy kolejnych porównaniach zapisać metr trasy, porę dnia i stan F8.
+
 ### Codex · płynność i nocne reflektory · 773e412c66
 
 - [Próba](https://nzkakakk.github.io/piotrkow/?proba=dworzec) przygotowuje przed startem stały zestaw 14 kafli i ich siatki. Każdy zajmuje osobne miejsce w atlasie 4×4. Po wyjeździe z okolicy wraca normalne wczytywanie. W Chromium w trybie debug start miał 14 gotowych kafli, wywołanie want w sześciu punktach trasy nie zleciło żadnego nowego. Koszt to dłuższy start i więcej pamięci. Licznik próby pokazuje klatki powyżej 25 ms i maksimum, pomija pauzę. F6 zeruje pomiar, G zaczyna pomiar jazdy autem. Szyby A/B pozostają bez zmian.

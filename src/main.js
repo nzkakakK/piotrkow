@@ -1,7 +1,8 @@
 import { mocLamp } from './plynnaTrasa.js';
 // Pętla gry: gracz (auto lub pieszo), kamera, sterowanie, zlecenia, policja, HUD
 import { T, U, clamp, lerp, damp, sstep, wrap, loadJSON, loadBin, loadImg, canvas, progress, pustyKub, samCien, ramka, build, REJ } from './core.js';
-import { probaDworca, probaSzkla } from './probaDworca.js';
+import { materialWitryn } from './witryny.js';
+import { probaDworca } from './probaDworca.js';
 import { RytmOdbic } from './odbicia.js';
 import { setRelief, relH } from './teren.js';
 import { createWorld } from './world.js';
@@ -76,10 +77,10 @@ import { createZnaczniki } from './lotnictwo/znaczniki.js';
 const znacz = createZnaczniki();
 import { createDzicz } from './rosliny.js';
 const $ = s => document.querySelector(s), V = (x, y, z) => new T.Vector3(x, y, z), qs = new URLSearchParams(location.search);
-const laboratorium = qs.get('proba') === 'dworzec', szkloB = { value: false };
+const laboratorium = qs.get('proba') === 'dworzec', trybSzyb = { value: 2 };
 let proba = null;
+REJ.witryny = (s,k) => materialWitryn(s,k,trybSzyb);
 if (laboratorium) {
-  REJ.proba = (s,k) => probaSzkla(s,k,szkloB);
   const link = $('.probaLink');
   if (link) {
     link.href = './';
@@ -87,7 +88,7 @@ if (laboratorium) {
   }
 }
 const store = { get: () => { try { return JSON.parse(localStorage.getItem('piotrkow') || '{}'); } catch { return {}; } }, set: o => { try { localStorage.setItem('piotrkow', JSON.stringify(o)); } catch { /* brak miejsca lub tryb prywatny */ } } };
-const cfg = { miastoV: 1, radioV: .6, veh: 'laguna', weather: 'slonecznie', hour: 17.75, flow: 1, traffic: .7, quality: 'wysoka', plate: 'GRANDTOUR', cash: 0, best: 0, place: 'lisciasta', line: -1, dmg: 2, czul: 1, osY: 0, fps: 0, taa: 0, skala: 1, ...store.get() }; bezLimitu(cfg); DMG.mode = cfg.dmg; JAZDA.m = cfg.prow ??= 1; if (cfg.wyglad !== 3) Object.assign(cfg, { wyglad: 3, hour: 17.75, quality: 'wysoka' }); if (cfg.quality === 'niska') cfg.quality = 'srednia'; cfg.skala = 1; for (const k of ['place', 'veh', 'weather', 'quality', 'plate']) if (qs.get(k)) cfg[k] = qs.get(k); if (qs.get('hour')) cfg.hour = +qs.get('hour');
+const cfg = { miastoV: 1, radioV: .6, veh: 'laguna', weather: 'slonecznie', hour: 17.75, flow: 1, traffic: .7, quality: 'wysoka', plate: 'GRANDTOUR', cash: 0, best: 0, place: 'lisciasta', line: -1, dmg: 2, czul: 1, osY: 0, fps: 0, taa: 1, skala: 1, ...store.get() }; bezLimitu(cfg); DMG.mode = cfg.dmg; JAZDA.m = cfg.prow ??= 1; if (cfg.wyglad !== 3) Object.assign(cfg, { wyglad: 3, hour: 17.75, quality: 'wysoka' }); if (cfg.quality === 'niska') cfg.quality = 'srednia'; cfg.skala = 1; for (const k of ['place', 'veh', 'weather', 'quality', 'plate']) if (qs.get(k)) cfg[k] = qs.get(k); if (qs.get('hour')) cfg.hour = +qs.get('hour');
 if (laboratorium) Object.assign(cfg, { place:'dworzec', quality:'ultra', veh:'laguna', hour:10, weather:'slonecznie', flow:0, traffic:0, taa:1, lim:0, fps:0 });
 
 if (cfg.veh !== 'pieszo' && !AIR[cfg.veh] && (!SPECS[cfg.veh] || SPECS[cfg.veh].usun)) cfg.veh = 'laguna'; /* auto usunięte z gry */
@@ -376,9 +377,16 @@ const rytmOdbic = new RytmOdbic();
 let kub = null, kc = null, neon = null, obraz = null;
 function odbicia(s, draw) { if (!kub) { /* trzy komplety: dwa widać (stary przechodzi płynnie w nowy), trzeci się maluje. Jeden, podmieniany po ścianie i z różnych miejsc drogi, dawał przeskakujące światło na lakierze */ const n = () => { const t = new T.WebGLCubeRenderTarget(384, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); t.p = new T.Vector3(); return t; }; kub = { k: [n(), n(), n()], nr: 0 }; kc = new T.CubeCamera(.3, 420, kub.k[0]); kc.layers.set(6); }
   /* W lakierze widać tylko to, co duże i bliskie: ziemię, domy, drzewa i niebo. Rysuje się wyłącznie to, co dostało warstwę 6. Dawniej była lista rzeczy do ukrycia i wszystko, co doszło po jej ułożeniu (nowe ulice przy szybkiej jeździe), rysowało się w odbiciach w całości: karta malowała miasto dwa razy */
-  const sh = R.shadowMap.autoUpdate, rr = R.render, t = R.getRenderTarget(); if (!kub.d || kub.nr === 0 && ++kub.t % 10 === 0) { kub.t ||= 0; const st = kub.d || []; kub.d = []; for (const q of st) q[0].layers.disable(6); s.traverse(o => { if (o.isLight) { o.layers.enable(6); return; } if (!o.isMesh || o.userData.dal) return; const m = Array.isArray(o.material) ? o.material[0] : o.material, k = m?.userData?.klucz || ''; if (m?.isShaderMaterial ? o.renderOrder === 90 : /^(far|farg)$/.test(k)) { o.layers.enable(6); return; } if (!/^(ground|bld|gex|stp|plac|colmce|lisc|collisc|tree|coltree|wall|woda|tafla)/.test(k)) return; /* Grupy drzew są przepisywane w ruchu. Ich pierwsza sfera bywa pusta lub zostaje w poprzedniej dzielnicy. */
+  const sh = R.shadowMap.autoUpdate, rr = R.render, t = R.getRenderTarget(); if (!kub.d || kub.nr === 0 && ++kub.t % 10 === 0) { kub.t ||= 0; kub.d ||= []; kub.wpisy ||= new WeakMap(); for (const q of kub.d) q[0].layers.disable(6); kub.d.length = 0; s.traverse(o => { if (o.isLight) { o.layers.enable(6); return; } if (!o.isMesh || o.userData.dal) return; const m = Array.isArray(o.material) ? o.material[0] : o.material, k = m?.userData?.klucz || ''; if (m?.isShaderMaterial ? o.renderOrder === 90 : /^(far|farg)$/.test(k)) { o.layers.enable(6); return; } if (!/^(ground|bld|gex|stp|plac|colmce|lisc|collisc|tree|coltree|wall|woda|tafla)/.test(k)) return; /* Grupy drzew są przepisywane w ruchu. Ich pierwsza sfera bywa pusta lub zostaje w poprzedniej dzielnicy. */
     if (o.isInstancedMesh && /^(collisc|coltree|lisc|tree)/.test(k)) { o.layers.enable(6); return; }
-    const b = o.isInstancedMesh ? (o.boundingSphere || (o.computeBoundingSphere(), o.boundingSphere)) : o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); kub.d.push([o, b.center.clone().applyMatrix4(o.matrixWorld), b.radius, /^(ground|bld)/.test(k) ? 45 : 70]); }); }
+    const b = o.isInstancedMesh ? (o.boundingSphere || (o.computeBoundingSphere(), o.boundingSphere)) : o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); // Ten sam obiekt zwykle zostaje przez wiele kolejnych odświeżeń.
+    let wpis = kub.wpisy.get(o);
+    if (!wpis) { wpis = [o, new T.Vector3(), 0, 0]; kub.wpisy.set(o, wpis); }
+    wpis[1].copy(b.center).applyMatrix4(o.matrixWorld);
+    wpis[2] = b.radius;
+    wpis[3] = /^(ground|bld)/.test(k) ? 45 : 70;
+    kub.d.push(wpis);
+  }); }
   U.uEnvK.value = 0; U.uEnv.value = U.uEnv2.value = pustyKub; const X = P.x, Y = P.y + 1.1 + relH(P.x, P.z), Z = P.z; if (kub.ok && Math.hypot(X - kub.k[0].p.x, Z - kub.k[0].p.z) > 90) kub.ok = 0; /* cały komplet powstaje z jednego punktu */ if (!kub.ok || kub.nr === 0) { kc.position.set(X, Y, Z); kc.updateMatrixWorld();
     // Ten sam zestaw obiektów na wszystkich sześciu ścianach.
     for (const [o, c, r, z] of kub.d) {
@@ -477,7 +485,7 @@ async function boot() {
   // Przygotuj kamerę i instancje. Pierwszą klatkę próby rysujemy już z wzorcami cieni.
   frame(0, true, laboratorium && rozgrzewka);
   if (rozgrzewka) await rozgrzej();
-  await breathe(100, ''); booted = true; document.body.classList.add('ready'); $('#load').hidden = true; if (!laboratorium) menu(); if (laboratorium) { resume.v = startKey(); await resume(); proba = probaDworca({P,sky,wybor:szkloB,duch,sync,aktywny:()=>running && !busy && !test?.trwa,reset:()=>obraz?.resetHistorii()}); } else if (qs.has('go')) resume(); requestAnimationFrame(loop);
+  await breathe(100, ''); booted = true; document.body.classList.add('ready'); $('#load').hidden = true; if (!laboratorium) menu(); if (laboratorium) { resume.v = startKey(); await resume(); proba = probaDworca({P,sky,wybor:trybSzyb,duch,sync,aktywny:()=>running && !busy && !test?.trwa,reset:()=>obraz?.resetHistorii()}); } else if (qs.has('go')) resume(); requestAnimationFrame(loop);
 }
 let udzialDlugich = 0, spot1, lastH = 0, wt = 0, rs = { snd: 0, bell: 0 }; const resizeInit = () => { resize(); addEventListener('resize', () => { resize(); setTimeout(resize, 300); }); };
 /* menu na padzie; po zamknięciu okna trzymane przyciski nie przechodzą do gry */
@@ -516,7 +524,7 @@ function dogrzej(dt) {
   if (!doGrzania.length || ++grz.n % 3) return; const q = doGrzania.shift(); if (R.properties.get(q[2]).programs) return; grz.g ||= new T.Group(); const rt = R.getRenderTarget(), rod = q[1].parent; R.setRenderTarget(obraz?.A || null); grz.g.children = [q[1]]; R.compile(grz.g, cam, scene); grz.g.children = []; q[1].parent = rod; R.setRenderTarget(rt);
 }
 async function rozgrzej() {
-  await people.zaczyn?.(peds.ses || [0, 1, 2, 3, 4, 5], (i, n) => { $('#load span').textContent = `Przechodnie: ${i} z ${n}`; }); obraz?.grzej((q, c) => R.render(q, c));
+  await people.zaczyn?.(laboratorium ? [pl.look.i,6] : peds.ses || [0, 1, 2, 3, 4, 5], (i, n) => { $('#load span').textContent = `Przechodnie: ${i} z ${n}`; }); obraz?.grzej((q, c) => R.render(q, c));
   const t = performance.now(), W = R.properties, l = [], byl = new Set(), g = new T.Group(), v = V(0, 0, 0); scene.traverse(o => { if (!o.material) return; for (const m of [o.material].flat()) if (world.nowaOdm(o, m)) { byl.add(m); { const b = o.geometry?.boundingSphere?.center; v.copy(b || v.set(0, 0, 0)).applyMatrix4(o.matrixWorld); l.push([Math.hypot(v.x - P.x, v.z - P.z), o, m]); } } });
   /* najpierw to, co najbliżej; gdy sterownik nie kompiluje w tle, kończymy po sekundzie i reszta powstanie w swoim czasie */
   { const d = new Set(); scene.traverse(o => { const m = o.customDepthMaterial; if (m && !d.has(m)) { d.add(m); l.push([1e6, zastepczy(o, m), m]); } }); } /* cienie pogiętych blach mają osobne programy: bez tego pierwszy wypadek zatrzymywał obraz */
@@ -527,22 +535,17 @@ async function rozgrzej() {
   l.sort((a, b) => a[0] - b[0]); const rt = R.getRenderTarget(); R.setRenderTarget(obraz?.A || null); try {
     // compile za każdym wywołaniem przechodzi scenę w poszukiwaniu świateł.
     // Jedna grupa wystarcza dla wszystkich odmian materiałów.
-    if (laboratorium) {
-      g.children = [...new Set(l.map(q => q[1]))];
-      R.compile(g, cam, scene);
-    } else for (const [,o] of l) {
-      g.children = [o];
-      R.compile(g, cam, scene);
-    }
+    g.children = [...new Set(l.map(q => q[1]))];
+    R.compile(g, cam, scene);
   } finally { g.children = []; R.setRenderTarget(rt); }
   world.przypnij();
   /* czeka na komplet: lepiej postać chwilę na ekranie wczytywania niż szarpać w czasie jazdy. Za drugim razem przeglądarka bierze gotowe programy z dysku */
   for (const t2 = performance.now(); performance.now() - t2 < 60000;) { const P2 = R.info.programs, z = P2.filter(p => !p.isReady()).length; if (!z) break; $('#load span').textContent = `Materiały na kartę: ${P2.length - z} z ${P2.length}`; await new Promise(q => setTimeout(q, 40)); }
   for (const p of R.info.programs) if (!p.uzyty) { p.uzyty = 1; p.getUniforms(); p.getAttributes(); }
   const tx = new Set(); scene.traverse(o => { for (const m of [o.material].flat()) for (const k of ['map', 'emissiveMap', 'alphaMap']) if (m?.[k]?.image && !m[k].isRenderTargetTexture) tx.add(m[k]); }); for (const x of fleet.texy) tx.add(x); /* tekstury aut od razu, a nie gdy auto pierwszy raz wyjedzie zza rogu */ for (const x of tx) R.initTexture(x);
+  $('#load span').textContent = 'Geometria okolicy na karcie';
+  world.grzejTrase();
   if (laboratorium) {
-    $('#load span').textContent = 'Geometria trasy na karcie';
-    world.grzejTrase();
     frame(1 / 60);
     return;
   }
@@ -562,7 +565,7 @@ function frame(dt, first, tylkoStan = false) {
   if (busy && !first) return;
   kres.t = performance.now(); clock += dt; U.uTime.value = clock; readInput(dt); if (!running) { inp.thr = inp.st = 0; inp.brk = 0; inp.fx = inp.fy = 0; inp.idle = true; } else inp.idle = false;
   if (dt) {
-    if (running && proba?.krok(dt)) { view.dYaw = view.dPitch = 0; } else if (P.spirit) { if (running) lotDucha(dt); } else if (P.car && rez()) { panel.zamknij(); rez().krok(dt, car); P.x = car.x; P.z = car.z; P.yaw = car.yaw; lt.l = lt.r = 0; } else if (P.car) { if (!gos.pal.zuzyj(car, dt)) { if (!car.zga) car.zgas(); car.roz = 0; car.zgt = 1; } { const w = osr.wejscie(inp, dt); car.update(dt, w, U.uWet.value, U.uSnow.value); osr.krokAuta(dt, w, U.uWet.value, U.uSnow.value); word.krokAuta(dt, w); skutki(dt, car); } if (car.hit > .05 && car.hitV > .6) { bang(car.hitV, false); car.hitV = 0; } P.x = car.x; P.z = car.z; P.yaw = car.yaw; traffic.ruszone.pog = [U.uWet.value, U.uSnow.value]; utknal(dt); const m = traffic.hit(P, car); if (m) { bang(m); word.uderz(); } if (Math.abs(car.steer) > .16) turned = 1; else if (turned && Math.abs(car.steer) < .04) { turned = 0; if (!lt.haz) lt.l = lt.r = 0; } const surf = world.surface(car.x, car.z, car.gy); fx.car(car, dt, surf); if (running) mzk.drive(dt, P, car.speed); fx.wydech(car, dt, veh, U.uSnow.value, car.dmg.zal || car.zga || car.hy?.ev ? 0 : 1, car.thr); fx.wydechy(traffic.cars, dt, U.uSnow.value, cam.position); } else if (P.air) air.fly(P.air, running ? { roll: inp.ar, pitch: inp.ap, yaw: clamp(inp.ay, -1, 1), up: inp.up, dn: inp.dn, ham: inp.hb ? 1 : 0 } : { roll: 0, pitch: 0, yaw: 0, up: 0, dn: 0, ham: 0 }, dt); else if (boats.me) boats.drive(boats.me, running ? inp.fx : 0, running ? inp.fy : 0, dt); else if (P.foot) walk(dt); if (P.foot && !P.spirit) motion.overlay(dt, act, view.yaw + view.dYaw); motion.light = lerp(1, .12, U.uNight.value); motion.update(dt); if (!P.spirit) water(dt); sync(); if ((wt -= dt) < 0) { wt = .25; world.want(P.x, P.z, Q.cellR + (P.y > 60 ? 120 : 0)); } mierz('kafel', () => world.pump(first ? 1e9 : budzet.ms)); rs = rail.update(dt, P, cam.position); if (!P.ghost && !P.spirit && rail.hit(P, car, foot, bang)) { big('Potrącenie', 'Uważaj na torach', 'bad'); toFoot(1573, 746, 0, 0); } if (P.ride?.k === 'rail' && !rail.list.includes(P.ride.q)) { cfg.place = 'dworzec'; cfg.veh = 'pieszo'; startAt('pieszo'); toast('Koniec trasy, wracasz na dworzec'); } if (P.ride?.k === 'bus' && !traffic.cars.includes(P.ride.c)) { const c = P.ride.c, p = loc(c, 1, c.hw + 1.1); toFoot(p[0], p[1], c.yaw + Math.PI / 2, c.y); toast('Koniec kursu'); } mzk.update(dt, P); magaz.update(dt, P); air.idle(dt, P.air); szy.klatka(dt, !!szyb(), view); tower.update(dt, P.foot && !P.spirit ? foot : null, sky.S.hour); station.update(dt, sky.S.hour, rail.next()); mall.update(dt, P, traffic); mcd.update(P); kom.update(dt, P); osr.update(dt, clock, cam.position); word.update(dt, clock, cam.position); war.update(dt, cam); szlab.update(dt, P, traffic.cars); pl.update(dt); if (msc && !laduj.jest) { laduj.jest = 1; laduj.miejsca(); } msc?.update(P, traffic); if (running) laduj.update(dt); world.root.visible = !mall.deep && !wnet.on; if (!pl.ui.on && rozmowa.p) { rozmowa.p.stand = Math.min(rozmowa.p.stand, 1.5); rozmowa.p = null; } if (sky.S.hour < lastH - 1) { cfg.day = (cfg.day || 0) + 1; gos.nowyDzien(); } lastH = sky.S.hour; guideTick(dt); fx.update(dt * osr.tempo, R.domElement.height * .9, lerp(1, .12, U.uNight.value));
+    if (running && proba?.krok(dt)) { view.dYaw = view.dPitch = 0; } else if (P.spirit) { if (running) lotDucha(dt); } else if (P.car && rez()) { panel.zamknij(); rez().krok(dt, car); P.x = car.x; P.z = car.z; P.yaw = car.yaw; lt.l = lt.r = 0; } else if (P.car) { if (!gos.pal.zuzyj(car, dt)) { if (!car.zga) car.zgas(); car.roz = 0; car.zgt = 1; } { const w = osr.wejscie(inp, dt); car.update(dt, w, U.uWet.value, U.uSnow.value); osr.krokAuta(dt, w, U.uWet.value, U.uSnow.value); word.krokAuta(dt, w); skutki(dt, car); } if (car.hit > .05 && car.hitV > .6) { bang(car.hitV, false); car.hitV = 0; } P.x = car.x; P.z = car.z; P.yaw = car.yaw; traffic.ruszone.pog = [U.uWet.value, U.uSnow.value]; utknal(dt); const m = traffic.hit(P, car); if (m) { bang(m); word.uderz(); } if (Math.abs(car.steer) > .16) turned = 1; else if (turned && Math.abs(car.steer) < .04) { turned = 0; if (!lt.haz) lt.l = lt.r = 0; } const surf = world.surface(car.x, car.z, car.gy); fx.car(car, dt, surf); if (running) mzk.drive(dt, P, car.speed); fx.wydech(car, dt, veh, U.uSnow.value, car.dmg.zal || car.zga || car.hy?.ev ? 0 : 1, car.thr); fx.wydechy(traffic.cars, dt, U.uSnow.value, cam.position); } else if (P.air) air.fly(P.air, running ? { roll: inp.ar, pitch: inp.ap, yaw: clamp(inp.ay, -1, 1), up: inp.up, dn: inp.dn, ham: inp.hb ? 1 : 0 } : { roll: 0, pitch: 0, yaw: 0, up: 0, dn: 0, ham: 0 }, dt); else if (boats.me) boats.drive(boats.me, running ? inp.fx : 0, running ? inp.fy : 0, dt); else if (P.foot) walk(dt); if (P.foot && !P.spirit) motion.overlay(dt, act, view.yaw + view.dYaw); motion.light = lerp(1, .12, U.uNight.value); motion.update(dt); if (!P.spirit) water(dt); sync(); if ((wt -= dt) < 0) { wt = .25; world.want(P.x, P.z, Q.cellR + (P.y > 60 ? 120 : 0), P.car && !P.spirit ? P.u : 0, P.yaw); } mierz('kafel', () => world.pump(first ? 1e9 : budzet.ms)); rs = rail.update(dt, P, cam.position); if (!P.ghost && !P.spirit && rail.hit(P, car, foot, bang)) { big('Potrącenie', 'Uważaj na torach', 'bad'); toFoot(1573, 746, 0, 0); } if (P.ride?.k === 'rail' && !rail.list.includes(P.ride.q)) { cfg.place = 'dworzec'; cfg.veh = 'pieszo'; startAt('pieszo'); toast('Koniec trasy, wracasz na dworzec'); } if (P.ride?.k === 'bus' && !traffic.cars.includes(P.ride.c)) { const c = P.ride.c, p = loc(c, 1, c.hw + 1.1); toFoot(p[0], p[1], c.yaw + Math.PI / 2, c.y); toast('Koniec kursu'); } mzk.update(dt, P); magaz.update(dt, P); air.idle(dt, P.air); szy.klatka(dt, !!szyb(), view); tower.update(dt, P.foot && !P.spirit ? foot : null, sky.S.hour); station.update(dt, sky.S.hour, rail.next()); mall.update(dt, P, traffic); mcd.update(P); kom.update(dt, P); osr.update(dt, clock, cam.position); word.update(dt, clock, cam.position); war.update(dt, cam); szlab.update(dt, P, traffic.cars); pl.update(dt); if (msc && !laduj.jest) { laduj.jest = 1; laduj.miejsca(); } msc?.update(P, traffic); if (running) laduj.update(dt); world.root.visible = !mall.deep && !wnet.on; if (!pl.ui.on && rozmowa.p) { rozmowa.p.stand = Math.min(rozmowa.p.stand, 1.5); rozmowa.p = null; } if (sky.S.hour < lastH - 1) { cfg.day = (cfg.day || 0) + 1; gos.nowyDzien(); } lastH = sky.S.hour; guideTick(dt); fx.update(dt * osr.tempo, R.domElement.height * .9, lerp(1, .12, U.uNight.value));
     { const h = sky.S.hour, r = sky.S.w.rain || 0; const g = natez.ile(P.x, P.z, h, r, U.uSnow.value); traffic.k = g.auta; peds.rain = r > .15; peds.hour = h; peds.k = g.ludzie; peds.pace = 1 + Math.min(1, r) * .25; if (SYG.sw && !maSyg()) SYG.sw = SYG.ton = 0; { const l = wanted ? police.map(p => p.c) : []; if (SYG.sw) l.push(car); P.sirens = l.length ? l : null; } } if (running) { mierz('ruch', () => { traffic.update(dt, P, peds.list, c => { farHorn = clamp(.1 - Math.hypot(c.x - P.x, c.z - P.z) * .002, 0, .08); setTimeout(() => { farHorn = 0; }, 450); }); peds.update(dt, P); }); if (inp.horn && P.car && !(klT > clock)) { klT = clock + 1.6; peds.klakson(P); } przepisy(dt); policeTick(dt); jobTick(dt); if ((zapT -= dt) < 0) zapT = !word.trwa && zapiszGre('auto', true) ? 75 : 10; damageTick(dt); } else traffic.update(dt, P, peds.list);
   }
   kres('jazda'); blinkT += dt; const b = blinkT % .72 < .38 ? 1 : 0; if (b !== blink && (lt.l || lt.r || lt.haz) && P.car && running) audio.beep(b); blink = b; const dark = U.uLamp.value; /* co świeci przy jakim ustawieniu. Auto: w dzień światła dzienne (starsze auta mijania), po zmroku, w deszczu i we mgle mijania. Pozycyjne: słabe światełka z przodu, tył i tablica, także przy zgaszonym silniku. Mijania i drogowe wymagają zapłonu */ { const zap = !P.car || !car.zga || car.roz > 0, ciem = dark > .12 || sky.S.w.rain > .3 || sky.S.w.fog > .006; lt.dz = P.car && zap && lt.m === 0 && !ciem && dzienne(veh) ? 1 : 0; lt.on = zap && (lt.m === 3 || lt.m === 0 && (ciem || P.car && !dzienne(veh))); } if (lt.mig && P.car) { lt.on = true; lt.far = 1; } else if (!lt.on) lt.far = 0; lt.poz = P.car && (lt.m === 2 || lt.on) ? prad(car) : 0; lt.head = damp(lt.head, lt.on ? P.car ? prad(car) : 1 : 0, 10, dt); lt.brake = damp(lt.brake, P.car && car.brk > .05 && !inp.idle ? 1 : 0 /* ręczny nie zapala stopu */, 20, dt); lt.rev = P.car && car.gear < 0 ? 1 : 0;

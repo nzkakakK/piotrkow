@@ -263,7 +263,11 @@ export function patch(m, o = {}) {
             if(uEnvM<.999) probka=mix(textureGrad(uEnv2,ray2,dx2,dy2).rgb,probka,uEnvM);
             vec3 er=odbLin(probka);
             ${/^fleet|^lag/.test(o.key || '') ? 'float jas=dot(er,vec3(.3,.6,.1)); er*=mix((.32+.62*jas)/(1.+jas*(.38+.62*jas)),1.,uNight);' : ''}
-            rc=mix(rc,min(er,vec3(3.)),wO);
+            // Miękki limit energii odbicia, wspólny dla trzech kanałów.
+            float maksimum=max(er.r,max(er.g,er.b));
+            float nad=max(0.,maksimum-1.05);
+            er*=(1.05+nad/(1.+nad*1.25))/max(1.05,maksimum);
+            rc=mix(rc,er,wO);
           } }` : ''}
           ${o.warstwa || ''}
           totalEmissiveRadiance+=rc*fr*silaMaterialu;
@@ -295,7 +299,7 @@ export function patch(m, o = {}) {
         ` : ''}
         { float ao=${o.ao ?? '1.-lm.g*.5'}; reflectedLight.indirectDiffuse*=ao; ${o.light || ''} }`)
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);').replace('#include <opaque_fragment>', '#include <opaque_fragment>').replace('#include <colorspace_fragment>', '').replace('gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);', 'gl_FragColor.rgb=haze(gl_FragColor.rgb,vW);\n#include <colorspace_fragment>');
-    s.vertexShader = '#define USE_RELIEF\n' + s.vertexShader; o.after?.(s); REJ.proba?.(s, o.key); zRamka(s);
+    s.vertexShader = '#define USE_RELIEF\n' + s.vertexShader; o.after?.(s); REJ.witryny?.(s, o.key); zRamka(s);
   };
   m.userData.klucz = o.key || ''; m.customProgramCacheKey = () => 'p' + (fk ? 'akt_' : '') + (o.odb ? 'odb' : '') + (o.key || JSON.stringify([o.vert, o.color, o.snow, o.wet, o.emis, o.map])) + gl;
   return m;
