@@ -1,4 +1,5 @@
 // Ruchome elementy i funkcje aut: klapa, maska, drzwi, burta, roleta, dach, spojler, pneumatyka, przyklęk, pokaz świateł. Elementy są wycinane z siatki danego auta, a otwory mają policzoną głębię.
+import {lampy} from './prezentacja/osprzet.js';
 import {pilotaz} from './prezentacja/stan.js';
 import { T, patch, U, clamp } from './core.js';
 const V = (x, y, z) => new T.Vector3(x, y, z), M = () => new T.Matrix4(), gladko = t => t * t * (3 - 2 * t), PI_ = Math.PI;
@@ -47,7 +48,7 @@ export const ZAWIAS = ['Normalne', 'Podniesione', 'Obniżone'];
 export function funkcjeAuta(k, el) {
   if (k === 'autobus' || k === 'citaro') return [['przyklek', 'Przyklęk na przystanku']]; if (BEZ.has(k)) return []; const l = [];
   if (k === 'cybert') l.push(['roleta', 'Roleta paki'], ['burta', 'Tylna burta']); else if (PIKAP.has(k)) l.push(['burta', 'Tylna burta']); else if (VAN.has(k)) l.push(['tylne', 'Tylne drzwi'], ['boczne', 'Drzwi przesuwne']); else if (k === 'ttcab') l.push(['dach', 'Dach'], ['bagaznik', 'Bagażnik']); else l.push(['bagaznik', 'Bagażnik']);
-  if (k === 'maluch') l.length = 0, l.push(['bagaznik', 'Klapa silnika'], ['maska', 'Bagażnik z przodu']); else l.push(['maska', el && PRZOD_BAG.has(k) ? 'Przedni bagażnik' : 'Maska']); if (SPOJLER.has(k)) l.push(['spojler', 'Spojler']); if (POZIOM.has(k)) l.push(['poziom', 'Wysokość zawieszenia']); if (POKAZ.has(k)) l.push(['pokaz', 'Pokaz świateł']); l.push(['drzwiL', 'Drzwi kierowcy'], ['drzwiP', 'Drzwi pasażera'], ['szyby', 'Szyby boczne']); if(pilotaz(k)) l.push(['wycieraczki','Wycieraczki'],['lustra','Lusterka']); return l;
+  if (k === 'maluch') l.length = 0, l.push(['bagaznik', 'Klapa silnika'], ['maska', 'Bagażnik z przodu']); else l.push(['maska', el && PRZOD_BAG.has(k) ? 'Przedni bagażnik' : 'Maska']); if (SPOJLER.has(k)) l.push(['spojler', 'Spojler']); if (POZIOM.has(k)) l.push(['poziom', 'Wysokość zawieszenia']); if (POKAZ.has(k)) l.push(['pokaz', 'Pokaz świateł']); l.push(['drzwiL', 'Drzwi kierowcy'], ['drzwiP', 'Drzwi pasażera'], ['szyby', 'Szyby boczne']); if(pilotaz(k)) l.push(['wycieraczki','Wycieraczki'],['lustra','Lusterka'],['wlew','Klapka wlewu'],['optyka','Typ reflektorów']); return l;
 }
 export function createFunkcje(scene, fleet, { toast, dzwiek }) {
   const CZ = new Map(), widoczne = new Set();
@@ -130,10 +131,22 @@ export function createFunkcje(scene, fleet, { toast, dzwiek }) {
   /* wciśnięcie funkcji */
   function uzyj(k, o, id, auto) {
     const s = stan(o), n = funkcjeAuta(k, 1).find(q => q[0] === id); if (!n) return; if (id === 'poziom') { s.c.poziom = ((s.c.poziom || 0) + 1) % 3; dzwiek?.('sprezarka'); return toast('Zawieszenie: ' + ZAWIAS[s.c.poziom].toLowerCase()); }
-    if (id === 'pokaz') { s.pokaz = s.pokaz > 0 ? 0 : 14; return toast(s.pokaz ? 'Pokaz świateł' : 'Koniec pokazu'); } const d = s.c[id] = s.c[id] ? 0 : 1; if (id === 'spojler') s.reczny = true; const cicho = ['lustra','wycieraczki','szyby', 'spojler', 'dach', 'roleta', 'przyklek'].includes(id); dzwiek?.(cicho ? 'silniczek' : 'zamek', d); if (!auto) { const O = { lustra:['Lusterka złożone','Lusterka rozłożone'],wycieraczki:['Wycieraczki włączone','Wycieraczki automatyczne'], dach: ['Dach złożony', 'Dach zamknięty'], szyby: ['Szyby opuszczone', 'Szyby zamknięte'], spojler: ['Spojler wysunięty', 'Spojler schowany'], roleta: ['Roleta otwarta', 'Roleta zamknięta'], przyklek: ['Autobus przyklęknął', 'Autobus podniesiony'], maska: [n[1] === 'Maska' ? 'Maska otwarta' : 'Przedni bagażnik otwarty', n[1] === 'Maska' ? 'Maska zamknięta' : 'Przedni bagażnik zamknięty'], bagaznik: ['Bagażnik otwarty', 'Bagażnik zamknięty'], burta: ['Burta opuszczona', 'Burta zamknięta'] }[id] || [n[1] + ': otwarte', n[1] + ': zamknięte']; toast(O[d ? 0 : 1]); }
+    if(id==='optyka'){
+      s.optyka=((s.optyka||0)+1)%lampy.length;
+      dzwiek?.('zamek',0);return toast(lampy[s.optyka]);
+    }
+    if(id==='wlew'&&!s.c.wlew&&(o.speed||0)>.2)return toast('Zatrzymaj auto przed otwarciem wlewu');
+    if (id === 'pokaz') { s.pokaz = s.pokaz > 0 ? 0 : 14; return toast(s.pokaz ? 'Pokaz świateł' : 'Koniec pokazu'); } const d = s.c[id] = s.c[id] ? 0 : 1; if (id === 'spojler') s.reczny = true; const cicho = ['lustra','wycieraczki','szyby', 'spojler', 'dach', 'roleta', 'przyklek'].includes(id); dzwiek?.(cicho ? 'silniczek' : 'zamek', d); if (!auto) { const O = { wlew:['Wlew otwarty','Wlew zamknięty'], lustra:['Lusterka złożone','Lusterka rozłożone'],wycieraczki:['Wycieraczki włączone','Wycieraczki automatyczne'], dach: ['Dach złożony', 'Dach zamknięty'], szyby: ['Szyby opuszczone', 'Szyby zamknięte'], spojler: ['Spojler wysunięty', 'Spojler schowany'], roleta: ['Roleta otwarta', 'Roleta zamknięta'], przyklek: ['Autobus przyklęknął', 'Autobus podniesiony'], maska: [n[1] === 'Maska' ? 'Maska otwarta' : 'Przedni bagażnik otwarty', n[1] === 'Maska' ? 'Maska zamknięta' : 'Przedni bagażnik zamknięty'], bagaznik: ['Bagażnik otwarty', 'Bagażnik zamknięty'], burta: ['Burta opuszczona', 'Burta zamknięta'] }[id] || [n[1] + ': otwarte', n[1] + ': zamknięte']; toast(O[d ? 0 : 1]); }
   }
-  const SZYB = { szyby: .55, dach: .16, spojler: 1.1, roleta: .30, przyklek: .5, poziom: .55, maska: 1.1, bagaznik: .85, burta: 1.0, tylne: 1.0, boczne: .8, drzwiL: 1.9, drzwiP: 1.9 };
-  function update(k, o, dt, kmh = 0) { const s = o.fn; if (!s && !(SPOJLER.has(k) && kmh > 90)) return; const q = stan(o); if (SPOJLER.has(k) && !q.reczny) q.c.spojler = kmh > 90 ? 1 : kmh < 55 ? 0 : q.c.spojler || 0; for (const id in q.c) { const cel = id === 'poziom' ? [0, 1, -1][q.c.poziom] : q.c[id], v = q.v[id] || 0; q.v[id] = v < cel ? Math.min(cel, v + dt * (SZYB[id] || 1)) : Math.max(cel, v - dt * (SZYB[id] || 1)); } if (q.pokaz > 0) q.pokaz = Math.max(0, q.pokaz - dt); }
+  const SZYB = { wlew:1.75, szyby: .55, dach: .16, spojler: 1.1, roleta: .30, przyklek: .5, poziom: .55, maska: 1.1, bagaznik: .85, burta: 1.0, tylne: 1.0, boczne: .8, drzwiL: 1.9, drzwiP: 1.9 };
+  function update(k, o, dt, kmh = 0) { const s = o.fn; if (!s && !(SPOJLER.has(k) && kmh > 90)) return; const q = stan(o); if(kmh>3&&q.c.wlew)q.c.wlew=0; if (SPOJLER.has(k) && !q.reczny) q.c.spojler = kmh > 90 ? 1 : kmh < 55 ? 0 : q.c.spojler || 0; for (const id in q.c) { const cel = id === 'poziom' ? [0, 1, -1][q.c.poziom] : q.c[id], v = q.v[id] || 0;
+      let tempo=SZYB[id]||1;
+      if(pilotaz(k)){
+        if(id==='maska')tempo=cel?.82:1.25;
+        if(id==='bagaznik')tempo=(k==='mondeo5'?.63:.94)*(cel?1:1.18);
+        if(id==='drzwiL'||id==='drzwiP')tempo=cel?1.38:1.94;
+      }
+      q.v[id] = v < cel ? Math.min(cel, v + dt * tempo) : Math.max(cel, v - dt * tempo); } if (q.pokaz > 0) q.pokaz = Math.max(0, q.pokaz - dt); }
   /* światła w czasie pokazu: takty zamiast zwykłego stanu */
   function swiatla(o, L, t) { const p = o.fn?.pokaz; if (!(p > 0)) return L; const b = Math.floor(t * 5), f = b % 16; return { ...L, head: f < 4 ? (b % 2 ? 1.6 : 0) : f < 8 ? .2 : f < 12 ? (b % 2 ? .07 : 1) : 1.6, l: f % 4 < 2 ? 1 : 0, r: f % 4 >= 2 ? 1 : 0, brake: f >= 8 && b % 2 ? 1 : 0, rev: f === 7 ? 1 : 0 }; }
   const A = M(), B = M(), C = M(), Q = new T.Quaternion(), E = new T.Euler(), jeden = V(1, 1, 1), p0 = V(0, 0, 0);

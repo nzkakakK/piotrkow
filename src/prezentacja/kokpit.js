@@ -1,3 +1,4 @@
+import {deska} from './deska.js';
 import {T,build,mat4,colMat,canvas,tex,clamp,rng,U} from '../core.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
@@ -12,7 +13,7 @@ function ekran(g,x,y,z,w,h,obraz){
 }
 function skale(s,maks){
   const a=canvas(1024,384), p=a.getContext('2d');
-  p.fillStyle='#080d14';p.fillRect(0,0,a.width,a.height);
+  p.fillStyle='#070a0d';p.fillRect(0,0,a.width,a.height);
   p.textAlign='center'; p.textBaseline='middle';
   for(let i=0;i<2;i++){
     const x=i?820:204, y=195, n=i?14:maks;
@@ -35,7 +36,7 @@ function skale(s,maks){
     }
     p.font='bold 19px sans-serif';p.fillStyle=kolor(s);p.fillText(i?'km/h':'×1000 rpm',x,y+69);
   }
-  p.font='italic bold 32px sans-serif';p.fillStyle=kolor(s);p.fillText(s.sti?'BOXER':'TOURING',512,70);
+  p.font='italic bold 32px sans-serif';p.fillStyle=kolor(s);p.fillText(s.sti?'STI':'MK  5',512,70);
   return a;
 }
 // Szum skóry i splot tkaniny w lokalnych współrzędnych. Mipy wygaszają mikrofakturę.
@@ -46,16 +47,17 @@ function tapicerka(){
   }
   p.putImageData(d,0,0);
   return colMat({side:T.DoubleSide},{key:'pilotSkora',snow:0,wet:0,
-    uniforms:{uSplot:{value:tex(a,{linear:true})}},
     vhead:'varying vec3 vSiedzenie;',vert:'vSiedzenie=position;',
     fhead:'varying vec3 vSiedzenie; uniform sampler2D uSplot;',
     color:`vec2 uvS=vec2(vSiedzenie.z+.38*vSiedzenie.x,vSiedzenie.y+.62*vSiedzenie.x);
-      vec3 mikro=texture2D(uSplot,uvS*3.).rgb-.5;
+      vec3 mikro=texture2D(uSplot,uvS*3.47).rgb-.5;
       float metal=step(.24,vCol.r);
-      diffuseColor.rgb*=1.+mix(mikro.r*.28+mikro.g*.14,mikro.b*.07,metal);
-      diffuseColor.rgb*=mix(.67,1.,smoothstep(-.59,-.18,vSiedzenie.y));`,
-    normal:'normal=normalize(normal+vec3(mikro.rb*.065,0.)*(1.-metal));',
-    emis:'totalEmissiveRadiance+=vCol.rgb*(.045+.2*vCol.a);'});
+      diffuseColor.rgb*=1.+mix(mikro.r*.50+mikro.g*.14,mikro.b*.07,metal);
+      diffuseColor.rgb*=mix(.51,1.,smoothstep(-.48,-.14,vSiedzenie.y));
+      float brzeg=pow(1.-abs(dot(normalize(vWN),normalize(uCam-vW))),3.);
+      diffuseColor.rgb+=vec3(.07,.08,.105)*brzeg*(.38+metal*.62);`,
+    rest:{uniforms:{uSplot:{value:tex(a,{linear:true})}},snow:0,wet:0,normal:'normal=normalize(normal+vec3(mikro.rb*.038,0.)*(1.-metal));'},
+    emis:'totalEmissiveRadiance+=vCol.rgb*(.034+(.18+.41*uNight)*vCol.a);'});
 }
 export function kokpit(s,c){
   const g=new T.Group(), mat=tapicerka(), st=s.sti, ak=st?'#b32e37':'#568eb3';
@@ -68,73 +70,80 @@ export function kokpit(s,c){
   const b=(x,y,z,dx,dy,dz,k,r=.006,rz=0)=>add(r?new RoundedBoxGeometry(dx,dy,dz,1,r):new T.BoxGeometry(dx,dy,dz),x,y,z,k,0,0,rz);
   const dysk=(x,y,z,r,h,k)=>add(new T.CylinderGeometry(r,r,h,24),x,y,z,k,0,0,pi/2);
   // Deska, osłona zegarów i tunel.
-  b(.84,-.445,z,.49,.39,2*w,skora,.065);
-  b(.926,-.253,z,.728,.05,2*w,'#232930',.018);
-  b(.68,-.213,0,.26,.115,.456,guma,.046);
-  b(.568,-.226,0,.032,.162,.425,'#10151c',.015);
-  b(.62,-.124,0,.235,.033,.46,skora,.016,-.05);
-  b(.27,-.67,z,.94,.27,.25,guma,.046);
-  b(.632,-.453,z,.167,.39,.29,skora,.022,.16);
-  b(.524,-.288,z,.045,.176,.281,st?'#111317':'#4c5860',.016);
+  b(.17,-.689,z,1.12,.242,.245,guma,.044);
+  b(.207,-.569,z,.584,.038,.216,stal,.018);
+  b(.207,-.556,z,.572,.018,.202,skora,.008);
+  b(.02,-.498,z,.248,.103,.207,guma,.038);
+  for(const a of [-1,1]){
+    add(new T.TorusGeometry(.045,.004,6,36),.13,-.54,z+a*.047,stal,pi/2);
+    add(new T.CylinderGeometry(.043,.043,.01,24),.13,-.543,z+a*.047,'#101114');
+  }
+  b(.319,-.537,z,.148,.019,.139,stal);
+  b(.319,-.526,z,.133,.017,.127,guma);
+  add(new T.CylinderGeometry(.019,.069,.086,12),.319,-.498,z,skora);
+
   for(const a of [-1,1]){
     const Z=z+a*w;
-    b(.69,.008,Z-a*.072,.079,.806,.103,skora,.026,-.66);
-    b(.245,-.393,Z,1.56,.31,.116,skora,.027);
+    b(.245,-.524,Z,1.56,.632,.116,skora,.04);
+    b(.237,-.242,Z-a*.055,.805,.023,.013,stal);
+    b(.34,-.293,Z-a*.058,.154,.059,.03,guma,.012);
+    b(.354,-.283,Z-a*.074,.116,.017,.016,stal,.008);
+    b(.129,-.433,Z-a*.079,.379,.078,.099,skora,.033);
+    for(let i=0;i<4;i++)b(.16+i*.031,-.39,Z-a*.088,.026,.011,.036,guma,.004);
+
     b(.18,-.34,Z-a*.036,.49,.022,.021,st?ak:stal);
     b(.25,-.412,Z-a*.062,.2,.04,.04,guma);
-    const v=z+a*(w-.11);
-    b(.585,-.304,v,.059,.093,.162,stal,.021);
-    b(.57,-.304,v,.043,.083,.15,guma,.014);
-    for(let i=-2;i<=2;i++) b(.546,-.304+.013*i,v,.009,.006,.132,'#404650',0);
-    const l=w-.39;
-    b(.586,-.366,z+a*(.16+l/2),.019,.017,l,st?ak:stal);
     // Fotele i zagłówki, boczne wałki i kontrastowe szwy.
     const S=z+a*z;
     b(-.26,-.33,S,.13,.61,.41,skora,.057,-.17);
     b(-.315,.061,S,.116,.213,st?.255:.204,guma,.045);
     b(-.018,-.649,S,.53,.132,.44,'#30343c',.054);
+    for(let i=-2;i<=2;i++){
+      b(.006+i*.077,-.58,S,.076,.023,.287,'#363940',.009);
+      b(-.185,-.37+i*.078,S,.056,.076,.299,'#34383f',.019,-.17);
+    }
+    for(const a of [-1,1]){
+      b(-.006,-.595,S+.185*a,.492,.109,.081,st?'#792431':'#22282f',.033);
+      b(-.168,-.321,S+.203*a,.117,.459,.048,st?'#8f2936':guma,.023,-.17);
+    }
+
     for(const t of [-1,1]){
       b(-.185,-.338,S+t*.185,st?.164:.116,.492,.078,guma,.036,-.17);
       b(st?-.101:-.125,-.33,S+t*.17,.006,.445,.005,st?ak:'#939799',0,-.17);
     }
-    dysk(.445,-.452,z+a*.087,.032,.04,stal);
-    dysk(.421,-.452,z+a*.087,.028,.02,guma);
-    b(.409,-.434,z+a*.087,.006,.011,.003,'#ecf6ff',0);
-    for(let i=0;i<3;i++) b(.479,-.392,z+a*(.025+i*.035),.025,.018,.03,'#343c43');
   }
   b(.2,.237,z,.96,.052,2*w,st?'#292d34':'#86827d',.02);
   b(.57,.192,z,.033,.081,.032,guma);b(.56,.136,z,.04,.078,.24,guma,.014);
-  b(.537,.136,z,.009,.065,.222,'#61717c',.004);
-  for(const a of [-1,1]) b(.41,-.347,a*.161,.022,.022,.142,guma);
-  if(st){b(.69,-.169,z,.215,.11,.235,guma,.025);b(.581,-.179,z,.012,.075,.217,'#131622');}
+  const lustro=canvas(512,144),ctx=lustro.getContext('2d');
+  const mg=ctx.createLinearGradient(0,0,0,144);
+  for(const [t,h] of [[0,'#506278'],[.46,'#b8c5c6'],[.53,'#68716f'],[1,'#363e42']])mg.addColorStop(t,h);
+  ctx.fillStyle=mg;ctx.fillRect(0,0,512,144);
+  ctx.fillStyle='#10151a';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(512,0);ctx.lineTo(512,144);ctx.lineTo(0,144);ctx.closePath();
+  ctx.moveTo(69,14);ctx.lineTo(435,14);ctx.lineTo(510,130);ctx.lineTo(4,130);ctx.closePath();ctx.fill('evenodd');
+  for(const u of [65,381]){ctx.beginPath();ctx.roundRect(u,85,78,83,15);ctx.fill();}
+  ctx.fillStyle='#10161c39';for(let i=0;i<7;i++)ctx.fillRect(0,24+14*i,512,1);
+  const wsteczne=ekran(g,.538,.136,z,.223,.065,lustro);
+
   zamknij();
-  const bague=new T.Group();g.add(bague);bague.position.set(.425,-.405,0);bague.rotation.z=-.29;
-  const r=st?.171:.178;
-  add(new T.TorusGeometry(r,.018,12,64),0,0,0,guma,0,pi/2);
-  add(new T.TorusGeometry(r-.012,.0017,5,64),-.013,0,0,st?ak:'#949a9f',0,pi/2);
-  if(st)b(-.001,r,0,.04,.04,.016,'#ef4e36');
-  for(const a of [-1,1]){
-    b(0,-.016,a*.105,.028,.048,.109,'#555f69',.011);
-    b(-.015,-.012,a*.101,.02,.042,.062,guma);
-    for(const j of [-1,0,1]) b(-.026,-.012,a*(.10+j*.016),.004,.012,.012,'#657078',.002);
+  const volant=deska(g,mat,st,z,w);
+  if(st){
+    add(new T.SphereGeometry(.029,18,12),0,0,0,guma);
+    add(new T.CylinderGeometry(.018,.021,.01,18),0,.021,0,ak);
+  }else{
+    b(0,0,0,.064,.073,.052,skora,.023);
+    b(0,.026,0,.062,.029,.054,stal,.011);
   }
-  b(.002,-.103,0,.027,.12,st?.044:.067,stal);
-  b(-.013,-.118,0,.02,.075,.027,guma);
-  b(-.012,-.014,0,.067,.109,.147,skora,.029);
-  b(-.047,-.01,0,.006,.021,.051,ak);
-  const volant=zamknij(bague);
-  dysk(0,0,0,.025,.048,stal);
   b(0,-.045,0,.024,.087,.024,guma);
   const lev=zamknij();
-  ekran(g,.548,-.226,0,.404,.151,skale(s,max));
+  ekran(g,.683,-.203,0,.404,.151,skale(s,max));
   const igly=[];
   for(const a of [-1,1]){
     b(0,.026,0,.003,.065,.0029,st?'#ff4428':'#eafcff',0);
     dysk(0,0,0,.008,.006,'#65737a');
-    const m=zamknij();m.position.set(.543,-.227,a*.1215);igly.push(m);
+    const m=zamknij();m.position.set(.676,-.204,a*.1215);igly.push(m);
   }
   const ekranik=canvas(192,144), radio=canvas(384,192);
-  const mini=ekran(g,.54,-.225,0,.081,.061,ekranik), duzy=ekran(g,.49,-.287,z,.253,.133,radio);
+  const mini=ekran(g,.677,-.205,0,.081,.061,ekranik), duzy=ekran(g,.551,-.279,z,.224,.119,radio);
   // Szczelina odmrażania, podszybie i tłoczenia pokrywy.
   b(1.194,-.233,z,.254,.075,1.606,guma,.017);
   for(const a of [-1,1]){
@@ -143,7 +152,7 @@ export function kokpit(s,c){
   }
   zamknij();
   let pod;
-  if(st)pod=ekran(g,.572,-.17,z,.192,.058,canvas(288,80));
+  if(st)pod=ekran(g,.615,-.097,z,.192,.05,canvas(288,80));
   const lak=new T.MeshLambertMaterial();
   const zawias=new T.Group();g.add(zawias);zawias.position.set(1.246,-.218,z);
   const maska=new T.Mesh(new RoundedBoxGeometry(1.14,.065,1.6,2,.032),lak);
@@ -155,11 +164,11 @@ export function kokpit(s,c){
   }
   let t=1;
   return {g,update(s,c,col){
-    lak.color.copy(col);const f=c.fn?.v.maska||0;zawias.rotation.z=f*f*(3-2*f)*1.02;
+    wsteczne.material.color.setScalar(.68-.58*U.uNight.value);lak.color.copy(col);const f=c.fn?.v.maska||0;zawias.rotation.z=f*f*(3-2*f)*1.02;
     volant.rotation.x=c.steer*7;
     igly[0].rotation.x=kat(clamp(s.rpm/(max*1000),0,1));
     igly[1].rotation.x=kat(clamp(s.v*3.6/280,0,1));
-    lev.position.set(.23+s.lewarek*.034,-.456,z+(s.sti?.022*Math.floor((s.bieg-1)/2):0));
+    lev.position.set(.319+s.lewarek*.028,-.423,z+(s.sti?.022*Math.floor((s.bieg-1)/2):0));
     lev.rotation.z=-s.lewarek*.29;
     t+=s.dt;
     if(t<.083&&!s.zmiana)return;
@@ -183,13 +192,32 @@ export function kokpit(s,c){
         if(s.L.r)napis('▶',168,32,28,'#54ff97');
         if(s.L.head>.1)napis('≡D',96,25,20,s.L.far?'#619aff':'#74ffb2');
       }else{
-        napis(st?'AWD    /    SPORT':'KOMPUTER PODRÓŻY',w/2,37,22,kolor(s));
-        napis(st?Math.round(s.rpm)+'  obr/min':v+'  km/h',w/2,98,45);
-        for(let i=0;i<28;i++){
-          p.fillStyle=i/28<(st?s.gaz:s.rpm/s.red)?kolor(s):'#37414a';
-          p.fillRect(26+i*12,121,9,13);
+        p.fillStyle='#10171c';p.fillRect(0,0,w,192);
+        p.fillStyle=st?'#bd2842':'#368bd0';p.fillRect(0,31,w,2);
+        napis(st?'SI-DRIVE':'TRASA',53,22,15);
+        napis(st?'AWD':'MK 5',338,22,15);
+        napis('●',190,21,13,kolor(s));
+        if(st){
+          for(let i=0;i<18;i++){
+            const h=14+i*2.7;
+            p.fillStyle=i/18<s.gaz?i>14?'#f67645':'#e13842':'#333844';
+            p.fillRect(27+i*10,120-h,7,h);
+          }
+          napis(Math.round(s.rpm),288,97,42);napis('obr/min',290,123,18,'#abb7ca');
+          napis('GAZ',41,143,12);napis(Math.round(100*s.gaz)+' %',170,143,14);
+        }else{
+          for(let i=0;i<4;i++){
+            const x=58+i*89;
+            const gr=p.createRadialGradient(x,70,3,x,90,39);
+            gr.addColorStop(0,['#f2df68','#57c8f2','#cae772','#ff8876'][i]);
+            gr.addColorStop(1,['#825021','#173f69','#3c6542','#8d2231'][i]);
+            p.fillStyle=gr;p.beginPath();p.arc(x,88,34,0,2*pi);p.fill();
+            napis(['♫','✆','➤','☼'][i],x,99,31);
+            napis(['Audio','Telefon','Trasa','Klimat'][i],x,146,15);
+          }
         }
-        napis(st?'OTWARCIE PRZEPUSTNICY':'OBROTY SILNIKA',w/2,169,17);
+        p.fillStyle='#26323d';p.fillRect(0,158,w,34);
+        napis(v+' km/h',60,181,18);napis('Bieg  '+gear,192,181,18,kolor(s));napis(Math.round(s.rpm)+' rpm',316,181,17);
       }
       m.material.color.setScalar(.9-.42*U.uNight.value);map.needsUpdate=true;
     }

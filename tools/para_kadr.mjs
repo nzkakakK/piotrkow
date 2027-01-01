@@ -9,9 +9,10 @@ import {SPECS} from '../src/physics.js';
 import {prezentacja} from '../src/prezentacja/model.js';
 const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}), scena=new T.Scene(), cam=new T.PerspectiveCamera(42,2,.03,100);
 R.setSize(1280,640);
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
 R.debug.onShaderError=(gl,p,a,b)=>{throw Error(gl.getProgramInfoLog(p)+gl.getShaderInfoLog(a)+gl.getShaderInfoLog(b));};
 const sun=new T.DirectionalLight(0xfff6e5,2.1), h=new T.HemisphereLight(0xe0f3ff,0xa9a495,1.7);
-sun.position.set(3,6,2);
+sun.castShadow=true;sun.position.set(3,6,2);
 U.uSun.value.copy(sun.position).normalize(); U.uHor.value.set(0xdce9f6); U.uTop.value.set(0x457baa); U.uHaze.value.set(0x9caab5); U.uB.value.set(-500,-500,1000,1000);
 scena.background=new T.Color(0x91aec2);
 ramka(R,()=>({scena,kier:[sun],polsf:h}));
@@ -30,15 +31,27 @@ window.test=async k=>{
  const col=new T.Color(k==='wrxsti'?0x164ab0:0x586776);
  console.log(k,sp.eye,sp.red);
  const L={head:.9,brake:.6,r:1};
- for(let i=0;i<7;i++){
-   const kab=i===1||i===3||i===6, noc=i===3;
+ for(const i of [1,3,0,2,4,7,8,9,10,11,12,5,6]){
+   const kab=i===1||i===3||i===6||i===12, noc=i===3||i>=8&&i<12;
    sun.intensity=noc?.09:2.1;h.intensity=noc?.24:1.7;
    U.uNight.value=U.uLamp.value=+noc;
    scena.background.set(noc?0x192030:0x91aec2);
    cam.fov=kab?66:34;cam.updateProjectionMatrix();
-   if(kab){cam.position.set(...sp.eye);cam.lookAt(sp.eye[0]+1,sp.eye[1]-.124,sp.eye[2]);}
+   if(kab){cam.position.set(...sp.eye);cam.lookAt(sp.eye[0]+1,sp.eye[1]-.196,sp.eye[2]);}
    else{cam.position.set(i===2?-4:4,2.04,-4.4);cam.lookAt(0,.71,0);}
+   if(i===7){
+     const a=k==='wrxsti'?1:-1;
+     cam.position.set(-2.057,1.05,1.48*a);cam.lookAt(-1.59,.841,.84*a);
+   }
+   if(i===12){cam.position.set(sp.eye[0]-.082,sp.eye[1]+.045,0);cam.lookAt(.65,.847,0);}
+   if(i>=8&&i<12){
+     cam.position.set(3.43,1.05,-1.47);cam.lookAt(2.15,.732,-.53);
+     if(i===8)c.fn=null;
+     else fn.uzyj(k,c,'optyka');
+     L.r=0;
+   }
    U.uCam.value.copy(cam.position);
+   if(i===7){c.fn=null;c.speed=0;fn.uzyj(k,c,'wlew');}
    if(i===4)for(const id of ['drzwiL','szyby','maska','bagaznik','lustra','wycieraczki'])fn.uzyj(k,c,id);
    if(i===5){
      for(let j=0;j<100&&!f.nowe.length;j++)await new Promise(r=>setTimeout(r,20));
@@ -50,13 +63,13 @@ window.test=async k=>{
    }
    f.begin(cam);fn.begin();
    if(!kab){
-     f.add(k,0,0,0,0,col,{...L,gracz:true,nr:.37,dm:c.dmg,opuszczenie:c.fn?.v.szyby,lustra:model.stan.lustra},cam.position);
+     f.add(k,0,0,0,0,col,{...L,gracz:true,nr:.37,optyka:c.fn?.optyka,dm:c.dmg,opuszczenie:c.fn?.v.szyby,lustra:model.stan.lustra},cam.position);
      fn.draw(k,c,c,col,0,false);
    }
    f.end();R.render(scena,cam);
    if(R.getContext().getError())throw Error('WebGL');
    if(i===6&&model.stan.szklo<.4)throw Error('Brak uszkodzenia szyby');
-   if(i===0&&R.info.render.calls>12)throw Error('Budżet karoserii');
+   if(i===0&&R.info.render.calls>22)throw Error('Budżet karoserii');
    console.log(i,R.info.render.calls,R.info.render.triangles);
    await window.zapis(k+i,R.domElement.toDataURL());
  }

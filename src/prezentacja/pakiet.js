@@ -22,7 +22,7 @@ function pekniecia(){
   return tex(a,{clamp:true});
 }
 export function pakiet(g,st,scene){
-  const mat=colMat({roughness:.36},{key:'pakiet',wet:.32,snow:.08,emis:'totalEmissiveRadiance+=vCol.rgb*.024;'});
+  const mat=colMat({roughness:.36},{key:'pakiet',rest:{wet:.32,snow:.08},emis:'totalEmissiveRadiance+=vCol.rgb*.024;'});
   const osprzet=new T.Group();g.add(osprzet);
   const x=st?2.168:2.271,y=st?.236:.252,tyl=st?-2.17:-2.27;
   // Cztery wymienne listwy. Odpadnięcie używa animacji w układzie świata.

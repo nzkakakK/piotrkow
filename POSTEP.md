@@ -1,10 +1,17 @@
 # Piotrków — stan prac dla Claude’a i Codexa
 
-## Podział pracy (decyzja właściciela, 31 grudnia 2026)
+## Podział pracy po rozszerzeniu pilotażu
 
-- **Codex:** szeroko pojęta grafika i optymalizacja (materiały, światło, cienie, odbicia, roślinność, koszt karty i procesora) oraz pomoc przy reszcie.
-- **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
+- **Codex** odpowiada za grafikę, optymalizację, modele, animacje wizualne i dźwięk.
+- **Claude** prowadzi symulację fizyczną, mechaniki, mapę i generator kafli.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
+
+### Codex · Mondek MK5 i Impreska STI · 673a30d0e4
+
+- [Raport, pliki, kontrakt i testy](PREZENTACJA_AUT.md). Oba modele korzystały z jednej kabiny. Nowe deski, kierownice, zegary, fotele i tunele wzorowane na zdjęciach właściciela. MK5 ma nawiewy nad ekranem, STI osobny górny wyświetlacz. Zachowane bazowe siatki i licencje.
+- W src/prezentacja osobny odczyt stanu bez zmiany fizyki. Dodane detale lakieru, lampy, wycieraczki, składane lusterka, klapki wlewu, płynne szyby, wizualne szkody i sześć źródeł dodatkowego audio. Funkcje 6–9, panel K. Zwykła wersja gry. Przed włączeniem reszty floty ocenić oba auta na docelowej karcie.
+- Początkowo konflikt slotów tapicerki i mapy cieni powodował błąd WebGL 1282 w mieście. Poprawione przekazywanie tekstury. Po poprawce test Ultra przy dworcu w Chromium na SwiftShaderze, kamera STI i klawisze 6 oraz 7, zwrócił 0 błędów. Wykonany przed końcowymi poprawkami wyglądu konsoli. Przeszły para_stan (30/60/144 Hz), uderzenie, materialy_uderzen, magazyny, flota_kadr, izolowane kadry obu modeli i dwa odsłuchy offline bez przesterowania w próbie.
+- Nadal do sprawdzenia na GTX 1050 Ti płynność, noc i dźwięk z ruchem. Lusterko wewnętrzne statyczne, kabina z zewnątrz uproszczona, część przełączników dekoracyjna. Odrywają się elementy wykończenia, bez symulacji ich zderzeń. Pełne UV i wnętrza zgodne wymiarowo z konkretnym rocznikiem wymagają dodatkowych danych.
 
 ### Codex · mechanizmy Puchacza · 25eef35942
 

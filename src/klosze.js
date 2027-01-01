@@ -14,11 +14,18 @@ export const KLOSZE = `
       vec3 cie=vec3(1.,.96,.88); lum+=mix(.6,1.,mij)*cie*pal*(so*(2.6+2.*bb)*(.6+.4*smoothstep(.3,-.05,u.y))+mi*(1.-so)*(.35+.9*odb.g)+ob*.5); if(i==0) lum+=vec3(1.,.90,.72)*pz*(1.4*exp(-a*a/(r*r)*7.)+.18*mi); }
     float ki=step(.1,vLt.z),kr=smoothstep(.70,.74,pd.x/L)*smoothstep(.93,.90,pd.x/L)*smoothstep(.22,.28,yy)*smoothstep(.78,.72,yy); b=mix(b,vec3(.125,.115,.105)*(.6+.7*pow(.5+.5*sin(pd.x*160.),2.)),kr*.7); lum+=vec3(1.,.27,.004)*ki*(kr*2.2+brew*step(.45,pl.x/L)*.25);
     diffuseColor.rgb=b*(smoothstep(0.,.005,br)*.9+.1); em=lum*(vPE.x>0.||ki>.05?1.:0.); pG=.50; }
-  else if(prz){ int ty=int(uLa.x+.5),st=int(uLa.y+.5),ns=int(uLa.z+.5); float zn=uLa.w, hd=vLt.x, on=step(.05,hd), mij=smoothstep(.36,.55,hd), dl=smoothstep(1.25,1.5,hd), ki=vLt.z; float pz=on*step(hd,.1); bool nieruch=vSt.w<.5; if(nieruch) on*=mij;
+  else if(prz){ int ty=int(uLa.x+.5),st=int(uLa.y+.5),ns=int(uLa.z+.5);
+    int opc=int(floor(vFl.z));
+    if(uProfil>0.){
+      if(opc>0){ty=opc==2?1:0;ns=2;}
+      else if(uProfil<1.5){ns=2;st=7;}
+    }
+    float zn=uLa.w, hd=vLt.x, on=step(.05,hd), mij=smoothstep(.36,.55,hd), dl=smoothstep(1.25,1.5,hd), ki=vLt.z; float pz=on*step(hd,.1); bool nieruch=vSt.w<.5; if(nieruch) on*=mij;
     float lz=ty==0?1.:.86, r=min(H*(ty==0?.40:ty==1?.36:ns>2?.24:.31),L/float(ns)*(ty==0?.44:.36)); r=min(r,ty==0?.085:.050); float w=clamp(H*(st==7?.055:.085),.004,.011); vec2 pd=p+g*.055,ps=p+g*.030,pl=p+g*.012;
     /* dno: czarna obudowa z żebrami, w starszych lampach jaśniejsza i gładka; ścianki boczne widać, gdy promień wychodzi poza obrys */
     vec2 za=max(max(-pd,pd-K),0.); float sc=smoothstep(.0,.004,max(za.x,za.y)); vec3 b=(ty==0?vec3(.075,.078,.082):vec3(.010,.011,.013))*(1.+1.6*clamp(pd.y/H,0.,1.)); b+=vec3(.026,.028,.032)*smoothstep(.55,.95,fract((pd.x*.8+pd.y*.45)*62.))*(1.-sc)*(ty==0?.4:1.); b=mix(b,vec3(.050,.054,.060)*(.4+.6*smoothstep(0.,.05,max(za.x,za.y))),sc);
     float so=0.,ob=0.,ha=0.,bl=0.,sw=0.,zar=0.; vec3 miska=vec3(0.),lum=vec3(0.),pil=vec3(0.); float x0=ty==0?.30:ns==1?.42:.28,x1=ty==0?.68:ns>2?.80:.62; vec3 cie=ty==0?vec3(1.,.80,.50):ty==1?vec3(.93,.97,1.):vec3(1.,.99,.96);
+    if(uProfil>0.)cie=opc==3?vec3(1.,.51,.055):opc==2?vec3(.69,.85,1.):opc==1?vec3(1.,.68,.33):vec3(1.,.98,.93);
     for(int i=0;i<4;i++){ if(i>=ns) break; float t=ns==1?.5:float(i)/float(ns-1); vec2 c=vec2(L*(ns==1?.45:mix(x0,x1,t)),H*.53),qs=ps-c,qd=p+g*.046-c; float a=length(qs),ad=length(qd),R=ty==0?r*1.05:r*1.28,th=atan(qd.y,qd.x);
       /* światła mijania po stronie zewnętrznej, drogowe po wewnętrznej; jeden klosz robi jedno i drugie */
       float pal=ns==1?1.:ty==2&&ns>2?(i<ns-1?1.:dl):(i==ns-1?1.:dl), ruch=ty==2?mij:on; float cel=pal*ruch*(1.-pz); if(i==0) pil=vec3(1.,.90,.70)*pz*(1.6*exp(-dot(qd,qd)/(r*r)*9.)+.25*smoothstep(R,0.,ad));
@@ -28,8 +35,20 @@ export const KLOSZE = `
         if(st==5){ float rg=smoothstep(w*.5+aa,w*.5-aa,abs(length(pl-c)-r*1.18))*step(-.80,(pl.y-c.y)/r); b=mix(b,vec3(.50,.51,.52),rg); lum+=vec3(1.,.95,.86)*rg*on*(ty==1?1.1:mix(2.2,.8,mij))*(1.-step(.1,ki)*step(.5,zn)); lum+=vec3(1.,.27,.004)*2.*rg*step(.1,ki)*step(.5,zn); } } }
     /* listwa świateł dziennych: kształt zależy od auta, halogeny i część ksenonów jej nie mają */
     if(ty==2&&st!=5||ty==1&&(st<5||st==7)){ vec2 u=pl/K; float dd=1e3; float dol=abs(pl.y-H*.16),gor=abs(H*.86-pl.y); if(st==0) dd=min(dol,max(abs(pl.x-L*.92),pl.y-H*.72)); else if(st==1) dd=max(gor,L*.12-pl.x); else if(st==2) dd=min(max(dol,pl.x-L*.72),max(abs(pl.x-L*.09),pl.y-H*.80)); else if(st==3) dd=min(max(abs(pl.x-L*.08),abs(pl.y-H*.5)-H*.36),max(min(dol,gor),pl.x-L*.40)); else if(st==4){ dd=max(dol,abs(fract(pl.x/L*7.)-.5)*L/7.-L*.055); } else if(st==6) dd=min(abs(pl.y-H*(.88-.72*u.x))*.92,max(abs(pl.y-H*(.60-.40*u.x))*.92,L*.42-pl.x)); else if(st==7) dd=dol; else dd=abs(fract((pl.x-pl.y*.35)/(L*.27))-.5)*L*.27+max(0.,abs(pl.y-H*.52)-H*.30)*4.;
+      if(uProfil>0.){
+        // Dolna prowadnica MK5 i łuk C wokół soczewki STI.
+        float dno=H*(.15+.28*max(0.,.26-u.x)+.62*max(0.,u.x-.73));
+        dd=abs(pl.y-dno);
+        if(uProfil>1.5)dd=min(max(dd,.28*L-pl.x),min(max(gor,.29*L-pl.x),abs(pl.x-L*.88)));
+        else dd=min(dd,max(abs(pl.x-.88*L),H*.23-pl.y));
+        w=clamp(H*.093,.006,.014);
+      }
       if(st==8) w=L*.045; float pk=smoothstep(.0,.03,u.x)*smoothstep(1.,.97,u.x),pas=smoothstep(w*.5+aa,w*.5-aa,dd)*pk; b*=1.-.55*smoothstep(w*1.6,w*.5,dd)*pk*(1.-pas); b=mix(b,vec3(.50,.51,.52),pas); lum*=1.-pas; if(ty<2) lum+=pil; float kj=step(.1,ki), jas=(1.-.6*pz)*on*mix(ty==1?1.4:2.4,zn>1.5?0.:zn>.5?.55:1.3,mij); /* po włączeniu mijania: pozycyjne przygaszone, zgaszone albo prawie bez zmian */ if(zn>.5) lum+=pas*mix(vec3(1.,.97,.92)*jas,vec3(1.,.27,.004)*2.,kj); else lum+=pas*vec3(1.,.97,.92)*jas*(1.-.75*kj); }
     if(ty==0||ty==1&&(st==5||st>8)) lum+=pil; if(!(ty==2&&zn>.5)){ /* osobny kierunkowskaz: komora przy zewnętrznym końcu, pomarańczowa żarówka */ vec2 q=(pd-vec2(L*.90,H*.52))/vec2(L*.085,H*.36); float ko=smoothstep(1.06,.94,max(abs(q.x),abs(q.y))); vec3 kk=(ty==0?vec3(.34,.16,.045):vec3(.10,.075,.055))*(.5+.9*pow(.5+.5*sin(q.x*3.+q.y*2.+g.x*4.),2.)); b=mix(b,kk,ko*.85); lum+=vec3(1.,.27,.004)*step(.1,ki)*ko*(.75+1.1*exp(-dot(q,q)*2.)); }
+    if(uProfil>0.){
+      if(ty==0&&ki<.1)lum*=mij;
+      lum=lum/(1.+.105*max(lum.r,max(lum.g,lum.b)));
+    }
     diffuseColor.rgb=b*(smoothstep(0.,.005,br)*.9+.1); em=lum*(vPE.x>0.||ki>.05?1.:0.); pG=.95; }
   else { float w=clamp(H*.11,.007,.015); vec2 pf=p+g*.016,pd=p+g*.062,pl=p+g*.008,pm=p+g*.040;
     /* komory: ścianki stoją od dna aż pod szkło, więc przy patrzeniu z boku zasłaniają sąsiednie wnętrze */
@@ -45,6 +64,15 @@ export const KLOSZE = `
     float bd=min(min(pl.y,H-pl.y),min(pl.x,L-pl.x)),od=min(H*.17,.024),dr=stl>.5?min(abs(bd-od)+step(pl.y,H*.42)*9.,abs(pl.y-hy)):abs(bd-od),rw=dr/(w*.5),rur=smoothstep(1.+aa/w*2.,1.-aa/w*2.,rw),wal=sqrt(max(0.,1.-rw*rw)); vec2 pc=pl+g*.020; float bc=min(min(pc.y,H-pc.y),min(pc.x,L-pc.x)); k*=1.-.65*smoothstep(w,w*.3,stl>.5?min(abs(bc-od)+step(pc.y,H*.42)*9.,abs(pc.y-hy)):abs(bc-od)); k=mix(k,vec3(.30,.020,.017)*(.30+.9*wal)+vec3(.30,.20,.20)*pow(wal,14.),rur);
     /* czerwone szkło przyciemnia głąb pod małym kątem, brzeg klosza jest czarny */
     k*=mix(1.,.55,clamp(length(g)*.7,0.,1.)); if(uLa.w>2.5) k=cof||kie?(uLa.w>4.5?vec3(.20,.085,.085)*(.55+.9*smoothstep(.2,.5,abs(fract(pd.x*70.)-.5)))+vec3(.10)*blk:k*1.7+vec3(.07)):vec3(.34,.008,.010)*(.45+.75*mis*ras+.5*blk)*(1.-.45*smoothstep(.012,.002,gx)); diffuseColor.rgb=k*smoothstep(.0015,.007,br)+vec3(.004); float b2=smoothstep(.001,.006,br),dn=(1.-ile)*(.35+.65*mis*ras+1.4*dio);
+    if(uProfil>0.){
+      vec2 uv=pl/K;
+      float pion=abs(pl.x-.87*L);
+      float pas=min(abs(pl.y-.82*H),abs(pl.y-H*(.16+.1*smoothstep(.22,.62,uv.x))));
+      float wzor=uProfil<1.5?min(pion,pas):min(max(pas,L*.2-pl.x),pion);
+      rur=1.-smoothstep(w*.47,w*.68+aa,wzor);
+      wal=.6+.4*rur;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.023,.013),.7*rur);
+    }
     em=b2*(vec3(1.,.040,.016)*(poz*(.10*dn*float(!cof)+2.6*rur*(.35+.65*wal))+vLt.y*float(!cof&&!kie)*(3.2*dn+.35*ile)+vLt.y*.9*rur)+vec3(1.,.27,.004)*vLt.z*float(kie)*(2.2*dn+.3*ile)+vec3(1.,.97,.90)*vLt.w*float(cof)*(3.6*dn+.5*ile)); pG=uLa.w>2.5?.45:1.25; } }
 #endif
 `;
