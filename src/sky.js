@@ -122,7 +122,7 @@ ${CHMURY}
     zdarz('daleki cień');
   };
   return { swiatla: { scena: scene, kier: far ? [sun, far] : [sun], polsf: hemi, refl: null }, get dalCzeka() { return !!far?.shadow.needsUpdate; }, chmury, dome, S, sun, hemi, snowPts: snow, dal,
-    set(id, now) { S.id = id; if (now) { S.w = { ...WEATHER[id] }; S.wet = S.w.wet; S.snow = S.w.snow; } },
+    set(id, now) { if (!WEATHER[id]) id = 'slonecznie'; /* nieznana nazwa ze starego zapisu */ S.id = id; if (now) { S.w = { ...WEATHER[id] }; S.wet = S.w.wet; S.snow = S.w.snow; } },
     update(dt, cam, focus) {
       fc = focus; S.hour = (S.hour + dt * S.speed / 60) % 24; const g = WEATHER[S.id]; for (const k of ['cl', 'ov', 'fog', 'rain', 'snow', 'wind']) S.w[k] = damp(S.w[k], g[k], .5, dt); S.wet = damp(S.wet, g.wet, g.wet > S.wet ? .2 : .05, dt); S.snow = damp(S.snow, g.snow, g.snow > S.snow ? .12 : .2, dt);
       const lat = .897, dec = .27, H = (S.hour - 12.7) / 12 * Math.PI, sy = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H), sx = -Math.cos(dec) * Math.sin(H), sz = Math.sqrt(Math.max(0, 1 - sy * sy - sx * sx)) * (Math.cos(H) * Math.cos(dec) * Math.sin(lat) - Math.sin(dec) * Math.cos(lat) > 0 ? 1 : -1); u.sun.value.set(sx, sy, sz).normalize(); const el = S.elev = Math.asin(sy) * 180 / Math.PI;

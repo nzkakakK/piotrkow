@@ -4,7 +4,7 @@ export const pad = { on: false, t: -1e9, znaki: null };
 /* mocny i słaby silnik 0..1, czas w ms; gdy pad tego nie umie, nic się nie dzieje */
 export function drgaj(mocno, lekko, ms) { if (!pad.on) return; const a = first()?.vibrationActuator; a?.playEffect?.('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: Math.min(1, mocno), weakMagnitude: Math.min(1, lekko) })?.catch?.(() => {}); }
 const seen = e => e.offsetParent !== null && !e.disabled && e.getClientRects().length;
-const okno = () => $('#tlot') && !$('#tlot').hidden ? $('#tlot') : !$('#auto').hidden ? $('#auto') : !$('#shop').hidden ? $('#shop') : !$('#mapa').hidden ? $('#mapa') : !document.body.classList.contains('play') && !$('#menu').hidden ? $('#menu') : null;
+const okno = () => $('#lotmenu') && !$('#lotmenu').hidden ? $('#lotmenu') : $('#tlot') && !$('#tlot').hidden ? $('#tlot') : !$('#auto').hidden ? $('#auto') : !$('#shop').hidden ? $('#shop') : !$('#mapa').hidden ? $('#mapa') : !document.body.classList.contains('play') && !$('#menu').hidden ? $('#menu') : null;
 let prev = {}, rep = 0, dir = '';
 const lista = o => [...o.querySelectorAll('button,input,select,summary')].filter(seen);
 /* najbliższy element w kierunku ruchu: liczy się odległość, a bardziej odchylenie w bok */
