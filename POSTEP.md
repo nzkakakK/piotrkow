@@ -6,6 +6,16 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · płynność podczas jazdy przez miasto · 11e9efe672
+
+- Po 4a180d939c właściciel nadal obserwował spadki poniżej 30 FPS z limitem i bez. Cel to ograniczenie długich klatek przy szybkim przejeździe i w ruchu. Nie potwierdziliśmy, że jedyną przyczyną jest doczytywanie.
+- src/core.js, kafelDane.js, kafelTlo.js, watek.js i world.js. Dedykowany wątek pobiera kafle, rozpakowuje warstwy, odczytuje WebP, oblicza brzeg wody, pozycje i normalne gruntu. Przekazuje bufory bez kopiowania. Przy braku obsługi lub awarii pozostaje ścieżka lokalna. Blachy mają osobny wątek. Tworzenie obiektów Three.js i wysyłka na GPU pozostają na głównym wątku.
+- src/teren.js, world.js, budzetKlatki.js, main.js. Mniejsze kroki przy budowie obiektów i dopasowaniu do terenu, mniej krótkotrwałych tablic. Czas na doczytywanie uwzględnia bieżącą pracę, przewidywany koszt reszty klatki i rezerwę przez pięć klatek po spadku. Pojedyncza operacja GPU lub krok generatora nadal może przekroczyć budżet. Bez zmian skali obrazu, jakości materiałów i gęstości ruchu.
+- src/limitKlatek.js i main.js. Opcjonalne 40 FPS w ustawieniach i parametr ?limit=40 (także 0, 30). Na 60 Hz przy idealnej pracy wypada na przemian ok. 16,7 i 33,3 ms. Domyślnego limitu nie zmieniałem. src/przyciecia.js pokazuje w Esc → Testy liczbę odstępów powyżej 34 ms od resetu poza okresem wyciszenia i czas CPU obsługi kolejki miasta.
+- Testy limitKlatek.mjs, przyciecia.mjs, plynna_trasa.mjs oraz kafle_tlo.cjs przeszły. Test wykrył brak rozmiaru przy dekodowaniu WebP, poprawione. Zgodność ścieżek lokalnej i w tle dla 3_1, 4_2, 5_2, 10_2 oraz kontrola bez Worker.
+- Chromium, node tools/kafle_tlo.cjs --czas, po zakończeniu testu gry. Mediana z 6 serii po cztery kafle, suma czasu zadań głównego wątku (CDP TaskDuration) 193,3 ms lokalnie i 23,1 ms w tle. Z równolegle zamykanym Chromium wyniki 578,6 i 65,5 ms. Dotyczy samego przygotowania danych, bez rysowania, nie jest to czas klatki. Start gry w Chromium SwiftShader 640×306, dworzec, Ultra, limit 40, 26 aut ruchu, WebGL bez błędu.
+- Na GTX 1050 Ti porównać dworzec → Słowackiego → rynek przy pełnym ruchu, z limitem 40 i bez. Sprawdzić odsetek klatek >34 ms, p99 GPU, ruchu i kolejki miasta oraz czy kafle nadążają. Brak pomiaru na docelowej karcie i gwarancji dolnego progu FPS.
+
 ### Codex · teren, dalsze drzewa, potok obrazu i bufory aut · 4a180d939c
 
 - Po 24ab18714b właściciel nie odczuł poprawy FPS i zgłosił możliwe pogorszenie obrazu. Nie udało się potwierdzić przyczyny pogorszenia. Poprzedni pomiar ruchu nie obejmował GPU. Obecne zmiany dotyczą całego miasta. Bez zmian skali 100%, ustawień Ultra, ruchu, progów LOD, zasięgu, MSAA, TAA, jasności i liczby próbek cieni.

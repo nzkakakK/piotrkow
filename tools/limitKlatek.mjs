@@ -21,3 +21,19 @@ assert.deepEqual([0, 50, 66.67, 83.33, 300, 316.67, 333.33].map(t => rysuj(t, 30
   [true, true, false, true, true, false, true]);
 assert.ok(rysuj(340, 0) && rysuj(345, 0) && rysuj(350, 30));
 assert.ok(!rysuj(365, 30));
+import { budzetKlatki } from '../src/budzetKlatki.js';
+for(const hz of [60,75,90,120,144,165,240]){
+  const klatka=limitKlatek();
+  let n=0;
+  for(let i=0;i<60*hz;i++) if(klatka(i*1000/hz,40))n++;
+  console.log(hz,'Hz, limit 40',n/60);
+  assert.ok(Math.abs(n-2400)<=2);
+}
+const b=budzetKlatki();
+b.zacznij(100,30,.033);
+assert.equal(b.ile(101),3.5);
+assert.equal(b.ile(124),.35);
+b.zacznij(200,40,.050);
+assert.equal(b.ile(201),.7);
+for(let i=0;i<5;i++)b.po(10);
+assert.equal(b.ile(201),3.5);

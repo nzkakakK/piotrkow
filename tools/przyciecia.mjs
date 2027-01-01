@@ -49,3 +49,11 @@ for (let i = 0; i < 100; i++) {
 }
 assert.match(dziennik.tekst(), /Ruch i piesi .*zwykle 2.0.*co 100. 7.0/);
 assert.match(dziennik.tekst(), /Przygotowanie kadru .*zwykle 3.0/);
+
+dziennik.czysc();
+for (let i = 0; i < 100; i++) {
+  CZAS.kafel = 1.5;
+  klatka(i < 3 ? .05 : .033333);
+}
+assert.match(dziennik.tekst(), /Powyżej 34 ms: 3 z 100/);
+assert.match(dziennik.tekst(), /Doczytywanie miasta .*zwykle 1.5/);

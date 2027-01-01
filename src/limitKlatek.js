@@ -6,12 +6,12 @@ export function limitKlatek() {
     if (!fps) { limit = 0; return true; }
     const okres = 1000 / fps;
     // Po pauzie lub zbyt długiej klatce nie nadrabiaj serią krótkich klatek.
-    if (limit !== fps || t - termin >= okres * .49) {
+    if (limit !== fps || t - termin >= Math.max(16, okres * .48)) {
       limit = fps;
       termin = t + okres;
       return true;
     }
-    if (t + .75 < termin) return false; // tolerancja zaokrąglenia czasu rAF
+    if (t + 1.5 < termin) return false; // tolerancja zaokrąglenia czasu rAF
     termin += okres;
     return true;
   };
