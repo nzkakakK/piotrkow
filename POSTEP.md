@@ -6,6 +6,14 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · Puchacz i teren z powietrza · 21eb02c86e
+
+- Właściciel potwierdził 45–60 FPS w jeździe przed tym etapem. Nowe zadanie obejmuje grafikę lotu. Bez zmian w obliczeniach fizyki, sterowaniu i zasięgu miasta.
+- src/lotnictwo/modelPuchacz.js i wykonczenie.js. Zachowane bryły SZD-50-3, poprawiona kolejność przekrojów na końcówce. Odbicie nieba zależne od kierunku patrzenia, ograniczony refleks słoneczny, gęstsza siatka osłony, pasy na skrzydłach i ogonie, kontrastowe spody lotek. Proceduralna tkanina, rękawice, słuchawki, oprawy zegarów i śruby. wskazniki.js generuje stałą fakturę tablicy raz. Bez zewnętrznych modeli i zdjęć.
+- Animacja nadal bierze dane z symulacji i powtórek. Lekkie uwydatnienie małych ruchów, bez dawnego przekraczania zakresu lotek na końcach. Ustawienie głowy zależy od czasu. Płyty hamulców rozkładają się od profilu skrzydła, przeliczane tylko przy zmianie położenia. To wizualne przybliżenie mechanizmu.
+- src/mapaLotu.js i world.js. Priorytet najbliższego zdjęcia i kierunku kamery, progi 65/48 m, jedna inicjalizacja tekstury na krok, osobne współrzędne pola, łagodne przejście przy brzegach i w oddali. Pozostają dotychczasowe zdjęcia data/l.
+- Sprawdzono sh tools/stery.sh szybowiec.mjs oraz mapaLotu.mjs (symulowane pobieranie). tools/puchacz_kadr.mjs zbudować przez esbuild dla przeglądarki i wczytać w pustym dokumencie. Sprawdza wychylenia, a window.kadr(0–3, lotki, ham) zwraca render. Sprawdzono cztery kadry WebGL w Chromium SwiftShader. Brak pełnego przelotu przez granice zdjęć na GTX 1050 Ti. Do oceny w grze czytelność małych wychyleń, kabina pod słońce i przejście z wysokości do lądowania.
+
 ### Codex · harmonogram klatek i przegląd materiałów · 3f902d6d2b
 
 - Po 11e9efe672 właściciel odczuł niewielką poprawę. Limit 30 najrówniejszy, czasem 26–27 FPS. Brak dowodu, że winny jest sterownik. WebGL już prosi o high-performance, skala automatyczna pozostaje 100%.

@@ -16,9 +16,29 @@ export const TARCZE = {
   g(x, r, d) { tarcza(x, r); const a = n => Math.PI + (n - 1) / 6 * 270 * st; luk(x, r, a(-2.65), a(5.3), '#2f9e4f', .04); kreski(x, r, 0, a(5.3), a(5.3), .18, .03, '#e23b2e'); kreski(x, r, 0, a(-2.65), a(-2.65), .18, .03, '#e23b2e'); for (let n = -2; n <= 6; n++) { kreski(x, r, 0, a(n), a(n), .12, .018); txt(x, n, Math.cos(a(n)) * r * .6, Math.sin(a(n)) * r * .6, r * .17); } txt(x, 'g', r * .28, r * .3, r * .16, '#b9bcb6'); igla(x, r, a(Math.max(-3, Math.min(6.4, d.nMax))), .6, '#d8a13a', .02); igla(x, r, a(Math.max(-3, Math.min(6.4, d.n)))); },
 };
 export function rysuj(x, k, u, v, r, d) { x.save(); x.translate(u, v); TARCZE[k](x, r, d); x.restore(); }
-/* tablica przyrządów 1024 × 700 */
+/* Stała, proszkowana powłoka bez losowania nowego szumu w każdej klatce. */
+let podklad;
+function blacha() {
+  const c=document.createElement('canvas');
+  c.width=1024; c.height=700;
+  const x=c.getContext('2d'), a=x.createImageData(1024,700);
+  let seed=3050;
+  for(let i=0;i<a.data.length;i+=4){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const y=i/(4*1024*700), v=33+10*Math.sin(y*3.9)+(seed>>>28)*.55;
+    a.data[i]=v-4; a.data[i+1]=v; a.data[i+2]=v+3; a.data[i+3]=255;
+  }
+  x.putImageData(a,0,0);
+  for(const [u,v,r] of [[190,190,168],[546,190,168],[850,205,150],[170,520,125],[440,530,125],[700,540,118]]){
+    const g=x.createRadialGradient(u,v+6,r-6,u,v+6,r+22);
+    g.addColorStop(0,'#000c'); g.addColorStop(1,'#0000');
+    x.fillStyle=g; x.fillRect(u-r-24,v-r-24,2*r+48,2*r+56);
+  }
+  return c;
+}
+
 export function tablica(x, d) {
-  x.fillStyle = '#26292b'; x.fillRect(0, 0, 1024, 700); x.fillStyle = '#1b1d1f'; for (const [u, v] of [[24, 24], [1000, 24], [24, 676], [1000, 676]]) { x.beginPath(); x.arc(u, v, 9, 0, P2); x.fill(); }
+  x.drawImage(podklad ||= blacha(),0,0); x.fillStyle = '#1b1d1f'; for (const [u, v] of [[24, 24], [1000, 24], [24, 676], [1000, 676]]) { x.beginPath(); x.arc(u, v, 9, 0, P2); x.fill(); }
   rysuj(x, 'predkosc', 190, 190, 168, d); rysuj(x, 'wario', 546, 190, 168, d); rysuj(x, 'wysokosc', 850, 205, 150, d); rysuj(x, 'kula', 170, 520, 125, d); rysuj(x, 'busola', 440, 530, 125, d); rysuj(x, 'g', 700, 540, 118, d);
   x.fillStyle = '#e9e8dc'; x.fillRect(840, 400, 160, 220); x.textAlign = 'left'; ['VNE 215', 'VRA 160', 'VA  150', 'VW  110', 'DOSK. 85', 'MIN  75'].forEach((t, i) => txt(x, t, 852, 424 + i * 34, 25, '#17191a', 'left')); txt(x, 'SP-3050', 512, 684, 24, '#d8dad4');
 }
