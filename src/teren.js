@@ -7,7 +7,7 @@ const at = (i, j) => D.h[clamp(j, 0, D.nz - 1) * D.nx + clamp(i, 0, D.nx - 1)];
 function relM(x, z) { const X = clamp((x - D.x) / D.g, 0, D.nx - 1.0001), Z = clamp((z - D.z) / D.g, 0, D.nz - 1.0001), i = X | 0, j = Z | 0, u = X - i, v = Z - j, a = at(i, j), c = at(i + 1, j + 1), b = u >= v ? at(i + 1, j) : at(i, j + 1); return u >= v ? a + u * (b - a) + v * (c - b) : a + v * (b - a) + u * (c - b); }
 /* okolica poza miastem: wysokości co 200 m. Przy granicy miasta przechodzą łagodnie w jego dokładną siatkę. Cieniowanie miasta o nich nie wie, rysuje je tylko okolice.js */
 export const OK = { nx: 0, nz: 0, x: 0, z: 0, g: 200, h: null, b: null };
-export function setOkolice({ buf, at: o, head: h }, b) { const q = new Int16Array(buf.slice(o, o + h.nx * h.nz * 2)), H = new Float32Array(q.length); for (let i = 0; i < q.length; i++) H[i] = q[i] / 10; Object.assign(OK, h, { h: H, b }); }
+export function setOkolice({ buf, at: o, head: h }, b) { const q = new Int16Array(buf.slice(o, o + h.nx * h.nz * 2)), H = new Float32Array(q.length); for (let i = 0; i < q.length; i++) H[i] = q[i] / 10; Object.assign(OK, h, { h: H, b }); const x = new T.DataTexture(H, h.nx, h.nz, T.RedFormat, T.FloatType); x.needsUpdate = true; U.uOk.value = x; U.uOkB.value.set(h.x, h.z, h.g, 1); U.uOkR.value.set(...b); }
 export function relH(x, z) {
   const b = OK.b; if (!b || x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3]) return relM(x, z); const d = Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3])), X = clamp((x - OK.x) / OK.g, 0, OK.nx - 1.001), Z = clamp((z - OK.z) / OK.g, 0, OK.nz - 1.001), i = X | 0, j = Z | 0, u = X - i, v = Z - j, k = j * OK.nx + i, H = OK.h; const e = (u >= v ? H[k] + u * (H[k + 1] - H[k]) + v * (H[k + OK.nx + 1] - H[k + 1]) : H[k] + v * (H[k + OK.nx] - H[k]) + u * (H[k + OK.nx + 1] - H[k + OK.nx])); const t = clamp(d / 1600, 0, 1), w = t * t * (3 - 2 * t); return relM(x, z) * (1 - w) + e * w;
 }
@@ -31,12 +31,12 @@ export function setRelief({ buf, at: o, head: h }) {
 }
 /* ---------- cieniowanie: wspólne fragmenty wszystkich materiałów ---------- */
 export const RGLSL = `
-uniform highp sampler2D uRel; uniform highp vec4 uRelB;
+uniform highp sampler2D uRel,uOk; uniform highp vec4 uRelB,uOkB,uOkR;
 ivec2 relRozmiar(){
   ivec2 n=textureSize(uRel,0);
   return ivec2(n.x,n.y/2);
 }
-float relH(highp vec2 p){
+float relM(highp vec2 p){
   ivec2 m=relRozmiar()-1;
   highp vec2 q=clamp((p-uRelB.xy)/uRelB.z,vec2(0.),vec2(m));
   ivec2 i=min(ivec2(q),m-1);
@@ -45,13 +45,20 @@ float relH(highp vec2 p){
   if(f.x>=f.y) return h.x+f.x*(h.y-h.x)+f.y*(h.w-h.y);
   return h.x+f.y*(h.z-h.x)+f.x*(h.w-h.z);
 }
-vec2 relG(highp vec2 p){ ivec2 m=relRozmiar()-1; highp vec2 q=clamp((p-uRelB.xy)/uRelB.z,vec2(0.),vec2(m)); ivec2 i=min(ivec2(q),m-1); vec2 f=q-vec2(i); i.y+=m.y+1; return mix(mix(texelFetch(uRel,i,0).yz,texelFetch(uRel,i+ivec2(1,0),0).yz,f.x),mix(texelFetch(uRel,i+ivec2(0,1),0).yz,texelFetch(uRel,i+1,0).yz,f.x),f.y); }
+// Poza granicą miasta: wysokości co 200 m, przy granicy przejście na odcinku 1,6 km, tak samo jak relH w JS.
+float relO(highp vec2 p, float a, highp float d){
+  ivec2 m=textureSize(uOk,0)-1; highp vec2 q=clamp((p-uOkB.xy)/uOkB.z,vec2(0.),vec2(m)-.001); ivec2 i=ivec2(q); highp vec2 f=q-vec2(i);
+  highp float h0=texelFetch(uOk,i,0).r, h3=texelFetch(uOk,i+1,0).r, h1=f.x>=f.y?texelFetch(uOk,i+ivec2(1,0),0).r:texelFetch(uOk,i+ivec2(0,1),0).r;
+  highp float e=f.x>=f.y?h0+f.x*(h1-h0)+f.y*(h3-h1):h0+f.y*(h1-h0)+f.x*(h3-h1); return mix(a,e,smoothstep(0.,1600.,d));
+}
+float relH(highp vec2 p){ float a=relM(p); if(uOkB.w<.5) return a; highp float d=length(max(max(uOkR.xy-p,p-uOkR.zw),vec2(0.))); return d>0.?relO(p,a,d):a; }
+vec2 relG(highp vec2 p){ if(uOkB.w>.5&&(p.x<uOkR.x||p.y<uOkR.y||p.x>uOkR.z||p.y>uOkR.w)){ return vec2(relH(p+vec2(60.,0.))-relH(p-vec2(60.,0.)),relH(p+vec2(0.,60.))-relH(p-vec2(0.,60.)))/120.; }  ivec2 m=relRozmiar()-1; highp vec2 q=clamp((p-uRelB.xy)/uRelB.z,vec2(0.),vec2(m)); ivec2 i=min(ivec2(q),m-1); vec2 f=q-vec2(i); i.y+=m.y+1; return mix(mix(texelFetch(uRel,i,0).yz,texelFetch(uRel,i+ivec2(1,0),0).yz,f.x),mix(texelFetch(uRel,i+ivec2(0,1),0).yz,texelFetch(uRel,i+1,0).yz,f.x),f.y); }
 `;
 const C = T.ShaderChunk; C.common += '\n#ifdef USE_RELIEF' + RGLSL + '#endif\n';
 C.project_vertex = C.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;', 'float rdy=relH((modelMatrix*mvPosition).xz); mvPosition = modelViewMatrix * mvPosition; mvPosition.xyz+=viewMatrix[1].xyz*rdy;');
 C.worldpos_vertex = C.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;', 'worldPosition = modelMatrix * worldPosition; worldPosition.y+=rdy;');
 if (!C.project_vertex.includes('rdy') || !C.worldpos_vertex.includes('rdy')) throw new Error('Nieznana wersja biblioteki 3D');
-export const relU = s => { s.uniforms.uRel = U.uRel; s.uniforms.uRelB = U.uRelB; s.vertexShader = '#define USE_RELIEF\n' + s.vertexShader; };
+export const relU = s => { s.uniforms.uRel = U.uRel; s.uniforms.uRelB = U.uRelB; s.uniforms.uOk = U.uOk; s.uniforms.uOkB = U.uOkB; s.uniforms.uOkR = U.uOkR; s.vertexShader = '#define USE_RELIEF\n' + s.vertexShader; };
 /* materiały bez własnej łatki dostają mapę wysokości automatycznie; łatki z core.js i cienie wołają relU same */
 T.Material.prototype.onBeforeCompile = function (s) { relU(s); };
 /* odrzucanie niewidocznych siatek musi znać prawdziwą wysokość */

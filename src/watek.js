@@ -1,7 +1,11 @@
 import { zagesc } from './zageszczanie.js';
-import { daneKafla } from './kafelDane.js';
+import { daneKafla } from './kafelDane.js'; import { daneSwiata } from './swiatKafel.js';
 
-onmessage = async ({data:{i,q,kafel}}) => {
+onmessage = async ({data:{i,q,kafel,swiat}}) => {
+  if (swiat) {
+    try { const d = await daneSwiata(swiat.i, swiat.j, swiat.n, swiat.baza), g = d.grunt[0]; postMessage({i,kafel:d}, [d.bin.buf,d.ids.buffer,d.light.buffer,d.brzeg.buffer,d.lak.buffer,g.a.buffer,g.n.buffer,g.la.buffer,g.ix.buffer,...(d.sat?[d.sat.buffer]:[])]); } catch (e) { postMessage({i,kafel:null,blad:String(e?.message||e)}); }
+    return;
+  }
   if (!kafel) {
     const r = zagesc(q);
     postMessage({i,r}, [r.P.buffer,r.N.buffer,r.A.buffer,r.H.buffer,r.C.buffer,r.W.buffer,r.S.buffer,r.I.buffer]);

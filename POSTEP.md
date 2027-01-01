@@ -1,5 +1,16 @@
 # Piotrków — stan prac dla Claude’a i Codexa
 
+## Cała mapa w standardzie miasta (1.01.2027)
+
+- Poza granicą miasta nie ma już ściany. Cały obszar ok. 102 x 77 km ma prawdziwe kafle 400 x 400 m, po których można jeździć i chodzić. Koniec świata leży na granicy dużej mapy (`ZAKRES` w `src/okolice.js`).
+- Gotowe kafle jak w `data/c` ważyłyby ok. 3 GB. Zamiast nich jest `data/w/i_j.bin.gz` (3,2 x 3,2 km, razem ok. 31 MB): obrysy domów z typem i wysokością, podział gruntu (jezdnia, krawężnik, chodnik, parking, plac, woda, trawa), osie dróg, las, miejsca postojowe, przystanki, przejścia, linie energetyczne, szyldy sieci. Tworzy je `tools/swiat.py` z danych Overture.
+- `src/swiatKafel.js` w wątku `watek.js` składa z nich kafel w tym samym układzie co `data/c` (ok. 0,1 s), a `make()` w `src/world.js` traktuje go jak miejski: ten sam materiał elewacji, balkony, witryny, płoty, drzewa, latarnie, auta przy ulicy i kolizje. `src/swiatBryly.js` to odpowiednik ścian i dachów z `tools/kafel.py`.
+- Barwa pól bierze się ze zdjęcia satelitarnego (`uSat`), z bliska nakłada się na nią faktura trawy. Uprawy i kępy drzew odczytywane są z barwy zdjęcia, duże lasy z mapy.
+- Wysokość terenu poza miastem znają teraz wszystkie materiały (`relO` w `src/teren.js`), z tym samym przejściem co w JS.
+- Mapa w grze obejmuje całość (`data/w/mapa.webp`, `nazwy.json.gz`); na ekranie jazdy pojawia się nazwa miejscowości; start i przeniesienie działają w każdym punkcie.
+- Czego jeszcze nie ma poza miastem: ruchu aut i pieszych, trasy po drogach w nawigacji, wiaduktów (skrzyżowania dwupoziomowe są płaskie), znaków i sygnalizacji. Wygląd domu dobierany jest z typu i obrysu, nie ze zdjęć.
+- Aby poprawić wybrane miejsce, zmień regułę w `typ()` (`tools/swiat.py`) i uruchom `TYLKO=i,j python3 tools/swiat.py <katalog>`.
+
 ## Podział pracy po rozszerzeniu pilotażu
 
 - **Codex** odpowiada za grafikę, optymalizację, modele, animacje wizualne i dźwięk.

@@ -14,7 +14,7 @@ export function createDrob(root, Q) {
     const l = new T.Mesh(g, m); l.frustumCulled = false; l.receiveShadow = true; root.add(l); }
   { /* powietrze */
     const n = Q.dal ? 260 : 90, r = rng(5), g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3).map(() => r()), 3)); g.setAttribute('s', new T.BufferAttribute(new Float32Array(n).map(() => r()), 1));
-    const H = { value: 800 }, m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uTime: U.uTime, uCam: U.uCam, uCamR: U.uCamR, uSun: U.uSun, uGlow: U.uGlow, uNight: U.uNight, uWet: U.uWet, uSnow: U.uSnow, uWind: U.uWind, uSurf: U.uSurf, uB: U.uB, uAuto: U.uAuto, uUnd: U.uUnd, uRel: U.uRel, uRelB: U.uRelB, H }, vertexShader: `#define USE_RELIEF
+    const H = { value: 800 }, m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uTime: U.uTime, uCam: U.uCam, uCamR: U.uCamR, uSun: U.uSun, uGlow: U.uGlow, uNight: U.uNight, uWet: U.uWet, uSnow: U.uSnow, uWind: U.uWind, uSurf: U.uSurf, uB: U.uB, uAuto: U.uAuto, uUnd: U.uUnd, uRel: U.uRel, uRelB: U.uRelB, uOk: U.uOk, uOkB: U.uOkB, uOkR: U.uOkR, H }, vertexShader: `#define USE_RELIEF
 #include <common>
 attribute float s; uniform float uTime,uNight,uWet,uSnow,uWind,uUnd,H; uniform vec3 uCam,uCamR,uSun,uGlow; uniform sampler2D uSurf; uniform vec4 uB,uAuto; varying vec3 vC;
       void main(){ vec3 B=vec3(26.,9.,26.); vec3 q=position*B+vec3(uTime*.35*uWind+sin(uTime*.4+s*40.)*.8,sin(uTime*.3+s*70.)*.7+uTime*.05,cos(uTime*.35+s*50.)*.8); q=uCam+(fract((q-uCam)/B)-.5)*B; float id=texture2D(uSurf,(q.xz-uB.xy)/uB.zw).r*255., gr=step(10.5,id)*step(id,13.5); vec3 V=normalize(q-uCam); float d=length(q-uCam);
