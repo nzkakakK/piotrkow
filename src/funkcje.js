@@ -1,4 +1,6 @@
 // Ruchome elementy i funkcje aut: klapa, maska, drzwi, burta, roleta, dach, spojler, pneumatyka, przyklęk, pokaz świateł. Elementy są wycinane z siatki danego auta, a otwory mają policzoną głębię.
+import {lampy} from './prezentacja/osprzet.js';
+import {pilotaz} from './prezentacja/stan.js';
 import { T, patch, U, clamp } from './core.js';
 const V = (x, y, z) => new T.Vector3(x, y, z), M = () => new T.Matrix4(), gladko = t => t * t * (3 - 2 * t), PI_ = Math.PI;
 /* wnętrze otworu: promień od kamery wpada przez szczelinę do prostopadłościanu i trafia w ścianę albo w sprzęt. Sprzęt to pole odległości liczone w metrach od tylnej krawędzi podłogi (x do przodu, y w górę, z w bok), więc ma prawdziwą głębię i cienie w zakamarkach.
@@ -46,7 +48,7 @@ export const ZAWIAS = ['Normalne', 'Podniesione', 'Obniżone'];
 export function funkcjeAuta(k, el) {
   if (k === 'autobus' || k === 'citaro') return [['przyklek', 'Przyklęk na przystanku']]; if (BEZ.has(k)) return []; const l = [];
   if (k === 'cybert') l.push(['roleta', 'Roleta paki'], ['burta', 'Tylna burta']); else if (PIKAP.has(k)) l.push(['burta', 'Tylna burta']); else if (VAN.has(k)) l.push(['tylne', 'Tylne drzwi'], ['boczne', 'Drzwi przesuwne']); else if (k === 'ttcab') l.push(['dach', 'Dach'], ['bagaznik', 'Bagażnik']); else l.push(['bagaznik', 'Bagażnik']);
-  if (k === 'maluch') l.length = 0, l.push(['bagaznik', 'Klapa silnika'], ['maska', 'Bagażnik z przodu']); else l.push(['maska', el && PRZOD_BAG.has(k) ? 'Przedni bagażnik' : 'Maska']); if (SPOJLER.has(k)) l.push(['spojler', 'Spojler']); if (POZIOM.has(k)) l.push(['poziom', 'Wysokość zawieszenia']); if (POKAZ.has(k)) l.push(['pokaz', 'Pokaz świateł']); l.push(['drzwiL', 'Drzwi kierowcy'], ['drzwiP', 'Drzwi pasażera'], ['szyby', 'Szyby boczne']); return l;
+  if (k === 'maluch') l.length = 0, l.push(['bagaznik', 'Klapa silnika'], ['maska', 'Bagażnik z przodu']); else l.push(['maska', el && PRZOD_BAG.has(k) ? 'Przedni bagażnik' : 'Maska']); if (SPOJLER.has(k)) l.push(['spojler', 'Spojler']); if (POZIOM.has(k)) l.push(['poziom', 'Wysokość zawieszenia']); if (POKAZ.has(k)) l.push(['pokaz', 'Pokaz świateł']); l.push(['drzwiL', 'Drzwi kierowcy'], ['drzwiP', 'Drzwi pasażera'], ['szyby', 'Szyby boczne']); if(pilotaz(k)) l.push(['wycieraczki','Wycieraczki'],['lustra','Lusterka'],['wlew','Klapka wlewu'],['optyka','Typ reflektorów']); return l;
 }
 export function createFunkcje(scene, fleet, { toast, dzwiek }) {
   const CZ = new Map(), widoczne = new Set();
@@ -54,8 +56,24 @@ export function createFunkcje(scene, fleet, { toast, dzwiek }) {
   /* opis cięcia: płaszczyzny (wartość >= 0 zostaje), filtr trójkątów, położenie osi i sposób ruchu */
   function opis(k, id, t) {
     const L = t.hl, w = t.hw, H = t.top, sz = t.szyba, tab = t.tab?.[1] || [-L, .8, 0], pas = t.belt, zw = q => Math.abs(q[2]);
-    if (id === 'maska') { const x0 = Math.min(sz[1] + .06, L - .75), z = w * .80, lagm = ['grandtour', 'laguna3', 'lagunac'].includes(k), zm = x => { const u = x - t.w[0]; return u > .60 ? .56 - (u - .60) * .30 : u > .15 ? .735 - (u - .15) * .39 : .745; }; /* Laguna: cięcie po szczelinie maski, lampy i zderzak zostają */ if (lagm) return { lim: [q => q[0] - x0, q => zm(q[0]) - zw(q), q => q[1] - .702], f: p => p[0][4] > .12 && p[0][12] !== 1 && p[0][12] !== 5 && p[0][12] !== 14, os: P => V(x0, max(P.filter(q => q[0] < x0 + .12), 1), 0), rot: [0, 0, 1], kat: 1.02, box: [V(x0 - .02, .30, -z), V(L - .16, pas + .03, z)], typ: 1, kol: [.040, .041, .043] }; return { lim: [q => q[0] - x0, q => L - .10 - q[0] - Math.max(0, zw(q) - w * .4) * .45, q => z - zw(q), q => q[1] - .5], f: p => p[0][4] > .35 && p[0][12] !== 1, os: P => V(x0, max(P.filter(q => q[0] < x0 + .12), 1), 0), rot: [0, 0, 1], kat: 1.02, box: [V(x0 - .02, .30, -z), V(L - .16, pas - .02, z)], typ: t.elek ? 2 : 1, kol: t.elek ? [.05, .052, .056] : [.040, .041, .043] }; }
+    if (id === 'maska') { const x0 = Math.min(sz[1] + .06, L - .75), z = w * .80, lagm = ['grandtour', 'laguna3', 'lagunac'].includes(k), zm = x => { const u = x - t.w[0]; return u > .60 ? .56 - (u - .60) * .30 : u > .15 ? .735 - (u - .15) * .39 : .745; }; /* Laguna: cięcie po szczelinie maski, lampy i zderzak zostają */ if(pilotaz(k)){
+      const sti=k==='wrxsti', x=sti?1.094:1.291;
+      return {lim:[q=>q[0]-x,q=>L-.135-q[0]-.48*Math.max(0,zw(q)-.36),
+        q=>.691-zw(q),q=>q[1]-(sti?.81:.838)],
+        f:p=>p[0][4]>.13&&(p[0][12]===0||sti&&p[0][12]===3&&zw(p[0])<.33),
+        os:P=>V(x,max(P.filter(q=>q[0]<x+.13),1),0),rot:[0,0,1],kat:1.02,
+        box:[V(x-.02,.3,-z),V(L-.16,pas-.02,z)],typ:1,kol:[.04,.041,.043]};
+    }
+    if (lagm) return { lim: [q => q[0] - x0, q => zm(q[0]) - zw(q), q => q[1] - .702], f: p => p[0][4] > .12 && p[0][12] !== 1 && p[0][12] !== 5 && p[0][12] !== 14, os: P => V(x0, max(P.filter(q => q[0] < x0 + .12), 1), 0), rot: [0, 0, 1], kat: 1.02, box: [V(x0 - .02, .30, -z), V(L - .16, pas + .03, z)], typ: 1, kol: [.040, .041, .043] }; return { lim: [q => q[0] - x0, q => L - .10 - q[0] - Math.max(0, zw(q) - w * .4) * .45, q => z - zw(q), q => q[1] - .5], f: p => p[0][4] > .35 && p[0][12] !== 1, os: P => V(x0, max(P.filter(q => q[0] < x0 + .12), 1), 0), rot: [0, 0, 1], kat: 1.02, box: [V(x0 - .02, .30, -z), V(L - .16, pas - .02, z)], typ: t.elek ? 2 : 1, kol: t.elek ? [.05, .052, .056] : [.040, .041, .043] }; }
     if (id === 'bagaznik') { const lag = ['grandtour', 'laguna3', 'lagunac'].includes(k), bz = lag ? q => (q[1] > 1.05 ? .705 : .626) - zw(q) : q => w * .77 - zw(q); /* Laguna: cięcie po szczelinie klapy, lampy zostają na błotnikach */
+      if(k==='wrxsti'){
+        // Stałe skrzydło podnosi się razem z pokrywą. Oś poniżej skrzydła.
+        const x=-1.695;
+        return {lim:[q=>x-q[0],q=>q[1]-.733,q=>(q[1]>1.055?.84:.535)-zw(q)],
+          f:p=>p[0][12]!==1&&(p[0][1]>1.055||p[0][4]>.18||p[0][3]<-.22),
+          os:()=>V(x,1.044,0),rot:[0,0,-1],kat:1.04,
+          box:[V(-L+.072,.412,-.526),V(x+.4,1.014,.526)],typ:0,kol:[.05,.05,.054]};
+      }
       if (k === 'lagunac') { const xk = t.w[1] - .40, y0 = .672; return { lim: [q => xk - q[0], q => q[1] - y0, q => .612 - Math.max(0, .78 - q[1]) * .5 - zw(q)], f: p => (p[0][4] > .3 || p[0][3] < -.22) && Math.abs(p[0][5]) < .8, os: P => V(xk, max(P.filter(q => q[0] > xk - .10), 1), 0), rot: [0, 0, -1], kat: 1.25, box: [V(-L + .06, .38, -w * .70), V(-L + .98, 1.04, w * .70)], typ: 0, kol: [.050, .050, .054] }; }
       if (k === 'laguna3') { const y0 = .575, xk = -1.45; return { lim: [q => xk - q[0], q => q[1] - y0, q => (q[1] > 1.05 ? .70 - Math.max(0, q[1] - 1.13) * .42 : .626) - zw(q)], f: p => (p[0][4] > .3 || p[0][3] < -.22) && Math.abs(p[0][5]) < .75, os: P => V(max(P, 0), max(P, 1), 0), rot: [0, 0, -1], kat: .98, box: [V(-L + .06, .40, -w * .70), V(-L + 1.05, 1.16, w * .70)], typ: 0, kol: [.050, .050, .054] }; } /* piąte drzwi razem z szybą */
       const tyl = sz[0] + L < .36, z = w * .77; if (tyl) { const y0 = Math.max(.56, tab[1] - .17); return { lim: [q => -L + .34 + clamp((q[1] - y0) / (H - y0), 0, 1) * .52 - q[0], q => q[1] - y0, q => H - .045 - q[1], bz], f: p => { /* kierunek całej ścianki, a nie jednego wierzchołka: inaczej brzeg klapy wychodził poszarpany */ const u = [0, 1, 2].map(i => p[1][i] - p[0][i]), v = [0, 1, 2].map(i => p[2][i] - p[0][i]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, m = i => p.reduce((s, q) => s + q[i], 0) / p.length; return l < .0016 || m(3) < .12 && m(4) > -.8 && Math.abs(m(5)) < .93 && Math.abs(n[2] / l) < .95; }, os: P => { const y = max(P, 1); return V(max(P.filter(q => q[1] > y - .1), 0), y, 0); }, tyl: 1, rot: [0, 0, -1], kat: 1.0, box: [V(-L + .05, .46, -w * .72), V(-L + 1.02, H - .10, w * .72)], typ: 0, kol: [.052, .052, .056] }; }
@@ -113,10 +131,22 @@ export function createFunkcje(scene, fleet, { toast, dzwiek }) {
   /* wciśnięcie funkcji */
   function uzyj(k, o, id, auto) {
     const s = stan(o), n = funkcjeAuta(k, 1).find(q => q[0] === id); if (!n) return; if (id === 'poziom') { s.c.poziom = ((s.c.poziom || 0) + 1) % 3; dzwiek?.('sprezarka'); return toast('Zawieszenie: ' + ZAWIAS[s.c.poziom].toLowerCase()); }
-    if (id === 'pokaz') { s.pokaz = s.pokaz > 0 ? 0 : 14; return toast(s.pokaz ? 'Pokaz świateł' : 'Koniec pokazu'); } const d = s.c[id] = s.c[id] ? 0 : 1; if (id === 'spojler') s.reczny = true; const cicho = ['szyby', 'spojler', 'dach', 'roleta', 'przyklek'].includes(id); dzwiek?.(cicho ? 'silniczek' : 'zamek', d); if (!auto) { const O = { dach: ['Dach złożony', 'Dach zamknięty'], szyby: ['Szyby opuszczone', 'Szyby zamknięte'], spojler: ['Spojler wysunięty', 'Spojler schowany'], roleta: ['Roleta otwarta', 'Roleta zamknięta'], przyklek: ['Autobus przyklęknął', 'Autobus podniesiony'], maska: [n[1] === 'Maska' ? 'Maska otwarta' : 'Przedni bagażnik otwarty', n[1] === 'Maska' ? 'Maska zamknięta' : 'Przedni bagażnik zamknięty'], bagaznik: ['Bagażnik otwarty', 'Bagażnik zamknięty'], burta: ['Burta opuszczona', 'Burta zamknięta'] }[id] || [n[1] + ': otwarte', n[1] + ': zamknięte']; toast(O[d ? 0 : 1]); }
+    if(id==='optyka'){
+      s.optyka=((s.optyka||0)+1)%lampy.length;
+      dzwiek?.('zamek',0);return toast(lampy[s.optyka]);
+    }
+    if(id==='wlew'&&!s.c.wlew&&(o.speed||0)>.2)return toast('Zatrzymaj auto przed otwarciem wlewu');
+    if (id === 'pokaz') { s.pokaz = s.pokaz > 0 ? 0 : 14; return toast(s.pokaz ? 'Pokaz świateł' : 'Koniec pokazu'); } const d = s.c[id] = s.c[id] ? 0 : 1; if (id === 'spojler') s.reczny = true; const cicho = ['lustra','wycieraczki','szyby', 'spojler', 'dach', 'roleta', 'przyklek'].includes(id); dzwiek?.(cicho ? 'silniczek' : 'zamek', d); if (!auto) { const O = { wlew:['Wlew otwarty','Wlew zamknięty'], lustra:['Lusterka złożone','Lusterka rozłożone'],wycieraczki:['Wycieraczki włączone','Wycieraczki automatyczne'], dach: ['Dach złożony', 'Dach zamknięty'], szyby: ['Szyby opuszczone', 'Szyby zamknięte'], spojler: ['Spojler wysunięty', 'Spojler schowany'], roleta: ['Roleta otwarta', 'Roleta zamknięta'], przyklek: ['Autobus przyklęknął', 'Autobus podniesiony'], maska: [n[1] === 'Maska' ? 'Maska otwarta' : 'Przedni bagażnik otwarty', n[1] === 'Maska' ? 'Maska zamknięta' : 'Przedni bagażnik zamknięty'], bagaznik: ['Bagażnik otwarty', 'Bagażnik zamknięty'], burta: ['Burta opuszczona', 'Burta zamknięta'] }[id] || [n[1] + ': otwarte', n[1] + ': zamknięte']; toast(O[d ? 0 : 1]); }
   }
-  const SZYB = { szyby: .55, dach: .16, spojler: 1.1, roleta: .30, przyklek: .5, poziom: .55, maska: 1.1, bagaznik: .85, burta: 1.0, tylne: 1.0, boczne: .8, drzwiL: 1.9, drzwiP: 1.9 };
-  function update(k, o, dt, kmh = 0) { const s = o.fn; if (!s && !(SPOJLER.has(k) && kmh > 90)) return; const q = stan(o); if (SPOJLER.has(k) && !q.reczny) q.c.spojler = kmh > 90 ? 1 : kmh < 55 ? 0 : q.c.spojler || 0; for (const id in q.c) { const cel = id === 'poziom' ? [0, 1, -1][q.c.poziom] : q.c[id], v = q.v[id] || 0; q.v[id] = v < cel ? Math.min(cel, v + dt * (SZYB[id] || 1)) : Math.max(cel, v - dt * (SZYB[id] || 1)); } if (q.pokaz > 0) q.pokaz = Math.max(0, q.pokaz - dt); }
+  const SZYB = { wlew:1.75, szyby: .55, dach: .16, spojler: 1.1, roleta: .30, przyklek: .5, poziom: .55, maska: 1.1, bagaznik: .85, burta: 1.0, tylne: 1.0, boczne: .8, drzwiL: 1.9, drzwiP: 1.9 };
+  function update(k, o, dt, kmh = 0) { const s = o.fn; if (!s && !(SPOJLER.has(k) && kmh > 90)) return; const q = stan(o); if(kmh>3&&q.c.wlew)q.c.wlew=0; if (SPOJLER.has(k) && !q.reczny) q.c.spojler = kmh > 90 ? 1 : kmh < 55 ? 0 : q.c.spojler || 0; for (const id in q.c) { const cel = id === 'poziom' ? [0, 1, -1][q.c.poziom] : q.c[id], v = q.v[id] || 0;
+      let tempo=SZYB[id]||1;
+      if(pilotaz(k)){
+        if(id==='maska')tempo=cel?.82:1.25;
+        if(id==='bagaznik')tempo=(k==='mondeo5'?.63:.94)*(cel?1:1.18);
+        if(id==='drzwiL'||id==='drzwiP')tempo=cel?1.38:1.94;
+      }
+      q.v[id] = v < cel ? Math.min(cel, v + dt * tempo) : Math.max(cel, v - dt * tempo); } if (q.pokaz > 0) q.pokaz = Math.max(0, q.pokaz - dt); }
   /* światła w czasie pokazu: takty zamiast zwykłego stanu */
   function swiatla(o, L, t) { const p = o.fn?.pokaz; if (!(p > 0)) return L; const b = Math.floor(t * 5), f = b % 16; return { ...L, head: f < 4 ? (b % 2 ? 1.6 : 0) : f < 8 ? .2 : f < 12 ? (b % 2 ? .07 : 1) : 1.6, l: f % 4 < 2 ? 1 : 0, r: f % 4 >= 2 ? 1 : 0, brake: f >= 8 && b % 2 ? 1 : 0, rev: f === 7 ? 1 : 0 }; }
   const A = M(), B = M(), C = M(), Q = new T.Quaternion(), E = new T.Euler(), jeden = V(1, 1, 1), p0 = V(0, 0, 0);
