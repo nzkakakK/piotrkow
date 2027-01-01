@@ -189,11 +189,17 @@ Lina to łańcuch mas połączonych sprężyście, z ciężarem, oporem powietrz
 
 | Sprawdzian | Wynik w grze |
 | --- | --- |
-| wyciągarka, bez wiatru, lina 985 m | ok. 295 m |
-| wyciągarka, 6 m/s pod wiatr | ok. 357 m |
+| wyciągarka, bez wiatru, lina 960 m | ok. 305-320 m, 75 km/h po 6,4 s, cały start ok. 37 s |
+| wyciągarka, 6 m/s pod wiatr | ok. 375 m |
 | hol do 600 m | ok. 3,5 min, 3,2 m/s |
 
-Z klawiatury (poza trybem pełnym) i z włączonym instruktorem układ prowadzi po torze startu, a gracz poprawia. Z pada startuje się samemu. Limity 110 km/h za wyciągarką i 150 km/h za samolotem oraz bezpiecznik: [karta danych BGA](https://members.gliding.co.uk/wp-content/uploads/sites/3/2015/04/Puchacz-Data-sheet1.pdf).
+Start jest z osi pasa, za znakami progu południowego.
+
+**Wyciągarka.** Operator (`operator()` w `lina.js`) reguluje siłę na linie: ok. połowy ciężaru na rozbiegu, więcej dopiero po przejściu na strome, mniej pod szczytem, gaz zamknięty przy ok. 70° kąta liny. Nikt nie prowadzi ani nie odczepia za gracza, także z klawiatury. Na linie krótkie naciśnięcie strzałki to drobna poprawka, przytrzymanie spokojnie ściąga, Shift wychyla do oporu. Spóźnione odczepienie: bęben jest hamowany, lina ściąga nos w dół, zaczep wyrzuca ją przy 80-88° albo się zacina (ok. 30% spóźnień). Wtedy trzeba odczepić dwa razy, a operator obcina linę u siebie i szybowiec ciągnie ją za sobą. Przed startem pokazuje się objaśnienie (`przewodnik.js`, wyłączane, wraca z menu M, Starty). Źródła: [instrukcja startów za wyciągarką GFA](https://glidingaustralia.org/wp-content/uploads/2020/09/OPS-0007-Winch-Launch-Manual-November-2015.pdf), [symulacja Gäb i Santel](https://ts.ostiv.org/index.php/ts/article/download/76/69), [instrukcja wyciągarki Matamata](https://glidingmatamata.co.nz/pilots_info/fleet/the_winch_v8_two_drum/511.file).
+
+Naprawiony błąd: przelot nisko nad wyciągarką z napiętą liną dawał miliony km/h. Siła liny ma teraz granicę, a lina jest obcinana 95 m przed bębnem.
+
+Na holu klawiatura (poza trybem pełnym) nadal prowadzi po torze. Hol czeka na osobny etap razem z modelem samolotu. Z pada startuje się samemu. Limity 110 km/h za wyciągarką i 150 km/h za samolotem oraz bezpiecznik: [karta danych BGA](https://members.gliding.co.uk/wp-content/uploads/sites/3/2015/04/Puchacz-Data-sheet1.pdf).
 
 ## Piszczyk (`dzwiek.js`, `piszczyk.js`)
 
@@ -283,5 +289,6 @@ Start z dowolnej wysokości i prędkości, masy załogi, wiatr, turbulencja, nos
 
 ### Po akceptacji fundamentów
 Kolejno: samoloty tłokowe na nowym silniku lotu (od podstaw), Skyvan i spadochrony, śmigłowce, wiatrakowce, samoloty dwusilnikowe i odrzutowe, loty nocne i według przyrządów, pełny ruch lotniczy z rezerwacją pasa i radiem.
+- `sh tools/stery.sh wyciagarka.mjs`: start prowadzony samymi klawiszami, bierny gracz, spóźnione odczepienie, zacięty zaczep.
 - `sh tools/stery.sh start.mjs`: wyciągarka i hol, wiatr, turbulencja, zerwanie liny, odczepienie.
 - `sh tools/stery.sh klawisze.mjs`: sterowanie wspomagane, pętla, przeciągnięcie, zadarty nos, ugięcie skrzydeł.
