@@ -96,6 +96,11 @@ Układ: prawa ręka na strzałkach (drążek), lewa na A D (nogi), W S (hamulce)
 - Wcześniej Z i X przesuwały samą klapkę. Trzy sekundy trzymania dawały pełne wychylenie, pętlę w dół i 334 km/h, a drążek nie miał siły tego przełamać.
 - Spacja (pad: A powyżej 15 m) to ratunek: przerywa korkociąg, prostuje skrzydła i wraca do prędkości z trymera.
 
+### Ster wysokości z klawiatury (`oddaj` w `pilot.js`)
+
+- Przytrzymany nos w dół prowadzi do ok. 45° i tam trzyma (tryb wspomagany, bez ujemnego przeciążenia), Shift oddaje drążek do oporu. Wcześniej wychylenie malało z prędkością do ok. 0,1 i rozpędzony szybowiec sam wychodził w górę mimo trzymanego klawisza.
+- Na modelu i w kaflu „Stery” małe wychylenia steru wysokości są podkreślone (potęga 0,6), fizyka liczy prawdziwe.
+
 ### Pasek przyrządów (`pulpit.js`, `wskazniki.js`, `piszczyk.js`, `nawigacja.js`)
 
 - Wszystko jest w jednym pasku na dole: mapa, podejście, stery, trymer, hamulce, trzy zegary, piszczyk. Ma być czytelny bez powiększania. Kliknięcie kafla albo J otwiera objaśnienie, H pokazuje klawisze.
