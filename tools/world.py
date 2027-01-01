@@ -372,7 +372,10 @@ def lift(x, z, up=None):
         return c['H'] * t * t * (3 - 2 * t)
     return 0
 for c in cor: print('korytarz', 'góra' if c['up'] else 'dół', drive[c['e']]['n'] or drive[c['e']]['cl'], [round(v) for v in c['p']], 'dł', round(c['g'].length), 'rampy', round(c['f0']), round(c['g'].length - c['f1']), 'pół szer', round(c['h'], 1), c['why'])
-if REGION: cor = [] # wiadukty rysuje świat.js tylko w mieście; w okolicy skrzyżowania są na razie płaskie
+if REGION: cor = [c for c in cor if c['up']]
+if REGION: # wiadukty okolicy idą do osobnego spisu; gra dołącza je razem z siecią ulic (src/siec.js)
+    json.dump([dict(p=[[R2(x), R2(z)] for x, z in c['g'].simplify(.05).coords], f0=R2(c['f0']), f1=R2(c['f1']), H=R2(c['H']), h=R2(c['h']), w=R2(c['w']), mw=int(c['mw']), **({'gal': 1} if c.get('gal') else {})) for c in cor], open(OUT + 'cor.json', 'w'))
+    if os.environ.get('SAME_WIADUKTY'): sys.exit()
 DOWN = unary_union([c['poly'] for c in cor if not c['up']]) if cor else Polygon(); UPC = unary_union([c['poly'] for c in cor if c['up']]) if cor else Polygon()
 
 # przejazdy kolejowe w poziomie
