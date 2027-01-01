@@ -8,7 +8,7 @@ const VS = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1
 const LIN = 'vec3 lin(vec3 c){ c=max(c,0.); return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)); } vec3 enc(vec3 c){ c=max(c,0.); return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); }';
 const DEP = 'uniform sampler2D tD; uniform vec2 nf; float dep(vec2 u){ float z=texture2D(tD,u).r; return nf.x*nf.y/(nf.y-z*(nf.y-nf.x)); }';
 export function createObraz(R, Q) {
-  const quad = new T.Mesh(new T.PlaneGeometry(2, 2)), sc = new T.Scene(), oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; sc.add(quad);
+  const quad = new T.Mesh(new T.PlaneGeometry(2, 2)), sc = new T.Scene(), oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; sc.add(quad); sc.userData.bezRamki = true;
   const rt = (o = {}) => new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, ...o });
   const A = rt({ depthBuffer: true, samples: 2 }); /* resztę schodków usuwa filtr krawędzi w ostatnim przebiegu */ A.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType);
   const ao = rt({ type: T.UnsignedByteType, format:T.RedFormat }), ao2 = rt({ type: T.UnsignedByteType, format:T.RedFormat }), N = 5, dn = Array.from({ length: N }, () => rt()), up = Array.from({ length: N - 1 }, (_,i) => i ? rt() : null), ray = rt(), od = rt();
@@ -20,7 +20,15 @@ export function createObraz(R, Q) {
     void main(){ vec3 p=P(v); float z=-p.z; if(z>160.){ gl_FragColor=vec4(1.); return; }
       vec3 a=P(v+vec2(px.x,0.))-p, b=p-P(v-vec2(px.x,0.)), c=P(v+vec2(0.,px.y))-p, d=p-P(v-vec2(0.,px.y)); vec3 n=cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d); n*=inversesqrt(max(dot(n,n),1e-16));
       float rn=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))), s=0.; const int K=${Q.post > 1 ? 12 : Q.lek ? 7 : 9}; float W=.55+min(z*.03,1.4);
-      for(int i=0;i<K;i++){ float t=(float(i)+.5+rn*.5)/float(K), an=rn*6.283+float(i)*2.4; vec2 o=vec2(cos(an),sin(an))*t*W/(tan*z*2.); o=clamp(o,-.12,.12); vec3 q=P(v+o)-p; float l=dot(q,q); s+=max(0.,dot(q,n)-.012*z*.5-.02)/(l+.03)*(1.-smoothstep(W*W*.4,W*W*2.6,l)); }
+      // Te same kierunki co rn*6.283+i*2.4. Jedna para sin/cos na piksel,
+      // następne kierunki przez obrót o stały kąt 2.4 radiana.
+      vec2 kier=vec2(cos(rn*6.283),sin(rn*6.283));
+      const mat2 obrot=mat2(-.737393716,.675463181,-.675463181,-.737393716);
+      vec2 skala=W/(float(K)*tan*z*2.);
+      for(int i=0;i<K;i++){
+        vec2 o=kier*(float(i)+.5+rn*.5)*skala;
+        kier=obrot*kier;
+         o=clamp(o,-.12,.12); vec3 q=P(v+o)-p; float l=dot(q,q); s+=max(0.,dot(q,n)-.012*z*.5-.02)/(l+.03)*(1.-smoothstep(W*W*.4,W*W*2.6,l)); }
       gl_FragColor=vec4(clamp(1.-s*1.15/float(K)*W*1.6,0.,1.)); gl_FragColor=mix(gl_FragColor,vec4(1.),smoothstep(90.,160.,z)); }`, { px });
   // Środek próbki należy do tej samej powierzchni. Przy krawędzi
   // odrzucamy sąsiadów z innego planu, zamiast tworzyć czarną obwódkę.

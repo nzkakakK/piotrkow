@@ -47,10 +47,11 @@ export const LAKIER = `
 export const BLASK = `
       float a2=szorstkosc*szorstkosc;
       a2*=a2;
-      float szer=a2+min(.08,.14*dot(rozmycie,rozmycie));
+      // Minimalna szerokość tarczy także na szybach i na mokrym lakierze.
+      float szer=max(.0028,a2)+min(.08,.18*dot(rozmycie,rozmycie));
       float odchylenie=(1.-kierunek)*.5;
       float pik=szer/(szer+(1.-szer)*odchylenie);
       float baza=.031/(.031+.969*odchylenie);
-      float blask=(a2/szer)*pik*pik*.76+baza*baza*.115;
+      float blask=(max(.0028,a2)/szer)*pik*pik*.29+baza*baza*.095;
       blaskSlonca=uSunC*silaMaterialu*blask*smoothstep(0.,.20,dot(wn,uSun));
 `;

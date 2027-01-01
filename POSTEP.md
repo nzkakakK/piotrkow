@@ -6,6 +6,13 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · dach WRX, odbicia aut i koszt renderowania · 61f3c4c305
+
+- Odtworzone na modelu wrxsti. Ząbkowane plamy przy tylnej szybie pozostały po wyłączeniu cienia słonecznego i kamery odbić. W siatce 16 wierzchołków górnego lakieru miało zasłonięcie ponad 90%. src/auta.js przy wczytywaniu ogranicza cień szczeliny na skierowanej ku górze blasze przy dachu. Zachowuje pionowe powierzchnie, progi i nadkola. Korekta obejmuje wszystkie LOD. tools/dach.mjs sprawdza 79 modeli i 314 siatek.
+- src/main.js, src/core.js, src/odbicia.js i src/vehicles.js usuwają przechwytywanie miasta z punktu gracza, które wpływało też na mijane pojazdy. Znikają trzy mapy sześcienne 384² RGBA16F (ok. 27 MiB samych kolorów z mipmapami po pełnym zapełnieniu). Odbicie zależy od kierunku, pory dnia i nieba. Brak dokładnych lustrzanych konturów lokalnej zabudowy. Przez drugą szybę widać uproszczone tło, a pozostałe specjalne okna korzystają z proceduralnej panoramy. src/powloka.js poszerza i łagodzi odblask słońca. W F4 test kosztu kół zastępuje test wyłączonej kamery.
+- Ograniczone przeliczanie macierzy grup instancji, przełączanie warstw cieni i kopiowanie danych oświetlenia podczas efektów obrazu. src/obraz.js liczy kąty próbek AO przez obrót, zachowując ich liczbę. Bez zmiany skali 100%, ustawień ruchu i rozdzielczości cieni.
+- Pomiary WebGL na próbkach lakieru przy stałym kącie i przesunięciu o 50 m dały zmianę czerwonego kanału 0, przy mijaniu skok do 3/255. To nie jest pomiar całego przejazdu. Testy lakier, odbicia, odblask, materialy_obrazu, witryna, flota_kadr, cien_jazda, cienie, ostrosc, taa oraz rytm_odbic. Nadal do zmierzenia F4 oraz Esc → Testy na GTX 1050 Ti. Sprawdzić mijanie parkingu także nocą oraz przełączanie poziomów szczegółowości.
+
 ### Codex · odbicia lakieru i koszt ruchu · 75755d5ce0
 
 - Na trzecim filmie około 2,0 i 2,5 s jaśnieją jednocześnie dach i klapa. Zjawisko obejmuje duże powierzchnie także przy wolnej jeździe. Sam filtr pojedynczych pików HDR tego nie usuwa. Nie ustaliłem, co uruchamia każdy błysk na komputerze gracza.

@@ -1,5 +1,6 @@
 // Wspólne narzędzia: wczytywanie plików, jakość, uniformy świata i łatka materiałów (latarnie, mokro, śnieg, cienie przy ścianach)
 import * as T from 'three';
+import { OTOCZENIE_AUT } from './odbicia.js';
 import { BLASK } from './powloka.js';
 export { T };
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
@@ -95,7 +96,7 @@ if (oswietlenie === T.ShaderChunk.lights_fragment_begin) console.warn('Zmienił 
     } else ` + k.slice(j).replace('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;', 'float phi = .71;'); }
 export const U = { // wspólne dla wszystkich materiałów
   uTime: { value: 0 }, uPr: { value: 0 }, uDr: { value: null }, uSl: { value: null }, uSlC: { value: new T.Vector4(0, 0, 1, 0) }, uFa: { value: null }, uFaC: { value: new T.Vector4() }, uUnd: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uLamp: { value: 0 }, uNight: { value: 0 }, uLight: { value: null }, uB: { value: new T.Vector4() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Color() }, uWind: { value: 1 }, uSurf: { value: null }, uCam: { value: new T.Vector3() }, uCamR: { value: new T.Vector3() }, uRel: { value: null }, uRelB: { value: new T.Vector4(0, 0, 1, 0) },
-  uAuto: { value: new T.Vector4() }, uGr: { value: new T.Vector4() }, /* gracz: korony drzew między nim a kamerą są wycinane */ uFh: { value: null }, uMd: { value: null }, uMn: { value: null }, uNeon: { value: null }, uNeB: { value: new T.Vector4(0, 0, 1, 0) }, uNeK: { value: 0 }, uEnv: { value: null }, uEnvK: { value: 0 }, uEnvP: { value: new T.Vector3() }, uEnv2: { value: null }, uEnvM: { value: 1 }, uEnvP2: { value: new T.Vector3() }, uEnvC: { value: new T.Vector3() }, uHor: { value: new T.Color() }, uTop: { value: new T.Color() }, uHaze: { value: new T.Color() }, uGlow: { value: new T.Color() }, uFog: { value: new T.Vector2(.001, 1) },
+  uAuto: { value: new T.Vector4() }, uGr: { value: new T.Vector4() }, /* gracz: korony drzew między nim a kamerą są wycinane */ uFh: { value: null }, uMd: { value: null }, uMn: { value: null }, uNeon: { value: null }, uNeB: { value: new T.Vector4(0, 0, 1, 0) }, uNeK: { value: 0 }, uHor: { value: new T.Color() }, uTop: { value: new T.Color() }, uHaze: { value: new T.Color() }, uGlow: { value: new T.Color() }, uFog: { value: new T.Vector2(.001, 1) },
 };
 /* szum z małej tekstury zamiast liczenia w shaderze: jeden odczyt na próbkę (kratka 32 jednostki; R = kilka oktaw, G = jedna oktawa) */
 U.uNz = { value: (() => {
@@ -104,7 +105,6 @@ U.uNz = { value: (() => {
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i / 4, y = j / 4, k = (j * n + i) * 4, a = v(x, y, 32, 1); d[k] = 255 * (a * .55 + v(x * 2, y * 2, 64, 2) * .3 + v(x * 4 + .5, y * 4 + .5, 128, 3) * .15); d[k + 1] = 255 * a; d[k + 3] = 255; }
   const t = new T.DataTexture(d, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 })() };
-export const pustyKub = new T.WebGLCubeRenderTarget(2).texture; U.uEnv.value = U.uEnv2.value = pustyKub;
 export const NOISE = `
 uniform sampler2D uNz;
 float hcal(float x, float y, float s){ uint h=uint(int(x)+4096)*374761393u+uint(int(y)+64)*668265263u+uint(int(s))*2246822519u; h=(h^(h>>13u))*1274126177u; return (float((h^(h>>16u))&4095u)+.5)/4096.; } /* całkowity skrót: na każdej karcie i w JS ta sama liczba */
@@ -161,7 +161,7 @@ export function ramka(R, swiatlaSceny) {
     const S = swiatlaSceny(); if (!cam.isCamera || sc !== S.scena) return; /* przebiegi efektów nie mają świateł */ if (!cam.parent && cam.matrixWorldAutoUpdate) cam.updateMatrixWorld(); const V = cam.matrixWorldInverse, pol = (o, l, s = 1) => { A[o] = l.r * s; A[o + 1] = l.g * s; A[o + 2] = l.b * s; }, kier = (o, l) => { v.setFromMatrixPosition(l.matrixWorld).sub(w.setFromMatrixPosition(l.target.matrixWorld)).transformDirection(V); v.toArray(A, o); };
     S.kier.forEach((l, k) => { l.updateMatrixWorld(); l.target.updateMatrixWorld(); kier(40 + k * 8, l); pol(44 + k * 8, l.color, l.intensity); }); const r = S.refl; if (r) { r.updateMatrixWorld(); r.target.updateMatrixWorld(); v.setFromMatrixPosition(r.matrixWorld).applyMatrix4(V).toArray(A, 56); A[59] = r.distance; kier(60, r); A[63] = r.decay; pol(64, r.color, r.intensity); A[67] = Math.cos(r.angle); A[68] = Math.cos(r.angle * (1 - r.penumbra)); }
     const h = S.polsf; if (h) { h.updateMatrixWorld(); v.setFromMatrixPosition(h.matrixWorld).transformDirection(V).toArray(A, 72); pol(76, h.color, h.intensity); pol(80, h.groundColor, h.intensity); } };
-  R.render = function (sc, cam) { wpisz(sc, cam); for (let i = 0; i < n; i++) if (A[i] !== B[i]) { B.set(A); gl.bindBuffer(gl.UNIFORM_BUFFER, b); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, A); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, b); break; } return f.call(this, sc, cam); };
+  R.render = function (sc, cam) { if (sc.userData.bezRamki) return f.call(this, sc, cam); wpisz(sc, cam); for (let i = 0; i < n; i++) if (A[i] !== B[i]) { B.set(A); gl.bindBuffer(gl.UNIFORM_BUFFER, b); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, A); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, b); break; } return f.call(this, sc, cam); };
 }
 /* każdy materiał gry utworzony przed startem: rozgrzewka kompiluje także te, których jeszcze nic nie używa (kabina, łodzie, warsztat) */
 export const REJ = { l: [] };
@@ -169,7 +169,7 @@ export function patch(m, o = {}) {
   const gl = o.gloss === undefined || o.gloss === 0 ? (o.puddle ? 'pd' : '') : typeof o.gloss === 'number' ? o.gloss.toFixed(2) : o.gloss;
   const fk = U.uFh.value && FAKT[(o.key || '').replace(/^col(?=.)/, '')];
   const kt = (o.key || '').replace(/^col(?=.)/, '');
-  const ne = !!U.uFh.value, env = /^lag/.test(o.key || '') || ne && /^fleet/.test(o.key || '') || ne && !!o.odb;
+  const ne = !!U.uFh.value, auto = /^(fleet|lag)/.test(o.key || '');
   REJ.l?.push(m); m.name ||= o.key || ''; /* nazwa trafia do shadera, żeby zapis przycięć mówił, co się kompilowało */
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, o.uniforms || {});
@@ -182,7 +182,7 @@ export function patch(m, o = {}) {
           q=instanceMatrix*q; qn=mat3(instanceMatrix)*qn;
         #endif
         vW=(modelMatrix*q).xyz; vWN=normalize(mat3(modelMatrix)*qn); ${o.vworld || ''} }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uWet,uSnow,uLamp,uNight; uniform sampler2D uLight; uniform vec4 uB; uniform vec3 uSun,uSunC,uHor,uTop,uHaze,uGlow; uniform vec2 uFog; uniform vec3 uCam; uniform vec4 uGr; ${ne ? 'uniform sampler2D uNeon; uniform vec4 uNeB; uniform float uNeK;' : ''} ${env ? 'uniform samplerCube uEnv,uEnv2; uniform float uEnvK,uEnvM; uniform vec3 uEnvP,uEnvP2,uEnvC; vec3 odbLin(vec3 c){ c=max(c,0.); return c*(c*(.305306*min(c,1.)+.682171)+.012523); }' : ''} ${fk ? 'uniform sampler2D uFh; uniform mediump sampler2DArray uMd,uMn; float fR=0., ceg=0.; vec2 fN=vec2(0.); vec3 fT=vec3(1.,0.,0.), fB=vec3(0.,0.,1.);' : ''} ${NOISE} ${HAZE} ${o.fhead || ''}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform float uTime,uWet,uSnow,uLamp,uNight; uniform sampler2D uLight; uniform vec4 uB; uniform vec3 uSun,uSunC,uHor,uTop,uHaze,uGlow; uniform vec2 uFog; uniform vec3 uCam; uniform vec4 uGr; ${ne ? 'uniform sampler2D uNeon; uniform vec4 uNeB; uniform float uNeK;' : ''} ${fk ? 'uniform sampler2D uFh; uniform mediump sampler2DArray uMd,uMn; float fR=0., ceg=0.; vec2 fN=vec2(0.); vec3 fT=vec3(1.,0.,0.), fB=vec3(0.,0.,1.);' : ''} ${NOISE} ${HAZE} ${o.fhead || ''}`)
       .replace('#include <map_fragment>', `${/^(liscie|lisc2|tree)$/.test(kt) ? 'if(uGr.w>.5){ vec3 ga=vW-uCam, gb=uGr.xyz-uCam; float gl=length(gb), gt=dot(ga,gb)/gl; if(gt<gl-.9&&gt>-3.&&length(ga-gb*(gt/gl))<1.5+.9*h21(floor(gl_FragCoord.xy)*.37)+max(0.,gt)*.06) discard; }\n' : ''}${o.map ?? '#include <map_fragment>'}
         vec2 lu=(vW.xz-uB.xy)/uB.zw; vec3 lm=texture2D(uLight,lu).rgb; float sn=0., pd=0.;
         ${o.color || ''}
@@ -220,12 +220,8 @@ export function patch(m, o = {}) {
             if(uWet>.3)
           #endif
           ` : ''}
-          { vec3 I=normalize(vW-uCam), wn=normalize((vec4(normal,0.)*viewMatrix).xyz); ${o.odb && ne ? `/* każda szyba osadzona minimalnie inaczej i lekko falista, więc odbicia się łamią */ { vec2 k=${o.key === 'bld' ? 'floor(vB*vec2(2.,1.))+vI.z' : 'floor(vec2(dot(vW,vec3(vWN.z,0.,-vWN.x))/1.6,vW.y/3.1))'}; float fal=1.-.78*smoothstep(8.,65.,length(vW-uCam)); wn=normalize(wn+(vec3(vWN.z,0.,-vWN.x)*(h21(k)-.5)+vec3(0.,h21(k+5.)-.5,0.))*.044*fal+(vn(vW.xy*1.4+vW.z*1.4)-.5)*.017*fal); }` : ''} vec3 rr=reflect(I,wn); /* normalna odwrócona od patrzącego (wygładzona krawędź blachy) nie może dać pełnego lustra */ float nd=dot(-I,wn); nd=max(nd,0.)+.5*(1.-smoothstep(-.08,.10,nd)); float fr=${o.metal ? o.metal.toFixed(2) : o.odb && ne ? '.10' : '.05'}+${o.metal ? (1 - o.metal).toFixed(2) : '.95'}*pow(1.-clamp(nd,0.,1.),4.); vec2 sa=rr.xz/(abs(rr.x)+abs(rr.z)+.001);
-          ${o.warstwa ? `
-          // Odległe auta dostają obie skale szumu z tej samej tekstury.
-          vec2 zabudowa=texture2D(uNz,(sa*7.+vW.xz*.02)/32.).rg;
-          float sk=.045+.26*zabudowa.g+.085*zabudowa.r;
-          ` : o.key === 'tafla' ? 'rr.y=min(abs(rr.y),.38); float sk=.035+.06*vn(sa*7.)+.012*vn(sa*31.);' : 'float sk=.05+.30*vn(sa*7.+vW.xz*.02)+.05*vn(sa*31.);'}
+          { vec3 I=normalize(vW-uCam), wn=normalize((vec4(normal,0.)*viewMatrix).xyz); ${o.odb && ne ? `/* każda szyba osadzona minimalnie inaczej i lekko falista, więc odbicia się łamią */ { vec2 k=${o.key === 'bld' ? 'floor(vB*vec2(2.,1.))+vI.z' : 'floor(vec2(dot(vW,vec3(vWN.z,0.,-vWN.x))/1.6,vW.y/3.1))'}; float fal=1.-.78*smoothstep(8.,65.,length(vW-uCam)); wn=normalize(wn+(vec3(vWN.z,0.,-vWN.x)*(h21(k)-.5)+vec3(0.,h21(k+5.)-.5,0.))*.044*fal+(vn(vW.xy*1.4+vW.z*1.4)-.5)*.017*fal); }` : ''} vec3 rr=reflect(I,wn); /* normalna odwrócona od patrzącego (wygładzona krawędź blachy) nie może dać pełnego lustra */ float nd=dot(-I,wn); ${auto ? 'nd=sqrt(nd*nd+.009);' : 'nd=max(nd,0.)+.5*(1.-smoothstep(-.08,.10,nd));'} float fr=${o.metal ? o.metal.toFixed(2) : o.odb && ne ? '.10' : '.05'}+${o.metal ? (1 - o.metal).toFixed(2) : '.95'}*pow(1.-clamp(nd,0.,1.),4.); ${auto ? OTOCZENIE_AUT : `vec2 sa=rr.xz/(abs(rr.x)+abs(rr.z)+.001);
+          ${o.key === 'tafla' ? 'rr.y=min(abs(rr.y),.38); float sk=.035+.06*vn(sa*7.)+.012*vn(sa*31.);' : 'float sk=.05+.30*vn(sa*7.+vW.xz*.02)+.05*vn(sa*31.);'}
           vec3 rc=mix(uHaze*${o.key === 'tafla' ? '.52' : '.22'},mix(uHor,uTop,smoothstep(.05,.7,rr.y)),${o.key === 'tafla' ? 'smoothstep(sk-.05,sk+.10,rr.y)' : 'smoothstep(sk-.055,sk+.055,rr.y)'});
           ${o.odb && ne ? `{
             // Dalsza zabudowa. Ciągły kierunek także przy zmianie znaku rr.z.
@@ -241,53 +237,16 @@ export function patch(m, o = {}) {
             vec3 drzewa=uHaze*vec3(.13,.18,.09)*(.6+.8*vn(vec2(az*30.,rr.y*60.)));
             rc=mix(rc,drzewa,1.-smoothstep(dr-h,dr+h,rr.y));
             rc=mix(uHaze*.16,rc,smoothstep(-.02,.02,rr.y));
-          }` : o.warstwa ? 'rc*=mix(.72+.55*zabudowa.r,1.,smoothstep(sk-.08,sk+.08,rr.y));' : 'rc*=mix(1.,.6+.9*vn(vec2(sa.x*40.,rr.y*30.)),smoothstep(0.,.03,rr.y)*(1.-smoothstep(sk-.04,sk+.04,rr.y)));'}
+          }` : 'rc*=mix(1.,.6+.9*vn(vec2(sa.x*40.,rr.y*30.)),smoothstep(0.,.03,rr.y)*(1.-smoothstep(sk-.04,sk+.04,rr.y)));'}
+          `}
           float silaMaterialu=(${gl});
-          ${o.warstwa ? 'float szorstkosc=.24;' : ''}
-          ${env ? `{ /* obraz.js wymusza sRGB także w CubeCamera. Przybliżenie sRGB do liniowego RGB przed mieszaniem.
-               Dla tekstur z kamery Three.js kierunek X pozostaje bez zmian. */
-          // Ograniczona paralaksa. Przesunięcie ma długość poniżej 0.5,
-          // więc nigdy nie wyzeruje ani nie odwróci jednostkowego kierunku rr.
-          const float r2=${o.odb ? '484.' : '196.'};
-          vec3 p1=vW-uEnvP, p2=vW-uEnvP2;
-          vec3 ray1=rr+p1*inversesqrt(r2+4.*dot(p1,p1));
-          vec3 ray2=rr+p2*inversesqrt(r2+4.*dot(p2,p2));
-          const float rozmycieO=${o.odb ? '1.8' : '2.297'};
-          vec3 dx1=dFdx(ray1)*rozmycieO, dy1=dFdy(ray1)*rozmycieO;
-          vec3 dx2=dFdx(ray2)*rozmycieO, dy2=dFdy(ray2)*rozmycieO;
-          float wO=1.-smoothstep(${o.odb ? '18.,34.' : '10.,40.'},distance(vW,uEnvC));
-          if(uEnvK>.5 && wO>0. && silaMaterialu>0.){
-            // Łącz w przestrzeni percepcyjnej. Pojedynczy jasny refleks
-            // nie rozjaśnia całego przejścia po wyjeździe z cienia.
-            vec3 probka=textureGrad(uEnv,ray1,dx1,dy1).rgb;
-            ${o.warstwa ? 'vec3 szeroka=textureLod(uEnv,ray1,5.5).rgb;' : ''}
-            if(uEnvM<.999){
-              probka=mix(textureGrad(uEnv2,ray2,dx2,dy2).rgb,probka,uEnvM);
-              ${o.warstwa ? 'szeroka=mix(textureLod(uEnv2,ray2,5.5).rgb,szeroka,uEnvM);' : ''}
-            }
-            vec3 er=odbLin(probka);
-            ${/^fleet|^lag/.test(o.key || '') ? 'float jas=dot(er,vec3(.3,.6,.1)); er*=mix((.32+.62*jas)/(1.+jas*(.38+.62*jas)),1.,uNight);' : ''}
-            // Miękki limit energii odbicia, wspólny dla trzech kanałów.
-            float maksimum=max(er.r,max(er.g,er.b));
-            float nad=max(0.,maksimum-1.05);
-            er*=(1.05+nad/(1.+nad*1.25))/max(1.05,maksimum);
-            ${o.warstwa ? `
-            // Szerokie plamy pochodzą z ciągłego gradientu nieba i jezdni.
-            // Różnica względem rozmytej mapy zachowuje kontury mijanych obiektów.
-            // Obie skale mają ten sam kierunek, punkt obserwacji i fazę.
-            vec3 bazaO=mix(uHaze*.15,mix(uHor*.53,uTop*.68,smoothstep(.03,.78,rr.y)),
-                           smoothstep(-.16,.33,rr.y));
-            vec3 detalO=clamp(probka-szeroka,-.52,.52);
-            vec3 lokalne=max(vec3(0.),bazaO*.78+er*.22+detalO*.28);
-            er=mix(lokalne,er,uNight*.48);` : ''}
-            rc=mix(rc,er,wO);
-          } }` : ''}
+          ${auto || o.warstwa ? 'float szorstkosc=.24;' : ''}
           ${o.warstwa || ''}
           totalEmissiveRadiance+=rc*fr*silaMaterialu;
           // Rozszerzenie wąskiego błysku na krawędziach bez zwiększania jego energii.
           vec3 rozmycie=fwidth(rr);
           float kierunek=clamp(dot(rr,uSun),0.,1.);
-          ${o.warstwa ? BLASK : `float ostrosc=480./(1.+40.*dot(rozmycie,rozmycie));
+          ${auto || o.warstwa ? BLASK : `float ostrosc=480./(1.+40.*dot(rozmycie,rozmycie));
           blaskSlonca=uSunC*${o.metal ? (1 + o.metal * 2).toFixed(1) + '*' : ''}silaMaterialu*
             (.72*(ostrosc/480.)*pow(kierunek,ostrosc)+.15*pow(kierunek,45.));`} }` : ''}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
@@ -321,7 +280,18 @@ export function patch(m, o = {}) {
 export const std = (o, p = {}) => { const { roughness: r = .8, metalness: k = 0, ...q } = o; return patch(new T.MeshLambertMaterial(q), { gloss: r < .5 ? +((.5 - r) * 1.4 + k * .25).toFixed(2) : 0, ...p }); };
 /* scalanie prostych brył z kolorem w wierzchołkach */
 /* siatki rysowane wyłącznie do mapy cieni: warstwa włącza się tylko na czas liczenia cieni */
-export const CIENIE = []; export function samCien(R) { const f = R.shadowMap.render; R.shadowMap.render = function (...a) { for (const m of CIENIE) m.layers.mask = m.userData.wyl ? 0 : 1; f.apply(this, a); for (const m of CIENIE) m.layers.mask = 0; }; }
+export const CIENIE = [];
+export function samCien(R) {
+  const mapa=R.shadowMap, render=mapa.render;
+  mapa.render=function(lights, scene, camera) {
+    // Te same warunki co w WebGLShadowMap. Przebiegi obrazu nie
+    // potrzebują dwukrotnego przechodzenia całej listy cieni floty.
+    if (!mapa.enabled || (!mapa.autoUpdate && !mapa.needsUpdate) || !lights.length) return;
+    for (const m of CIENIE) if(m.visible && !m.userData.wyl) m.layers.mask=1;
+    try { return render.call(this,lights,scene,camera); }
+    finally { for (const m of CIENIE) m.layers.mask=0; }
+  };
+}
 export function build(list) { // [geometria, macierz|null, kolor]
   /* od razu do tablic o znanej długości: miasto składa tak tysiące drobnych brył w trakcie jazdy */
   let np = 0, ni = 0, b = 0, w = 0; for (const [g] of list) { np += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }

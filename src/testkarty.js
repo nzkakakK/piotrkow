@@ -1,6 +1,6 @@
 // Test karty: po kolei wyłącza składniki obrazu i mierzy, ile czasu karty każdy z nich kosztuje. Wynik mówi, co opłaca się odchudzać.
 import { T, CIENIE } from './core.js';
-const GR = { ziemia: /^ground$/, domy: /^(bld|obj|conc|front|gex|stp|plac|twp|kme|mce|far|farg|fbld|wall|colwall|colobj|colconc|szybaW|metal|colmetal)$/, drzewa: /^(liscie|lisc2|tree|colliscie|collisc2|coltree)$/, rosliny: /^(grass|laka|probs|listki|trzcina|hedge|fence|col(laka|probs|listki|trzcina|hedge))$/, auta: /^(fleet|lag)/, ludzie: /^ped/ };
+const GR = { kola: /^fleetKolo$/, ziemia: /^ground$/, domy: /^(bld|obj|conc|front|gex|stp|plac|twp|kme|mce|far|farg|fbld|wall|colwall|colobj|colconc|szybaW|metal|colmetal)$/, drzewa: /^(liscie|lisc2|tree|colliscie|collisc2|coltree)$/, rosliny: /^(grass|laka|probs|listki|trzcina|hedge|fence|col(laka|probs|listki|trzcina|hedge))$/, auta: /^(fleet|lag)/, ludzie: /^ped/ };
 export function createTest({ R, scene, plyn, obraz, skala, el, koniec, TYP }) {
   let k = -1, n = 0, w = [], c = [], cofnij = null, wlacz = false; const grupa = re => { const l = []; scene.traverse(o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && re.test(o.userData.klucz || m.userData.klucz || '')) l.push(o); }); return l; };
   const ukryj = g => () => { const l = grupa(GR[g]).map(o => [o, o.layers.mask]); for (const [o] of l) { o.layers.mask = 0; o.userData.wyl = 1; } return () => { for (const [o, m] of l) { o.layers.mask = m; o.userData.wyl = 0; } }; };
@@ -10,7 +10,7 @@ export function createTest({ R, scene, plyn, obraz, skala, el, koniec, TYP }) {
     ['auta gładkie, bez materiału', () => { const l = grupa(GR.auta).map(o => [o, o.material]); for (const [o, m] of l) o.material = Array.isArray(m) ? m.map(() => prosty) : prosty; return () => { for (const [o, m] of l) o.material = m; }; }], ['bez cieni aut', () => { for (const m of CIENIE) m.userData.wyl = 1; return () => { for (const m of CIENIE) m.userData.wyl = 0; }; }], ['bez aut występujących raz', () => { const l = grupa(GR.auta).filter(o => o.count === 1).map(o => [o, o.layers.mask]); for (const [o] of l) o.layers.mask = 0; return () => { for (const [o, m] of l) o.layers.mask = m; }; }], ['bez ludzi', ukryj('ludzie')], 
     ...(obraz ? [['bez efektów obrazu', () => { obraz.tylko = true; return () => { obraz.tylko = false; }; }], ['bez MSAA', () => { const s = obraz.A.samples; obraz.A.samples = 0; obraz.A.dispose(); return () => { obraz.A.samples = s; obraz.A.dispose(); }; }]] : []),
     ['klasyczne zamiast TAA', () => { obraz.taa = false; return () => { obraz.taa = true; }; }, () => obraz?.taa],
-    ['bez odświeżania odbić', () => { R.userKub = true; return () => { R.userKub = false; }; }], ['obraz 60%', () => { skala(.6); return () => skala(1); }], ['wszystko (powtórka)', () => null]];
+    ['bez kół floty', ukryj('kola')], ['obraz 60%', () => { skala(.6); return () => skala(1); }], ['wszystko (powtórka)', () => null]];
   const med = (l, q = .5) => { l = [...l].sort((a, b) => a - b); return l.length ? l[Math.min(l.length - 1, l.length * q | 0)] : 0; };
   const pisz = t => { el.hidden = false; el.textContent = t; };
   /* każdy wariant na przemian z całym obrazem, trzy rundy: skoki taktowania karty rozkładają się wtedy na obie strony */

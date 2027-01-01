@@ -15,12 +15,6 @@ function sprawdz() {
   U.uLight.value = U.uFh.value = kolor;
   U.uB.value.set(-1,-1,2,2);
   U.uSunC.value.setRGB(0,0,0);
-  U.uEnvK.value = 1;
-  const kub = new T.CubeTexture(Array(6).fill(kolor));
-  kub.magFilter = kub.minFilter = T.NearestFilter;
-  kub.generateMipmaps = false;
-  kub.needsUpdate = true;
-  U.uEnv.value = U.uEnv2.value = kub;
   const szyba = { value: 0 };
   const m = std({color:0}, { key:'fleet', gloss:'pG', warstwa:POWLOKA,
     uniforms:{ szyba }, fhead:'uniform float szyba;',

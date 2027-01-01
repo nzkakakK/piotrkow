@@ -21,7 +21,6 @@ function sprawdz() {
   const pal=Array.from({length:36},()=>new T.Color(1,1,1)),rf=pal.slice(0,11),PRO=true;
   U.uHaze.value.setRGB(.2,.2,.2);
   U.uNight.value=1;
-  U.uEnvK.value=0;
   const tryb={value:0};
   REJ.witryny=(s,k)=>materialWitryn(s,k,tryb);
   const BO = materialBudynkow(FT, pal, rf, PRO);
