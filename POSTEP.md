@@ -6,6 +6,12 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · dziób SZD-50-3 · 7aa9953cb9
+
+- src/lotnictwo/modelPuchacz.js. Usunięta wystająca rurka i odstający prostopadłościan na górze. Zaokrąglony profil z zagłębionym otworem ciśnienia całkowitego. Wzorce to [instrukcja, rys. 2 i 2a](https://www.soarcsa.org/uploads/file/aircraft/Puchacz%20Flight%20Manual.pdf) i [zdjęcie SP-3756](https://commons.wikimedia.org/wiki/File:Szybowiec_SZD-50_Puchacz.jpg). Wymiary otworu i przekroje szacunkowe. Bez kopiowania zdjęcia do gry.
+- Na zbliżeniu buty pilota, podłoga i pedały wystawały pod dziobem. Poprawione położenie, obrys przegrody i podparcie tablicy. Bez zmiany fizyki i zaczepu.
+- tools/puchacz_kadr.mjs, kadry 4 i 5 w Chromium WebGL z boku i od przodu. Test obrysu nosa i przednich pedałów w neutrum i obu skrajnych pozycjach oraz sh tools/stery.sh szybowiec.mjs OK. Nie sprawdzano pełnego lotu na komputerze właściciela.
+
 ### Codex · Puchacz i teren z powietrza · 21eb02c86e
 
 - Właściciel potwierdził 45–60 FPS w jeździe przed tym etapem. Nowe zadanie obejmuje grafikę lotu. Bez zmian w obliczeniach fizyki, sterowaniu i zasięgu miasta.
