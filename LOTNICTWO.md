@@ -101,6 +101,23 @@ Układ: prawa ręka na strzałkach (drążek), lewa na A D (nogi), W S (hamulce)
 - Suwak na oporze rozpędza albo zwalnia szybowiec, ale drążek zawsze to przełamuje (`klawisze.mjs`).
 - Spacja (pad: A powyżej 15 m) to ratunek: przerywa korkociąg, prostuje skrzydła i wraca do lotu.
 
+- Dla gracza trymer jest tempomatem: ustaw prędkość, Q, puść. Kafel pokazuje prędkość, do której szybowiec wróci po puszczeniu drążka, i sam podpowiada Q, gdy dłużej trzyma się stałą prędkość. Wzór: Condor (jeden klawisz zapamiętuje obecne położenie drążka) i pomoc „auto-trim” w MSFS (M, Ustawienia, domyślnie wyłączona).
+
+### Nic nie zabiera steru
+
+- Przeciągnąć i wejść w korkociąg można w każdym trybie, także w „Proste”. W przeciągnięciu drążek i nogi są dokładnie tam, gdzie trzyma je gracz.
+- Przekroczenie prędkości nie kończy lotu. Powyżej ok. 228 km/h skrzydła drgają, po kilku sekundach odpada końcówka jednego z nich (`S.utrata`), tak samo przy ok. 8 g. Taki szybowiec da się doprowadzić do ziemi przy ok. 110 km/h.
+- Przerwana lekcja nie zaczyna się sama, lot trwa dalej. Za granicą mapy można lecieć 7 km.
+- Każdy lot ma własne ziarno (`S.los`): minimalną nierówność skrzydeł i przebieg oderwania. Dlatego raz zwala się lewe skrzydło, raz prawe, a czasem tylko opada nos. Sprawdziany liczą z ziarnem zero.
+- Zacienienie usterzenia i mocniejszy ster z opisu korkociągu działają dopiero przy wirowaniu (`poziomy.obr`). Wcześniej działały też w prostym przeciągnięciu i szybowiec wisiał płasko zamiast zwalić się na nos.
+
+### Kamera (`wrazenia.js`, `szum.js`)
+
+- Drżenie i kołysanie to ciągły szum z losowym ziarnem, a nie powtarzalne sinusy. Siła bierze się z oderwania, prędkości, podmuchów i podłoża.
+- Kadr powoli wędruje jak u operatora, w zakręcie wychyla się do środka łuku, przeciążenie lekko odsuwa kamerę i przyciemnia brzegi.
+- Przy przepadaniu kamera zostaje u góry, a w korkociągu nie kręci się razem z szybowcem. Prędkość jej obrotu jest ograniczona.
+- M, Ustawienia: ruch kamery pełny, spokojny albo wyłączony.
+
 ### Ster wysokości z klawiatury (`oddaj` w `pilot.js`)
 
 - Przytrzymany nos w dół prowadzi do ok. 45° i tam trzyma (tryb wspomagany, bez ujemnego przeciążenia), Shift oddaje drążek do oporu. Wcześniej wychylenie malało z prędkością do ok. 0,1 i rozpędzony szybowiec sam wychodził w górę mimo trzymanego klawisza.
@@ -138,7 +155,7 @@ Dostrojone po tym porównaniu: ramiona foteli i ciężarki w nosie, hamulce (zry
 
 Wyposażenie: jest drążek, pedały, hamulce, trymer, hamulec koła, zaczep liny, prędkościomierz, wysokościomierz, wariometr, zakrętomierz z kulką, busola. Nie ma: przewietrzania, regulacji pedałów w locie, awaryjnego zrzutu kabiny i skoku ze spadochronem, radia.
 
-Znane odchyłki: ciężka załoga przeciąga o kilka km/h wcześniej niż podaje górna granica. W korkociągu z ciężką załogą obrót po kilku sekundach słabnie, a instrukcja opisuje go jako ustalony. Przyspieszający korkociąg z bocznym obciążeniem nie był sprawdzany.
+Znane odchyłki: ciężka załoga przeciąga o kilka km/h wcześniej niż podaje górna granica. Z dwiema osobami korkociąg chwilami przechodzi w spiralę do ok. 110 km/h, a instrukcja podaje najwyżej ok. 80. Przyspieszający korkociąg z bocznym obciążeniem nie był sprawdzany.
 
 ## Ziemia z powietrza (`src/mapaLotu.js`, `tools/lotnicza.py`, `tools/okolica.py`)
 

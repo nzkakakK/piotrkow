@@ -4,7 +4,7 @@ import { qlerp, lerp, katy, clamp } from './wek.js';
 const CO = 8; /* zapis co ósmy krok, czyli 25 razy na sekundę */
 export class Lot {
   constructor(D, env) { this.D = D; this.geo = przygotuj(D); this.env = env; this.wy = { sily: [], pasy: [], zdarz: [] }; this.res = 0; this.nagr = []; this.lp = 0; this.pomoc = { noga: true, plynnie: true }; this.start({}); }
-  start(o) { this.S = nowyStan(this.geo, o); if (o.trym !== undefined) this.S.st.trym = o.trym; if (o.G !== undefined) { for (let i = 0; i < this.geo.n; i++) this.S.G[i] = o.G; } this.p0 = [...this.S.p]; this.q0 = this.S.q; this.res = 0; this.nagr.length = 0; this.lp = 0; this.te = null; this.wario = this.warioN = this.netto = 0; this.wy.n = 1; this.wy.zdarz.length = 0; this.nMax = this.nMin = 1; this.kraksa = null; this.zatrz = false; this.dod = []; return this; }
+  start(o) { this.S = nowyStan(this.geo, o); this.S.los = o.los || 0; if (o.trym !== undefined) this.S.st.trym = o.trym; if (o.G !== undefined) { for (let i = 0; i < this.geo.n; i++) this.S.G[i] = o.G; } this.p0 = [...this.S.p]; this.q0 = this.S.q; this.res = 0; this.nagr.length = 0; this.lp = 0; this.te = null; this.wario = this.warioN = this.netto = 0; this.wy.n = 1; this.wy.zdarz.length = 0; this.nMax = this.nMin = 1; this.kraksa = null; this.zatrz = false; this.dod = []; return this; }
   zaladuj(zal) { this.S.zal = zal; this.S.wyw = wywaz(this.D, zal); }
   /* c: stery pilota. Zwraca listę zdarzeń z podwozia */
   licz(dt, c) {
