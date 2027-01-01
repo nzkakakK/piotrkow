@@ -1,0 +1,5 @@
+// Znak Flight Academy na mapie miasta, na minimapie i w nawigacji szybowca: niebieskie koło z samolotem.
+import { BUD, naSwiat } from '../lotniskoPlan.js';
+export const ZNACZNIK = naSwiat(BUD.aero, 7, 46.6);
+export const SYLW = [[0, .5], [.07, .36], [.07, .14], [.62, .02], [.62, -.08], [.06, -.05], [.04, -.34], [.2, -.42], [.2, -.5], [-.2, -.5], [-.2, -.42], [-.04, -.34], [-.06, -.05], [-.62, -.08], [-.62, .02], [-.07, .14], [-.07, .36]];
+export function rysujZnak(x, u, v, r, podpis = '') { x.save(); x.translate(u, v); x.fillStyle = '#1769d1'; x.strokeStyle = '#fff'; x.lineWidth = r * .2; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); SYLW.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a * r * 1.15, -b * r * 1.15)); x.fill(); if (podpis) { x.font = `700 ${r * 1.15}px Saira,sans-serif`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.lineWidth = r * .36; x.lineJoin = 'round'; x.strokeText(podpis, r * 1.45, 0); x.fillStyle = '#1257b0'; x.fillText(podpis, r * 1.45, 0); } x.restore(); }

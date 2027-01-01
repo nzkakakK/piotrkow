@@ -2,7 +2,7 @@
 import { zdarz } from './przyciecia.js';
 import { wczytajAuto, TYPY, WARIANTY } from './auta.js';
 export const baza = k => k === 'laguna' ? 'grandtour' : WARIANTY[k]?.b || k; // Laguna z zewnątrz to nadwozie „grandtour”, w środku ma własną kabinę
-const RDZEN = ['grandtour', 'hatch5', 'dostawczy', 'radiowoz', 'miejski', 'kompakt', 'liftback', 'suv', 'kombi'], STALE = new Set(['grandtour', 'hatch5', 'dostawczy', 'radiowoz']);
+const RDZEN = ['grandtour', 'hatch5', 'dostawczy', 'radiowoz', 'miejski', 'kompakt', 'liftback', 'suv', 'kombi', 'hilux' /* auta aeroklubu */], STALE = new Set(['grandtour', 'hatch5', 'dostawczy', 'radiowoz', 'hilux']);
 export function createFlota(px, limit) { // limit: ile nadwozi naraz
   let fleet = null, uzyte = () => new Set(), t = 3, zajete = false, t2 = 4; const chce = new Map();
   const losuj = l => l[Math.random() * l.length | 0], jest = b => !!fleet?.AU[b];

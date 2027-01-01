@@ -8,6 +8,7 @@ import { doSwiata } from './wek.js';
 import { WYC, HOL, PODP } from './lina.js';
 import { createWyciagarka } from './wyciagarka.js';
 const PI = Math.PI, YAW = Math.atan2(813, 501), C = Math.cos(YAW), N = Math.sin(YAW), O = [1549, 4273], xz = (s, b) => [O[0] + s * C + b * N, O[1] - s * N + b * C], sb = (x, z) => [(x - O[0]) * C - (z - O[1]) * N, (x - O[0]) * N + (z - O[1]) * C];
+export { xz as xzPasa, sb as sbPasa };
 /* s wzdłuż pasa od progu południowego, b w prawo od osi betonu. Start jest na osi pasa, za znakami progu południowego. Holownik czeka na trawie obok */
 const S0 = 26, B0 = 0; export const PAS = { o: O, yaw: YAW, dl: 955, b: B0, bok: 22, R: 650, dom: [...xz(S0, B0), YAW], hol: xz(S0 + 57.6, B0), post: xz(S0 + 40, 27), wyc: xz(985, B0), krag: [[1150, 1000, 300], [-300, 1000, 210], [-1000, 640, 160], [-1150, 60, 120]] };
 export const naPasie = (x, z) => { const [s, b] = sb(x, z); return s > -36 && s < 1000 && b > 11 && b < 49; };

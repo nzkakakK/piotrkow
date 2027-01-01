@@ -1,7 +1,7 @@
 // Czy lekcje da się zaliczyć: automat wykonuje ćwiczenia klawiszami, tak jak gracz. sh tools/stery.sh szkolenie.mjs
 import { PUCHACZ as D } from '../src/lotnictwo/puchacz.js'; import { przygotuj, nowyStan, krok, KROK, katy, wywaz } from '../src/lotnictwo/platowiec.js'; import { Pilot } from '../src/lotnictwo/pilot.js'; import { klapka, naStart, trymNa, trymV } from '../src/lotnictwo/trymer.js'; import { clamp, doSwiata } from '../src/lotnictwo/wek.js'; import { Szkolenie, LEKCJE, INSTRUKCJA } from '../src/lotnictwo/szkolenie.js';
 const geo = przygotuj(D); let bl = 0; const ok = (n, w, o) => { console.log(`${w ? 'ok  ' : 'BŁĄD'} ${n}: ${o}`); if (!w) bl++; };
-ok('lekcje i instrukcja', LEKCJE.length === 11 && new Set(LEKCJE.map(l => l.id)).size === 11 && INSTRUKCJA().flatMap(x => x[1]).length > 30, `${LEKCJE.length} lekcji`);
+ok('lekcje i instrukcja', LEKCJE.length === 14 && new Set(LEKCJE.map(l => l.id)).size === 14 && INSTRUKCJA().flatMap(x => x[1]).length > 30, `${LEKCJE.length} lekcji`);
 /* pilot automat: trzyma prędkość V i przechył R klawiszami; f(t, c, szk) zwraca { V, R } albo gotowe klawisze */
 function lec(id, f, T = 240, env = { powietrze: () => ({ w: [0, 0, 0], ro: 1.2 }), ziemia: () => 0 }) {
   const l = LEKCJE.find(q => q.id === id), S = nowyStan(geo, { v: l.start.v / 3.6, y: l.start.h, zal: l.zal, pitch: -.04 }), P = new Pilot(), w = {}, z = new Szkolenie(); P.proc = wywaz(D, l.zal).proc; P.zeruj(25, klapka(l.tr ?? naStart(l.zal))); P.kl = 1; z.zacznij(id); let n = 0, kr = null, c = null, i0 = 0; const per = .05;

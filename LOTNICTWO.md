@@ -9,8 +9,8 @@ Zasada nadrzędna: najpierw jakość fundamentów, później ilość zawartości
 | 0.1 fundament aerodynamiczny | model, silnik lotu, stery, przeciągnięcie, korkociąg, start z zadanej wysokości, diagnostyka | zrobione, do oceny właściciela |
 | 0.2 powietrze | wiatr, podmuchy, turbulencja, kominy, duszenia, zbocza, wpływ słońca i podłoża | zrobione, do oceny właściciela |
 | 0.3 jakość pilotażu | kabina, przyrządy, trymer, hamulce, animacje, dźwięki, kamery, kontakt z ziemią | czwarta wersja: rachunek energii i kominów, widoczne stery i prądy, wskaźnik piszczyka; do oceny właściciela |
-| 0.4 operacje na lotnisku | hangar, wypchnięcie, wyciągarka, lina, hol za samolotem, pełny lot od startu do lądowania | wyciągarka, lina i hol zrobione, do oceny; hangar i wypychanie nie zaczęte |
-| 0.5 szybownictwo | szkolenie, instruktor, licencja SPL, przeloty, dziennik lotów, szybowce innych pilotów | nie zaczęte |
+| 0.4 operacje na lotnisku | hangar z ruchomymi wrotami, obchód, transport autem na start i z powrotem, wyciągarka, lina | zrobione, do oceny; hol odłożony do etapu samolotów z silnikiem |
+| 0.5 szybownictwo | ćwiczenia, teoria, instruktor, licencja SPL, przeloty, zwózka, dziennik, opłaty, szybowce innych pilotów, menu Flight Academy | zrobione, do oceny |
 
 ### Czego brakuje
 
@@ -23,6 +23,18 @@ Zasada nadrzędna: najpierw jakość fundamentów, później ilość zawartości
 - Zderzenie z przeszkodą kończy lot. Nie ma uszkodzeń częściowych.
 - Za granicą mapy (ok. 1,2 km) szybowiec wraca nad lotnisko.
 - Dawny samolot i śmigłowiec zostały usunięte na życzenie właściciela. Nowe maszyny powstaną od podstaw na silniku `platowiec.js`.
+
+## Flight Academy i pełny lot
+
+- **Wejścia do menu:** wybór „Aeroklub, Flight Academy” w menu startowym, zakładka Lotnictwo po Esc, M w szybowcu i niebieski znacznik przy drzwiach aeroklubu (`znak.js`, widoczny też na mapie, minimapie i w nawigacji szybowca).
+- `akademia.js` (bez grafiki): wymagania licencji, 36 pytań z wyjaśnieniami, dziennik rozpoznający start i lądowanie, cennik, sześć przelotów. Profil w `cfg.lotnik`, gwiazdki ćwiczeń w `cfg.szkol`.
+- **Licencja** wzoruje się na europejskich przepisach o szybowcach, ale liczby są skrócone: 5 lotów z instruktorem, 3 samodzielne, 1 przelot. Loty zaczęte w powietrzu się nie liczą. Nic nie jest zablokowane bez licencji, a konsekwencji prawnych jeszcze nie ma.
+- `hangar.js`: wrota, sześć miejsc obchodu, auto z dyszlem (`zestaw()`, geometria przyczepy), kropki trasy. Pokrowiec na dajniku zatrzymuje prędkościomierz na zerze, miękkie koło zwiększa opory toczenia. W czasie jazdy `hg.stan` to `jazda`, a silnik lotu stoi.
+- `autoAeroklubu.js`: auto do holowania szybowca to Hiluks z katalogu gry, rysowany systemem aut z miasta. Osobno dorysowane są belka z kogutami, chorągiewka, napisy, hak i ładunek. Auto od liny wyciągarki zostaje swoje (`wyciagarka.js`), na życzenie właściciela.
+- `instruktor.js`: uwagi z tych samych odczytów co ćwiczenia; głos z przeglądarki (`speechSynthesis`), bez polskiego głosu zostają napisy. Na egzaminie i w ćwiczeniach psujących lot milczy.
+- `inni.js`: cztery szybowce o uproszczonym locie (biegunowa i prawdziwy ruch powietrza). Krążą, zmieniają kominy, lądują po lewej stronie pasa. Nie startują za wyciągarką: po postoju pojawiają się znowu z daleka, gdy gracz nie patrzy z bliska.
+- **Zwózka:** po lądowaniu dalej niż 1,6 km klawisz 3 zamawia przyczepę, a szybowiec wraca na start po ściemnieniu ekranu. Demontażu skrzydeł nie widać.
+- **Brakuje:** egzaminatora na pokładzie, innych uczniów na linii startu z własnym szybowcem, konsekwencji lotu bez licencji, ekonomii wynajmu.
 
 ## Analiza architektury i decyzje
 
@@ -279,20 +291,9 @@ Start z dowolnej wysokości i prędkości, masy załogi, wiatr, turbulencja, nos
 - poprawki po uwagach właściciela do prowadzenia, siły sterów i czułości pada
 - tylna kabina i instruktor, otwierana osłona, nagrane dźwięki opływu i podwozia
 
-### 0.4 operacje na lotnisku
-1. Lotnisko według zdjęć: pas asfaltowy 950 × 18 m, trawiaste pasy boczne, droga kołowania do hangarów przy Lotniczej, budynek aeroklubu z małą wieżą przy Przemysłowej 39, hale strefy spadochronowej, budynek akademii przy Łanowej.
-2. Lina jako łańcuch mas i sprężyn: naciąg, zwis, szarpnięcie, bezpiecznik, wyczepienie. Punkt zaczepienia sił jest gotowy (`env.sily`).
-3. Wyciągarka: naprężanie, rozbieg, wznoszenie, wyczepienie, zerwanie liny i procedura awaryjna.
-4. Hol za samolotem prowadzonym automatycznie, z własną masą i ciągiem w tym samym silniku lotu.
-5. Hangar z wnętrzem, wypchnięcie, przegląd przed lotem, pomocnik przy skrzydle, krąg nadlotniskowy.
-
-### 0.5 szybownictwo
-1. Szkolenie w etapach z instruktorem: lot prosty, zakręty, krążenie, przeciągnięcie, korkociąg, krąg, lądowania, sytuacje awaryjne, pierwszy samodzielny lot.
-2. Licencja SPL, dziennik lotów, opłaty, zużycie i przeglądy.
-3. Przeloty z punktami zwrotnymi, lądowanie w polu i zwózka przyczepą. Szybowce innych pilotów krążące w tych samych kominach.
-
 ### Po akceptacji fundamentów
-Kolejno: samoloty tłokowe na nowym silniku lotu (od podstaw), Skyvan i spadochrony, śmigłowce, wiatrakowce, samoloty dwusilnikowe i odrzutowe, loty nocne i według przyrządów, pełny ruch lotniczy z rezerwacją pasa i radiem.
+Kolejno: samoloty tłokowe na nowym silniku lotu (od podstaw) i porządny hol, Skyvan i spadochrony, śmigłowce, wiatrakowce, samoloty dwusilnikowe i odrzutowe, loty nocne i według przyrządów, pełny ruch lotniczy z rezerwacją pasa i radiem.
+- `sh tools/stery.sh akademia.mjs`: licencja, teoria, dziennik, przeloty, instruktor. `awaria.mjs`: zerwanie liny i lądowanie na wprost. `inni.mjs`: szybowce innych pilotów.
 - `sh tools/stery.sh wyciagarka.mjs`: start prowadzony samymi klawiszami, bierny gracz, spóźnione odczepienie, zacięty zaczep.
 - `sh tools/stery.sh start.mjs`: wyciągarka i hol, wiatr, turbulencja, zerwanie liny, odczepienie.
 - `sh tools/stery.sh klawisze.mjs`: sterowanie wspomagane, pętla, przeciągnięcie, zadarty nos, ugięcie skrzydeł.
