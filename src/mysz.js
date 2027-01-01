@@ -4,7 +4,7 @@ export function createMysz(cv, g) { // g: { gra(): czy trwa jazda, okno(): czy o
   const lap = async () => { if (on() || !cv.requestPointerLock || !g.gra() || g.okno()) return; try { await cv.requestPointerLock({ unadjustedMovement: true }); } catch (e) { if (e?.name === 'NotSupportedError') try { await cv.requestPointerLock(); } catch { } } };
   const pusc = () => { if (on()) { sam = true; doc.exitPointerLock(); } };
   doc.addEventListener('pointerlockchange', () => { if (on()) { sam = false; return; } tyl = false; if (!sam && g.gra()) { g.pauza(); chce = performance.now(); } sam = false; });
-  cv.addEventListener('mousedown', e => { g.start(); if (!g.gra()) return; if (e.button === 1) { e.preventDefault(); tyl = true; } if (!on()) { ciag = [e.clientX, e.clientY]; lap(); } });
+  cv.addEventListener('mousedown', e => { g.start(); if (!g.gra()) return; if (e.button === 0 && !on() && !g.okno() && g.kabina?.(e)) return; if (e.button === 1) { e.preventDefault(); tyl = true; } if (!on()) { ciag = [e.clientX, e.clientY]; lap(); } });
   addEventListener('mouseup', e => { ciag = null; if (e.button === 1) tyl = false; }); addEventListener('blur', () => { ciag = null; tyl = false; });
   /* pojedyncze skoki kursora zgłaszane błędnie przez system pomijamy */
   addEventListener('mousemove', e => { if (!g.gra() || g.okno()) return; if (on()) { if (Math.abs(e.movementX) < 500 && Math.abs(e.movementY) < 500) g.ruch(e.movementX, e.movementY); } else if (ciag) { g.ruch(e.clientX - ciag[0], e.clientY - ciag[1]); ciag = [e.clientX, e.clientY]; } });
