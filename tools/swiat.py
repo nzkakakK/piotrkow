@@ -96,7 +96,7 @@ def kafel(w):
                 if not (x0 <= c[0] < x0 + TS and z0 <= c[1] < z0 + TS): continue
                 s = shapely.affinity.rotate(box(c[0] - 2.2, c[1] - .9, c[0] + 2.2, c[1] + .9), a, use_radians=True)
                 if wp.contains(s) and not s.intersects(sv): P.b('px', round((c[0] - x0) * 10)); P.b('pz', round((c[1] - z0) * 10)); P.a('pa', round(a % math.pi / math.pi * 255) % 256)
-    pu = {k: [[round(x - x0, 1), round(z - z0, 1)] for x, z in PUN[k][(PUN[k][:, 0] >= x0) & (PUN[k][:, 0] < x0 + TS) & (PUN[k][:, 1] >= z0) & (PUN[k][:, 1] < z0 + TS)].tolist()] for k in PUN}; pl = [np.round(np.array(l.coords) - (x0, z0), 1).tolist() for l in LIN[LINT.query(ra, 'intersects')]]
+    pu = {k: [[round(x - x0, 1), round(z - z0, 1)] for x, z in PUN[k][(PUN[k][:, 0] >= x0) & (PUN[k][:, 0] < x0 + TS) & (PUN[k][:, 1] >= z0) & (PUN[k][:, 1] < z0 + TS)].tolist()] for k in PUN if k != 'y'}; pl = [np.round(np.array(l.coords) - (x0, z0), 1).tolist() for l in LIN[LINT.query(ra, 'intersects')]]
     P.a('las', *np.packbits(np.asarray(im)).tolist())
     et = [[n, round(x - x0, 1), round(z - z0, 1)] for n, x, z in MIEJ if x0 <= x < x0 + TS and z0 <= z < z0 + TS]
     return P.zapis(dict(x=x0, z=z0, m=et, p=pu, e=pl), f'{K}/data/w/{i}_{j}.bin.gz')
@@ -120,7 +120,7 @@ def dane():
     l = []
     for n, k in (('land', ('wood', 'forest')), ('land_use', ('forest',))): t = rd(n); g = wsp(t); m = np.isin(np.array([str(c) for c in t['class'].to_pylist()]), k) & (shapely.get_dimensions(g) == 2); l += list(g[m])
     LAS = dict(g=np.array(l), t=STRtree(l)); print('lasy', len(l), flush=True)
-    t = rd('infrastructure'); g = wsp(t); ic = np.array([str(c) for c in t['class'].to_pylist()]); q = [p.simplify(.3) for p in shapely.make_valid(g[(ic == 'parking') & (shapely.get_dimensions(g) == 2)]) for p in polys(p) if p.area > 24]; PAR = dict(g=np.array(q), t=STRtree(q)); PUN = {k: shapely.get_coordinates(shapely.centroid(g[ic == c])) for k, c in (('s', 'bus_stop'), ('z', 'crossing'), ('w', 'power_tower'))}; LIN = np.array([l for l in g[ic == 'power_line'] if l.geom_type == 'LineString']); LINT = STRtree(LIN); print('parkingi', len(q), flush=True)
+    t = rd('infrastructure'); g = wsp(t); ic = np.array([str(c) for c in t['class'].to_pylist()]); q = [p.simplify(.3) for p in shapely.make_valid(g[(ic == 'parking') & (shapely.get_dimensions(g) == 2)]) for p in polys(p) if p.area > 24]; PAR = dict(g=np.array(q), t=STRtree(q)); PUN = {k: shapely.get_coordinates(shapely.centroid(g[ic == c])) for k, c in (('s', 'bus_stop'), ('z', 'crossing'), ('w', 'power_tower'), ('y', 'traffic_signals'))}; LIN = np.array([l for l in g[ic == 'power_line'] if l.geom_type == 'LineString']); LINT = STRtree(LIN); print('parkingi', len(q), flush=True)
     t = rd('place'); g = wsp(t); MIEJ = [(n, shapely.get_x(p), shapely.get_y(p)) for n, p in zip(nz(t), g) if n and MARKI.search(n)]; print('szyldy', len(MIEJ), flush=True)
 def mapa(): # mapa okolicy w jasnym stylu mapy miasta (25 m na punkt) i nazwy miejscowości
     import pyarrow.parquet as pq; from PIL import Image, ImageDraw; S = 2; W, H = 4096, 3072; k = W * S / (NI * TS); im = Image.new('RGB', (W * S, H * S), (238, 244, 232)); d = ImageDraw.Draw(im); px = lambda c: [((x - X0) * k, (z - Z0) * k) for x, z in c]
@@ -181,7 +181,7 @@ def siec(): # sieć ulic poza miastem dla ruchu aut, pieszych, znaków i nawigac
         P.a('cl', cl); P.a('w', round(w * 10)); P.a('f', jed | rb << 1 | mi_ << 2 | gr << 3); P.a('v', v); P.b('nz', nz); R = [C[0]]
         for q in C[1:]: d = np.hypot(*(q - R[-1])); m = int(d // 1500) + 1; o = R[-1]; R += [o + (q - o) * i / m for i in range(1, m + 1)]
         R = np.array(R); i = np.round((R - R[0]) * 20).astype(int); d = np.diff(i, axis=0); P.b('n', len(d)); P.b('x', *d[:, 0].tolist()); P.b('z', *d[:, 1].tolist()); a = C[0]; u, k = math.floor(a[0] / 400), math.floor(a[1] / 400); P.b('pi', u, k); P.b('px', round((a[0] - u * 400) * 20)); P.b('pz', round((a[1] - k * 400) * 20))
-    print('sieć: węzły', len(W), 'odcinki', len(E), 'ronda', sum(e[5] for e in E), 'złączone z miastem', sum(1 for v in WI.values() if v < 0), 'bajty', P.zapis(dict(nz=list(NZ)), K + '/data/w/siec.bin.gz'))
+    print('sieć: węzły', len(W), 'odcinki', len(E), 'ronda', sum(e[5] for e in E), 'złączone z miastem', sum(1 for v in WI.values() if v < 0), 'bajty', P.zapis(dict(nz=list(NZ), sg=[[round(x, 1), round(z, 1)] for x, z in PUN['y'].tolist() if not (MI[0] - 60 < x < MI[2] + 60 and MI[1] - 60 < z < MI[3] + 60)]), K + '/data/w/siec.bin.gz'))
 if __name__ == '__main__':
     dane(); os.makedirs(K + '/data/w', exist_ok=True); mapa() if not os.environ.get('SIEC') else None; siec()
     if os.environ.get('MAPA') or os.environ.get('SIEC'): sys.exit()

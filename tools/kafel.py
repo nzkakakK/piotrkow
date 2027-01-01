@@ -69,7 +69,7 @@ OLD = box(1540, 560, 2900, 1720); small = unary_union([p.buffer(13) for p, r in 
 STN = Polygon([(1536, 900), (1547, 780), (1556, 640), (1604, 640), (1604, 700), (1668, 712), (1665, 806), (1655, 820), (1619, 820), (1617, 846), (1636, 880), (1636, 905)])
 BUSY = Polygon([(1629, 772), (1643, 758), (1648, 711), (1667, 713), (1663.5, 760), (1660, 806), (1653, 819), (1620, 818.5), (1624, 806), (1626, 790)]) # plac manewrowy Powiatowego Centrum Przesiadkowego
 yard = unary_union([lawn.buffer(15).buffer(-9).difference(small), unary_union([p for p, _ in bl if OLD.contains(p.centroid)]).buffer(9).buffer(-6.5), STN]); yard = pg(pg(yard).difference(green))
-CEN = SRODEK(Point(CX, CZ)); cem = pg(U(lambda r: r['class'] == 'cemetery')) if CEN else Polygon(); hale = pg(unary_union([p for p, r in bl if (code(r['g'].centroid) or 'h')[0] in 'ir' and p.area > 240])) if CEN else Polygon()
+CEN = SRODEK(Point(CX, CZ)); cem = pg(U(lambda r: r['class'] == 'cemetery')) if CEN else Polygon(); HAN_ = U(lambda r: r['class'] in ('industrial', 'commercial', 'retail')) if REGION else None; hale = pg(unary_union([p for p, r in bl if ((r['class'] in ('retail', 'commercial', 'supermarket', 'industrial', 'warehouse', 'hangar') or r['class'] in (None, 'yes') and HAN_.contains(p.centroid)) if REGION else (code(r['g'].centroid) or 'h')[0] in 'ir') and p.area > 240])) if CEN else Polygon()
 if CEN and not hale.is_empty: yard = pg(unary_union([yard, hale.buffer(8), hale.buffer(24).intersection(U(lambda r: r['class'] in ('industrial', 'commercial', 'retail')))]).difference(green)) # place wokół hal i sklepów
 # zieleń i utwardzenie sprawdzone na zdjęciu satelitarnym kafla (katalog kom, tools/zdjecia.py): puste działki zostają trawą, prawdziwe place i parkingi dostają nawierzchnię
 def satelita():
@@ -154,7 +154,7 @@ if not ZIEL.is_empty: yard = pg(yard.difference(ZIEL))
 if not SZARY.is_empty: yard = pg(unary_union([yard, SZARY.difference(unary_union([U(lambda r: r['class'] in ('pitch', 'playground', 'cemetery', 'farmland', 'allotments', 'railway')), unary_union([p for r in load('water') for p in polys(make_valid(r['g']))] or [Polygon()]).buffer(4), unary_union([g.buffer(6) for g, _ in railc]) if railc else Polygon()]))]).buffer(-.8).buffer(.8))
 if not PASY.is_empty: yard = pg(yard.union(PASY))
 if DOM.intersects(PLACZ): yard = pg(yard.difference(PLACZ).union(Polygon([(-286.2, 712.4), (-286.0, 709.4), (-276.7, 709.4), (-274.8, 712.2), (-259.9, 714.4), (-259.9, 712.3), (-239.6, 714.7), (-239.6, 716.8), (-244.1, 717.0), (-259.9, 714.9), (-274.8, 713.0)]))); pasy_ = pasy_
-yard = pg(yard.union(unary_union([w_.buffer(4) for w_ in WIATY if w_.intersects(CELL)] or [Polygon()]).difference(BU).difference(road)))
+yard = pg(yard.union(unary_union([w_.buffer(11 if REGION else 4, join_style='mitre') for w_ in WIATY if w_.intersects(CELL)] or [Polygon()]).difference(BU).difference(road)))
 if not cem.is_empty: yard = pg(yard.union(cem))
 yard = pg(yard.union(Polygon([(608.865 + u * .9824 - v * .1866, 293.505 + u * .1866 + v * .9824) for u, v in [(-22, -8.6), (1, -8.6), (1, 9.4), (-14, 9.4), (-22, 4)]]).difference(BU).difference(road))) # dojazd do warsztatu przy Kostromskiej
 # pasy dzielące: szeroka część w całości zielona, zwężenia i końce w całości brukowane; chodnik zostaje tylko na przejściach
