@@ -6,6 +6,14 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · odbicia lakieru i koszt ruchu · 75755d5ce0
+
+- Na trzecim filmie około 2,0 i 2,5 s jaśnieją jednocześnie dach i klapa. Zjawisko obejmuje duże powierzchnie także przy wolnej jeździe. Sam filtr pojedynczych pików HDR tego nie usuwa. Nie ustaliłem, co uruchamia każdy błysk na komputerze gracza.
+- src/core.js oddziela ogólną jasność nieba i jezdni od szczegółów odbicia. Dla każdej aktywnej mapy otoczenia dochodzi odczyt rozmytego poziomu mip. Różnica zachowuje krawędzie mijanych obiektów. W nocy większy udział mają odbicia lokalne. Do pomiaru koszt dodatkowych odczytów na GTX 1050 Ti.
+- src/vehicles.js i src/widokKol.js używają wspólnego materiału opon i felg bez obliczeń szyb, wnętrza, lamp i tablic. Poza kadrem zostają cienie i światła, pomijamy niepotrzebne instancje karoserii i kół. Uszkodzone nadwozia rzucające własny cień są wyjątkiem. Test wykrył podwójne doliczenie wysokości terenu w pierwszej wersji poprawki. Usunięte, teren.js już koryguje test sfery. Bez zmiany gęstości ruchu, skali i cieni.
+- Nowe testy WebGL w tools/cienie.sh. lakier.mjs przy zamianie jednolicie ciemnego otoczenia na jasne pod kątem mierzy różnicę czerwonego kanału 18–19 zamiast 90, na wprost 9 zamiast 37–38. To próbki materiału, nie pomiar filmu. flota_kadr.mjs z dwoma samochodami po przeciwnych stronach kamery potwierdza jedno widoczne nadwozie, cztery koła i dziesięć instancji cieni także na wysokości 30 m.
+- Przeszły też odblask, materialy_obrazu, odbicia, widokKol oraz ruch.sh dworzec 1 (35 aut). Do sprawdzenia na sprzęcie gracza WRX przy dworcu za dnia, także po uderzeniu, i porównanie F4 oraz Esc → Testy. Brak pomiaru sprzętowego i potwierdzenia pełnego ustąpienia błysków.
+
 ### Codex · witryny w mieście i start próby · f39d914e8d
 
 - W całym mieście standardowe budynki bld i szkło dworca colstg korzystają z wariantu C. src/witryny.js tworzy własne tekstury z mipmapami. Dwie warstwy wnętrza przesuwają się względem siebie podczas jazdy. Odbicie nieba jest niezależne od mapy odbić auta. Inne indywidualne materiały budynków pozostały bez zmian.

@@ -260,13 +260,26 @@ export function patch(m, o = {}) {
             // Łącz w przestrzeni percepcyjnej. Pojedynczy jasny refleks
             // nie rozjaśnia całego przejścia po wyjeździe z cienia.
             vec3 probka=textureGrad(uEnv,ray1,dx1,dy1).rgb;
-            if(uEnvM<.999) probka=mix(textureGrad(uEnv2,ray2,dx2,dy2).rgb,probka,uEnvM);
+            ${o.warstwa ? 'vec3 szeroka=textureLod(uEnv,ray1,5.5).rgb;' : ''}
+            if(uEnvM<.999){
+              probka=mix(textureGrad(uEnv2,ray2,dx2,dy2).rgb,probka,uEnvM);
+              ${o.warstwa ? 'szeroka=mix(textureLod(uEnv2,ray2,5.5).rgb,szeroka,uEnvM);' : ''}
+            }
             vec3 er=odbLin(probka);
             ${/^fleet|^lag/.test(o.key || '') ? 'float jas=dot(er,vec3(.3,.6,.1)); er*=mix((.32+.62*jas)/(1.+jas*(.38+.62*jas)),1.,uNight);' : ''}
             // Miękki limit energii odbicia, wspólny dla trzech kanałów.
             float maksimum=max(er.r,max(er.g,er.b));
             float nad=max(0.,maksimum-1.05);
             er*=(1.05+nad/(1.+nad*1.25))/max(1.05,maksimum);
+            ${o.warstwa ? `
+            // Szerokie plamy pochodzą z ciągłego gradientu nieba i jezdni.
+            // Różnica względem rozmytej mapy zachowuje kontury mijanych obiektów.
+            // Obie skale mają ten sam kierunek, punkt obserwacji i fazę.
+            vec3 bazaO=mix(uHaze*.15,mix(uHor*.53,uTop*.68,smoothstep(.03,.78,rr.y)),
+                           smoothstep(-.16,.33,rr.y));
+            vec3 detalO=clamp(probka-szeroka,-.52,.52);
+            vec3 lokalne=max(vec3(0.),bazaO*.78+er*.22+detalO*.28);
+            er=mix(lokalne,er,uNight*.48);` : ''}
             rc=mix(rc,er,wO);
           } }` : ''}
           ${o.warstwa || ''}

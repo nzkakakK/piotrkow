@@ -32,3 +32,24 @@ export const KOLO_KOLOR = `
    }
  }
 `;
+
+// Koła mają wyłącznie gumę (11) i metal (12). Ten sam program i materiał
+// dla wszystkich modeli, bez atlasów karoserii, tablic, kloszy i kabiny.
+export const powlokaKola = {
+  key:'fleetKolo', snow:.8, wet:.4, gloss:'pG', warstwa:'szorstkosc=.24;',
+  vhead:`attribute float aP; attribute vec4 aC,iCol,iLt;
+    flat varying float vPn; varying float vZ; flat varying vec3 vPC; varying vec3 vDm;`,
+  vert:`vPn=aP; vDm=position;
+    vPC=aP==12. && aC.w<0. && iLt.x>0.?vec3(.25818,.27050,.29614)*iLt.x:aC.rgb;
+    mat3 im3=mat3(instanceMatrix);
+    float vTx=0.; vZ=0.;
+    ${KOLO_VERT}`,
+  fhead:'flat varying float vPn; varying float vZ; flat varying vec3 vPC; varying vec3 vDm;',
+  color:`diffuseColor.rgb=vPC;
+    float pG=0.;
+    const vec3 vIC=vec3(-1.);
+    ${KOLO_KOLOR}
+    float z=clamp(vZ,0.,1.);
+    diffuseColor.rgb*=1.-.86*smoothstep(.10,.72,z);
+    pG*=1.-smoothstep(.12,.55,z);`
+};
