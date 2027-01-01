@@ -5,7 +5,27 @@ const edges = GW.edges.map((e, i) => ({ i, a: e[0], b: e[1], p: e[2], w: e[3], o
 const adj = GW.nodes.map(() => []); for (const e of edges) { adj[e.a].push(e); adj[e.b].push(e); } const at = (e, s, rev) => { if (rev) s = e.L - s; s = Math.max(0, Math.min(e.L, s)); let k = 1; while (k < e.s.length - 1 && e.s[k] < s) k++; const a = e.p[k - 1], b = e.p[k], l = e.s[k] - e.s[k - 1] || 1, t = (s - e.s[k - 1]) / l; let dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; if (rev) { dx = -dx; dz = -dz; } return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, dx, dz }; };
 const rules = createRules(GW, edges, adj, at), SP = {dworzec: [1575, 900],  focus: [418, 806], wojska: [1100, 295], plac: [1797, 1165], rynek: [2323, 1009], lisciasta: [0, 0], armii: [975, 850], sikorskiego: [-460, 1201], rondo: [380, 1410], rbugaj: [4537, 12], rsul: [2834, 1299], rwyz: [1113, 1632], rcas: [392, 1119] };
 for (const [n, [X, Z]] of Object.entries(SP)) {
-  if (process.argv[3] && process.argv[3] !== n) continue; const W = { edges, adj, nodes: GW.nodes, GW, rules, hooks: [], height: () => 0, floorAt: () => 0, surface: () => 5 }; const tr = createTraffic(W, null, {}), P = { x: X, z: Z, yaw: 0, hl: .3, hw: .3, u: 0, foot: true, car: false, camYaw: 0, ghost: true, y: 0 }, pd = createPeds(W, { people: Array.from({ length: 10 }, () => ({ clips: [{ dist: 1.4, d: 1 }, { d: 2 }, { dist: 2.5, d: 1 }] })) }, tr), mzk = createMzk(W, tr, {}); pd.stops = mzk.waits; tr.count = 35; pd.count = 40; rules.update(0, 12); tr.fill(P); pd.fill(P);
+  if (process.argv[3] && process.argv[3] !== n) continue; const W = { edges, adj, nodes: GW.nodes, GW, rules, hooks: [], height: () => 0, floorAt: () => 0, surface: () => 5 }; const tr = createTraffic(W, null, {}), P = { x: X, z: Z, yaw: 0, hl: .3, hw: .3, u: 0, foot: true, car: false, camYaw: 0, ghost: true, y: 0 }, pd = createPeds(W, { people: Array.from({ length: 10 }, () => ({ clips: [{ dist: 1.4, d: 1 }, { d: 2 }, { dist: 2.5, d: 1 }] })) }, tr), mzk = createMzk(W, tr, {}); pd.stops = mzk.waits; tr.count = +process.env.PROFIL || 35; pd.count = +process.env.PIESI || 40; rules.update(0, 12); tr.fill(P); pd.fill(P);
+  // PROFIL=65 sh tools/ruch.sh dworzec — czas samego ruchu bez kosztu narzędzi kontrolnych.
+  if (process.env.PROFIL) {
+    const ms = [], dt = 1 / 30;
+    let suma = 0, t = 0;
+    for (let i = 0; i < 2400; i++) {
+      t += dt;
+      rules.update(t, 12);
+      const start = performance.now();
+      tr.update(dt, P, pd.list);
+      pd.update(dt, P);
+      mzk.update(dt, P);
+      if (i >= 300) ms.push(performance.now() - start);
+      for (const p of pd.list) suma += p.x + 3 * p.z;
+      for (const c of tr.cars) suma += c.x + 3 * c.z + c.yaw + c.v;
+    }
+    ms.sort((a,b) => a - b);
+    console.log(n, tr.cars.length, 'aut', pd.list.length, 'pieszych', 'ruch + piesi + MZK',
+      'ms p50/p95/p99', ...[.5,.95,.99].map(q => ms[Math.floor(ms.length * q)].toFixed(3)), 'suma kontrolna', suma);
+    continue;
+  }
   let bus = 0, lagm = 0, red = 0, hit = 0, t = 0, vs = 0, vn = 0, jam = 0, pass = 0, pedHit = 0, pedRed = 0, dead = 0; const pairs = new Map(), why = {}, last = new Map(), T = 420, dt = 1 / 30, log = [], long = new Map(), prs = new Set();
   const TOR = process.env.TOR ? [] : null; while (t < T) {
     t += dt; rules.update(t, 12); const before = new Map(tr.cars.map(c => [c, [c.past, c.ap?.M.from]])); tr.update(dt, P, pd.list); pd.update(dt, P); mzk.update(dt, P); if (TOR && (TOR.k = (TOR.k || 0) + 1) % 6 === 0) for (const c of tr.cars) if (Math.abs(c.x - X) < 60 && Math.abs(c.z - Z) < 60) TOR.push([+c.x.toFixed(2), +c.z.toFixed(2), +c.yaw.toFixed(2), +c.v.toFixed(1), Math.round(c.id * 1e6)]);

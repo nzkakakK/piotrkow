@@ -221,19 +221,41 @@ export function createFleet({ buf, at, head }, scene, Q, AU) {
     a.addUpdateRange(0, ile * a.itemSize);
     a.needsUpdate = true;
   }
+  // Grupy aut na parkingu często pozostają identyczne przez wiele klatek.
+  // Porównujemy tylko czynny prefiks, niezależnie dla macierzy, lakieru,
+  // lamp i wgnieceń. Zmiana kolejności lub powrót auta też zmienia dane.
+  const poprzednie = new WeakMap();
+  function wyslijZmiany(a, ile) {
+    if (!ile) return;
+    const n = ile * a.itemSize, src = a.array;
+    let stan = poprzednie.get(a);
+    if (!stan || stan.kopia.length < n) {
+      stan = { kopia: new Float32Array(Math.min(src.length, n * 2)), n: 0 };
+      poprzednie.set(a, stan);
+    }
+    const kopia = stan.kopia;
+    if (stan.n === n) {
+      let i = 0;
+      while (i < n && kopia[i] === src[i]) i++;
+      if (i === n) return;
+    }
+    stan.n = n;
+    for (let i = 0; i < n; i++) kopia[i] = src[i];
+    wyslij(a, ile);
+  }
   function zeruj(l) { l.c = 0; l.hurt = false; }
   function instancje(p) {
     p.m.count = p.c;
     p.m.visible = p.c > 0;
-    wyslij(p.m.instanceMatrix, p.c);
+    wyslijZmiany(p.m.instanceMatrix, p.c);
   }
   function karoseria(p) {
     instancje(p);
     if (!p.c) return;
     const a = p.g.attributes;
-    wyslij(a.iCol, p.c);
-    wyslij(a.iLt, p.c);
-    if (p.hurt) { wyslij(a.iA, p.c); wyslij(a.iB, p.c); }
+    wyslijZmiany(a.iCol, p.c);
+    wyslijZmiany(a.iLt, p.c);
+    if (p.hurt) { wyslijZmiany(a.iA, p.c); wyslijZmiany(a.iB, p.c); }
   }
   return { get liczbaPoswiat(){return ng;}, get wzoryPlam(){return pools.visible ? pools.count : 0;}, wzoryGiecia, get wzorCienia() { const t = Object.values(types).find(t => t.now); return t && { g: t.l[t.l.length - 1].g, m: t.l[t.l.length - 1].m.material, d: fdm }; }, grzej, nowe, tablica, wytnijCzesc, plat, wysokosc, szybaGora, dodaj, usun, pochodne, ma: k => !!types[k], AU, texy, types, drzwi, glow, cien, begin(kam, m) { kam.updateMatrixWorld(); fr.setFromProjectionMatrix(fm.multiplyMatrices(kam.projectionMatrix, fm.copy(m || kam.matrixWorld).invert())); kd.c = ck.c = 0;
       styk.count = stykiKol = 0;

@@ -66,7 +66,22 @@ export function createTraffic(world, fleet, Q) {
   const moves = new Map(), confl = new Map(), HL = 2.3;
   function move(path, i) { const segs = []; let key = path[i].id + ''; for (let k = i + 1; k < path.length; k++) { const q = path[k]; if (!q.c && !q.inn) { key += '>' + q.id; break; } segs.push(q); if (!q.c) key += '-' + q.id; } let m = moves.get(key); if (m) return m; const pts = []; let L = 0; for (const q of segs) { for (let s = 0; s < q.L; s += 1.1) { const p = pos(q, s); pts.push([p[0], p[1], L + s]); } L += q.L; } const ex = path[i + 1 + segs.length]; if (ex) for (let s = 0; s < Math.min(9, ex.L); s += 1.1) { const p = pos(ex, s); pts.push([p[0], p[1], L + s]); } const a = dirE(path[i], 1), b = ex ? dirE(ex, 0) : a; m = { key, pts, L, from: path[i], ex, turn: wrap(Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0])), dx: a[0], dz: a[1], j: path[i].ap.j, n: 0 }; moves.set(key, m); return m; }
   function clash(a, b) { const k = a.key + '|' + b.key; let r = confl.get(k); if (r !== undefined) return r; r = null; for (const p of a.pts) for (const q of b.pts) { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; if (d < HL * HL) { r ||= [p[2], p[2], q[2], q[2]]; r[0] = Math.min(r[0], p[2]); r[1] = Math.max(r[1], p[2]); r[2] = Math.min(r[2], q[2]); r[3] = Math.max(r[3], q[2]); } } confl.set(k, r); return r; }
-  const mrg = new Map(), inJ = new Map(), reg = (j, o) => (inJ.get(j) || inJ.set(j, []).get(j)).push(o), tTo = (d, v, a = 1.8) => d <= 0 ? 0 : (-v + Math.sqrt(v * v + 2 * a * d)) / a;
+  // Kolejki pasów dotyczą tylko bieżącego kroku. Pamięć wraca do puli
+  // po każdym kroku, także gdy gracz jedzie w zupełnie inny rejon.
+  const mrg = new Map(), kolejki = [], wjazdy = [];
+  let ileKolejek = 0, ileWjazdow = 0;
+  function zapiszWjazd(id, c, d) {
+    let lista = mrg.get(id);
+    if (!lista) {
+      lista = kolejki[ileKolejek++] ??= [];
+      mrg.set(id, lista);
+    }
+    const w = wjazdy[ileWjazdow++] ??= { auto: null, odleglosc: 0 };
+    w.auto = c;
+    w.odleglosc = d;
+    lista.push(w);
+  }
+  const inJ = new Map(), reg = (j, o) => (inJ.get(j) || inJ.set(j, []).get(j)).push(o), tTo = (d, v, a = 1.8) => d <= 0 ? 0 : (-v + Math.sqrt(v * v + 2 * a * d)) / a;
   /* czy wolno przejechać: 0 tak, 1 ustąp, 2 brak miejsca za skrzyżowaniem */
   function mayGo(c, M, de, P) {
     const lit = M.from.ap.j.st, me = M.from.ap, sig = me.j.sig && lit[me.ph] !== 4, left = M.turn < -.6;
@@ -93,11 +108,12 @@ export function createTraffic(world, fleet, Q) {
   const cars = [], used = []; let want = 0, clock = 0; const GN = 160, lg = new Map(), lk = (x, z) => (Math.floor(x / GN) + 500) * 1000 + Math.floor(z / GN) + 500; for (const l of lanes) if (l.L > 14 && !l.e.rb && l.e.cl > 1) { /* długie odcinki wpisane kawałkami, inaczej na autostradzie nikt się nie pojawia */ const n = Math.ceil(l.L / 90); for (let i = 0; i < n; i++) { const a = l.L * i / n, b = l.L * (i + 1) / n, m = pos(l, (a + b) / 2), k = lk(m[0], m[1]); (lg.get(k) || lg.set(k, []).get(k)).push([l, a, b]); } }
   let nearL = [], auto6 = false, near = [], nx = 1e9, nz = 1e9; const around = P => { if (Math.hypot(P.x - nx, P.z - nz) < 60 && near.length) return; nx = P.x; nz = P.z; near = []; for (let i = -3; i < 4; i++) for (let j = -3; j < 4; j++) { const c = lg.get(lk(P.x + i * GN, P.z + j * GN)); if (c) near.push(...c); } nearL = [...new Set(near.map(q => q[0]))]; auto6 = near.some(q => { if (q[0].e.cl !== 6) return false; const m = pos(q[0], (q[1] + q[2]) / 2); return Math.hypot(m[0] - P.x, m[1] - P.z) < 170; }); };
   /* zaparkowane */
+  const postoj = { parked: true };
   const parked = [], pg = new Map(), pk = (x, z) => (Math.floor(x / 20) + 4000) * 9973 + Math.floor(z / 20); const addParked = (C, W) => { const parked = [], r = rng(C.k), slots = (W.slots || []).filter(s => r() < .68 && !(world.keep || []).some(k => Math.hypot(s[0] - k[0], s[1] - k[1]) < k[2])); for (const s of slots) { const k = pick(r(), PARK), f = r() < .5 ? Math.PI : 0; parked.push({ x: s[0], z: s[1], yaw: -s[2] + f, t: k, col: paintOf(k, r()), y: 0 }); } for (const s of W.street || []) { const k = pick(r(), PARK); parked.push({ x: s[0], z: s[1], yaw: -s[2], t: k, col: paintOf(k, r()), y: .05 }); } for (const p of parked) { [p.hl, p.hw] = DIM[p.t]; p.y = p.y && world.height(p.x, p.z) / 2; } park(C.k, parked); };
   const park = (cell, l) => { for (const p of l) { p.cell = cell; parked.push(p); const k = pk(p.x, p.z); (pg.get(k) || pg.set(k, []).get(k)).push(p); } };
   world.hooks.push({ add: addParked, del: C => { for (let i = parked.length; i--;) if (parked[i].cell === C.k) parked.splice(i, 1); for (const [k, l] of pg) { const q = l.filter(p => p.cell !== C.k); if (q.length) pg.set(k, q); else pg.delete(k); } } });
   const unpark = cell => { for (let i = parked.length; i--;) if (parked[i].cell === cell) parked.splice(i, 1); for (const [k, l] of pg) pg.set(k, l.filter(p => p.cell !== cell)); };
-  const parkedNear = (x, z, y) => { const o = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const c = pg.get(pk(x + i * 20, z + j * 20)); if (c) o.push(...c); } return o.filter(p => !p.gone && (y === undefined || Math.abs((p.y || 0) - y) < 1.4)); };
+  const parkedNear = (x, z, y) => { const o = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const c = pg.get(pk(x + i * 20, z + j * 20)); if (c) for (const p of c) if (!p.gone && (y === undefined || Math.abs((p.y || 0) - y) < 1.4)) o.push(p); } return o; };
   /* kierowcy: część jedzie wolniej od limitu, większość z drobnym zapasem, kilkanaście procent wyraźnie za szybko; cha > .8 zwalnia przed STOP-em bez pełnego zatrzymania, > .87 przyspiesza na żółtym, > .9 nie zważa na zakaz wyprzedzania */
   const charakter = t => { const h = R(), u = R(), big = HEAVY[t] > 2000; return { cha: big ? h * .8 : h, k: h < .08 ? .8 + u * .08 : h < .66 ? .92 + u * .12 : big ? 1 + u * .06 : h < .88 ? 1.06 + u * .12 : 1.2 + u * .18 }; };
   const make = (t, l, s, col) => { const [x, z, dx, dz, y] = pos(l, s); return { t, path: [l], s, v: 0, x, z, yaw: Math.atan2(-dz, dx), col, rot: 0, brake: 0, bl: 0, wait: 0, stuck: 0, id: R(), ...charakter(t), hl: DIM[t][0], hw: DIM[t][1], pitch: 0, lat: 0, ox: 0, oz: 0, vx: 0, vz: 0, oy: 0, vy: 0, crash: 0, y, st: 0 }; };
@@ -108,6 +124,21 @@ export function createTraffic(world, fleet, Q) {
   /* pas ruchu, którym jedzie gracz: ograniczenie w km/h i światła na jego końcu */
   function kontrola(P) { around(P); const cx = Math.cos(P.yaw), cz = -Math.sin(P.yaw); let b = null, bd = 3.2; for (const l of nearL) { if (l.L < 6) continue; for (let i = 1; i < l.pts.length; i++) { const a = l.pts[i - 1], q = l.pts[i], dx = q[0] - a[0], dz = q[1] - a[1], L = dx * dx + dz * dz; if (L < .01) continue; const t = ((P.x - a[0]) * dx + (P.z - a[1]) * dz) / L; if (t < -.05 || t > 1.05) continue; const d = Math.hypot(a[0] + dx * t - P.x, a[1] + dz * t - P.z); if (d < bd && (dx * cx + dz * cz) / Math.sqrt(L) > .82) { bd = d; b = [l, l.s[i - 1] + t * (l.s[i] - l.s[i - 1])]; } } } if (!b) return null; const [l, s] = b; let v = l.v / (l.vz ? 1 : l.e.cl > 3 ? 1.04 : 1); if (l.vz) for (const [z, w] of l.vz) if (z <= s) v = w; const st = l.stops.find(q => q.g && !q.g.solo); return { l, s, lim: Math.max(20, Math.round(v * 3.6 / 10) * 10), st: st && st.g.j.sig ? { d: st.s - s, g: st.g } : null, czer: g => { const q = g.j.st[g.ph]; return q === 0 || q === 3; } }; }
   /* zaparkowane auta: po uderzeniu suną, obracają się i wpadają na kolejne */
+  // Szybki test zasięgu bez odczytywania całych obiektów kierowców.
+  // Float64 zachowuje te same granice co współrzędne w JS.
+  let xs = new Float64Array(0), zs = xs, bliscy = new Uint32Array(0);
+  const naJezdni = [];
+  function pozycja(i) {
+    xs[i] = cars[i].x;
+    zs[i] = cars[i].z;
+  }
+  function sasiedzi(x, z, r) {
+    let n = 0;
+    for (let j = 0; j < cars.length; j++) {
+      if (Math.abs(xs[j] - x) <= r && Math.abs(zs[j] - z) <= r) bliscy[n++] = j;
+    }
+    return n;
+  }
   const ruszone = createRuszone(world, { blisko: parkedNear, uderz: (p, o, dv) => api.onHit?.(p, o, dv), ruch: c => api.hit({ x: c.x, z: c.z, y: c.gy, yaw: c.yaw, hl: c.sp.hl, hw: c.sp.hw }, c, 1), przenies: p => { for (const [k, l] of pg) { const i = l.indexOf(p); if (i >= 0) { const n = pk(p.x, p.z); if (n !== k) { l.splice(i, 1); (pg.get(n) || pg.set(n, []).get(n)).push(p); } return; } } } });
   const api = { ruszone, naTrasie: null, naczepa: c => nac.podepnij(c), kontrola, tor, make, nast: next, ext: extend, cars, parked, parkedNear, park, unpark, kind: r => pick(r, PARK), paintOf, dirE, connect, out, zst, lanes, pos, set count(n) { want = n; while (cars.length > n) cars.pop(); }, get count() { return want; }, k: 1, lanesOf: lanes, rules,
     fill(P) { around(P); const k = auto6 ? Math.max(this.k, .8) : this.k; for (let i = 0; i < want * 5 && cars.length < want * k; i++) spawn(P, 18, auto6 ? 480 : 330, 0); },
@@ -115,14 +146,34 @@ export function createTraffic(world, fleet, Q) {
       ruszone.krok(dt);
       clock += dt; for (let i = cars.length; i--;) { const c = cars[i]; if (Math.hypot(c.x - P.x, c.z - P.z) > (c.mag ? 640 : c.path[0].e?.cl === 6 ? 560 : 390) || c.path.length < 2 || c.dead) cars.splice(i, 1); } { const k = auto6 ? Math.max(this.k, .8) : this.k; if (cars.length < want * k) for (let i = auto6 ? 2 : 1; i--;) spawn(P, auto6 ? 170 : 110, auto6 ? 520 : 340, P.camYaw || 0); }
       for (const l of used) l.cars.length = 0; used.length = 0; for (const c of cars) { if (c.poza || c.wrak && c.obok) continue; /* wrak poza pasem nikogo nie blokuje */ const l = c.path[0]; if (!l.cars.length) used.push(l); l.cars.push(c); }
-      inJ.clear(); mrg.clear(); for (const c of cars) { // kto jest na skrzyżowaniu, a kto do niego dojeżdża
+      inJ.clear();
+      for (let i = 0; i < ileKolejek; i++) kolejki[i].length = 0;
+      for (let i = 0; i < ileWjazdow; i++) wjazdy[i].auto = null;
+      ileKolejek = ileWjazdow = 0;
+      mrg.clear();
+      for (const c of cars) { // kto jest na skrzyżowaniu, a kto do niego dojeżdża
         c.ap = null; if (c.mv) { if (c.mp > c.mv.L + c.hl * 2 + 4) c.mv = null; else reg(c.mv.j, { c, M: c.mv, d: -c.mp }); }
         /* pasy, na które auto zaraz wjedzie bez zatrzymywania: z nich wynika kolejność zjeżdżania się na jeden pas */
-        const a6 = c.a6 = (c.path[0].c ? c.path[0].a : c.path[0]).e.cl === 6, dal = c.dal = a6 ? Math.max(60, c.v * 4) : 40; for (let i = 0, d = -c.s; i < c.path.length && d < dal; i++) { const q = c.path[i]; if (i && !q.c) (mrg.get(q.id) || mrg.set(q.id, []).get(q.id)).push([c, d]); if (q.ap && c.mv?.from !== q) break; d += q.L; }
+        const a6 = c.a6 = (c.path[0].c ? c.path[0].a : c.path[0]).e.cl === 6, dal = c.dal = a6 ? Math.max(60, c.v * 4) : 40; for (let i = 0, d = -c.s; i < c.path.length && d < dal; i++) { const q = c.path[i]; if (i && !q.c) zapiszWjazd(q.id, c, d); if (q.ap && c.mv?.from !== q) break; d += q.L; }
         let d = -c.s - c.hl; for (let i = 0; i < c.path.length - 1 && d < 55; i++) { const q = c.path[i]; d += q.L; if (q.ap && !(c.mv?.from === q)) { if (d < 55) { const M = move(c.path, i); c.ap = { M, d, i }; if (c.apl !== q) { c.apl = q; c.past = c.stopd = false; } if (d > .01) reg(M.j, { c, M, d }); } break; } }
       }
       for (const z of zst) z.t = Math.max(0, z.t - dt); const pcx = Math.cos(P.yaw), pcz = -Math.sin(P.yaw);
-      for (const c of cars) {
+      if (xs.length < cars.length) {
+        const n = Math.max(96, cars.length * 2);
+        xs = new Float64Array(n);
+        zs = new Float64Array(n);
+        bliscy = new Uint32Array(n);
+      }
+      naJezdni.length = 0;
+      for (const p of peds) if (p.road) naJezdni.push(p);
+      let maxHl = 0;
+      for (let i = 0; i < cars.length; i++) {
+        pozycja(i);
+        maxHl = Math.max(maxHl, cars[i].hl);
+      }
+      // Zapis także po continue (zmiana pasa, manewr, zderzenie).
+      for (let ic = 0; ic < cars.length; pozycja(ic++)) {
+        const c = cars[ic];
         if (c.skr && !(c.crash > 0)) { c.skr(c, dt, P); continue; } /* manewr przy rampie prowadzi magazyny.js */
         if (!(c.crash > 0)) c.stoi = false; else { /* rozbite auto sunie na zablokowanych kołach: hamuje je tarcie, a nie magia; po drodze potrąca inne auta i zatrzymuje się na przeszkodach */
           c.crash -= dt; const v = Math.hypot(c.vx, c.vz), bok = v > .1 ? Math.abs((c.vx * Math.sin(c.yaw) + c.vz * Math.cos(c.yaw)) / v) : 0, f = v > .01 ? Math.max(0, 1 - (3.4 + 3.6 * bok) * dt / v) : 0; c.vx *= f; c.vz *= f; c.vy -= Math.sign(c.vy) * Math.min(Math.abs(c.vy), (1.5 + 1.2 * Math.abs(c.vy)) * dt); c.v = 0; c.brake = 1; c.bl = 2;
@@ -138,7 +189,7 @@ export function createTraffic(world, fleet, Q) {
         if (c.zjedz > 0) { c.zjedz -= dt; v0 = Math.min(v0, 2.4); } const nerw = c.zjedz > 0 ? 99 : 0;
         if (c.tick) { const h = c.tick(c, dt); if (h !== undefined) { lim(h, 0, 'przystanek'); c.jam = 0; } }
         /* zjeżdżanie się na jeden pas: kto bliżej, ten pierwszy */
-        for (let i = 0, d = -c.s; i < c.path.length && d < (c.dal || 40); i++) { const q = c.path[i]; if (i && !q.c) for (const [o, od] of mrg.get(q.id) || []) if (o !== c && o.path[0] !== l && !(o.crash > 0) && (od < d - .05 || Math.abs(od - d) <= .05 && o.id < c.id) && nerw < 8) lim(Math.max(.1, d - od - (o.tyl || o.hl) - c.hl, d - 13), o.v, 'zjazd'); if (q.ap && c.mv?.from !== q) break; d += q.L; }
+        for (let i = 0, d = -c.s; i < c.path.length && d < (c.dal || 40); i++) { const q = c.path[i]; if (i && !q.c) for (const { auto: o, odleglosc: od } of mrg.get(q.id) || []) if (o !== c && o.path[0] !== l && !(o.crash > 0) && (od < d - .05 || Math.abs(od - d) <= .05 && o.id < c.id) && nerw < 8) lim(Math.max(.1, d - od - (o.tyl || o.hl) - c.hl, d - 13), o.v, 'zjazd'); if (q.ap && c.mv?.from !== q) break; d += q.L; }
         /* poprzednik z tego samego pasa, który skręca gdzie indziej: czekaj, aż zabierze tył */
         { const M = c.ap?.M, me = c.mv || M; if (me) for (const [m, f] of [[c.mv, c.mp], [M, M ? -c.ap.d : 0]]) if (m) for (const { c: o, M: B, d: od } of inJ.get(m.j) || []) { if (o === c || B.from !== m.from || B === m || -od <= f || nerw > 9) continue; const K = clash(m, B), re = -od - o.hl - (o.tyl || o.hl); if (K && re < K[3] + .3) lim(Math.max(.1, re - f), o.v, 'przed'); } }
         /* wjazd na skrzyżowanie */
@@ -154,10 +205,12 @@ export function createTraffic(world, fleet, Q) {
         /* gracz, piesi i inne przeszkody w korytarzu jazdy */
         if (c.hld && (c.hld.v > .5 || c.jam > 5 || Math.hypot(c.hld.x - c.x, c.hld.z - c.z) > 12)) c.hld = null; const cx = Math.cos(c.yaw), cz = -Math.sin(c.yaw), look = c.v * 1.7 + 7; const obs = (x, z, rl, rw, vl) => { const X = x - c.x, Z = z - c.z, a = X * cx + Z * cz, b = -X * cz + Z * cx; if (a > 0 && a < look + c.hl + rl && Math.abs(b) < c.hw + rw + .25) { lim(Math.max(.05, a - c.hl - rl - .6), vl, 'przeszkoda'); return true; } return false; };
         const free = c.pass > 0 && Math.hypot(P.x - c.x, P.z - c.z) > 3; const same = Math.abs(cx * pcx + cz * pcz), rl = P.foot ? .4 : P.hl * same + P.hw * (1 - same), rw = P.foot ? .5 : P.hw * same + P.hl * (1 - same); if (!(free && Math.abs(P.u) < .5 && (gap = Math.min(gap, 1e3), true)) && !P.ghost && obs(P.x, P.z, rl, rw, Math.max(0, P.u * (cx * pcx + cz * pcz)))) { if (c.v < .4) { c.stuck += dt; if (c.stuck > 5) { c.stuck = -9; honk?.(c); } c.blk = (c.blk || 0) + dt; if (c.blk > 2.5 && !l.c && !l.e.rb && !cars.some(o => o !== c && Math.abs(Math.cos(o.yaw - c.yaw) + 1) < .4 && Math.hypot(o.x - c.x, o.z - c.z) < 38 && (o.x - c.x) * cx + (o.z - c.z) * cz > -4)) c.pass = 5; } } else { c.stuck = damp(c.stuck, 0, 1, dt); c.blk = 0; } if (c.pass > 0) { c.pass -= dt; v0 = Math.min(v0, 4.5); } /* pojazd uprzywilejowany: zjedź do prawej i zwolnij */ let pull = 0; for (const q of P.sirens || []) if (Math.abs(q.x - c.x) < 48 && Math.abs(q.z - c.z) < 48 && Math.hypot(q.x - c.x, q.z - c.z) < 48) pull = 1; if (pull && !c.mv) v0 = Math.min(v0, 3.2); const oo = c.off || 0; { c.wl = !!l.lw && !!c.ap && c.ap.M.turn < -.5; const tg = c.wl && c.s > 6 ? -3.1 : c.pass > 0 ? -2.9 : pull && !c.mv ? .9 : 0, w = c.wl ? 2.3 : 1.25; c.ow = (c.ow || 0) + ((tg - oo) * w * w - 2 * w * (c.ow || 0)) * Math.min(dt, .05); c.off = oo + clamp(c.ow * Math.min(dt, .05), -c.v * dt * .26, c.v * dt * .26); /* zmiana pasa zawsze po łagodnym skosie, także w korku */ /* stojące auto nie przesuwa się w bok */ if (Math.abs(c.off) + Math.abs(c.ow) < .004) c.off = c.ow = 0; } c.dof = c.ow;
-        for (const p of peds) if (p.road && Math.abs(p.x - c.x) < 22 && Math.abs(p.z - c.z) < 22) obs(p.x, p.z, .4, nerw ? .05 : .45, 0);
-        for (const o of cars) { if (o === c || Math.abs(o.x - c.x) > 14 || Math.abs(o.z - c.z) > 14 || o.path[0] === l || c.a6 && o.a6 && !(o.crash > 0) && Math.cos(o.yaw - c.yaw) > .8 /* sąsiednie pasy autostrady: odstęp pilnuje kolejka i zjazd */) continue; const X = o.x - c.x, Z = o.z - c.z, a = X * cx + Z * cz, b = -X * cz + Z * cx, sm = Math.abs(Math.cos(o.yaw - c.yaw)); if (a > 0 && a < 5.5 + c.hl && Math.abs(b) < c.hw + o.hw * sm + o.hl * (1 - sm) * .8 - .1 && (o.crash > 0 || c.id < o.id || o.v < .3 && (c.v > .6 || c.hld === o) && (c.hld = o) || a * 1 > 0 && (o.x - c.x) * Math.cos(o.yaw) - (o.z - c.z) * Math.sin(o.yaw) > 0) && (nerw < 6 || o.zjedz > 0 && o.id < c.id)) lim(Math.max(.05, a - c.hl - o.hl * sm - o.hw * (1 - sm) - .4), o.v * Math.max(0, Math.cos(o.yaw - c.yaw)), 'auto', c.led = o); }
+        for (const p of naJezdni) if (Math.abs(p.x - c.x) < 22 && Math.abs(p.z - c.z) < 22) obs(p.x, p.z, .4, nerw ? .05 : .45, 0);
+        const dalej = c.v > 6 && Math.abs(c.st) < .05;
+        const ilu = sasiedzi(c.x, c.z, dalej ? 50 : 14);
+        for (let j = 0; j < ilu; j++) { const o = cars[bliscy[j]]; if (o === c || Math.abs(o.x - c.x) > 14 || Math.abs(o.z - c.z) > 14 || o.path[0] === l || c.a6 && o.a6 && !(o.crash > 0) && Math.cos(o.yaw - c.yaw) > .8 /* sąsiednie pasy autostrady: odstęp pilnuje kolejka i zjazd */) continue; const X = o.x - c.x, Z = o.z - c.z, a = X * cx + Z * cz, b = -X * cz + Z * cx, sm = Math.abs(Math.cos(o.yaw - c.yaw)); if (a > 0 && a < 5.5 + c.hl && Math.abs(b) < c.hw + o.hw * sm + o.hl * (1 - sm) * .8 - .1 && (o.crash > 0 || c.id < o.id || o.v < .3 && (c.v > .6 || c.hld === o) && (c.hld = o) || a * 1 > 0 && (o.x - c.x) * Math.cos(o.yaw) - (o.z - c.z) * Math.sin(o.yaw) > 0) && (nerw < 6 || o.zjedz > 0 && o.id < c.id)) lim(Math.max(.05, a - c.hl - o.hl * sm - o.hw * (1 - sm) - .4), o.v * Math.max(0, Math.cos(o.yaw - c.yaw)), 'auto', c.led = o); }
         /* ktoś stoi dalej na torze jazdy, choćby na środku skrzyżowania: zwolnij odpowiednio wcześnie */
-        if (c.v > 6 && Math.abs(c.st) < .05) for (const o of cars) { if (o === c || o.v > 2 || o.path[0] === l || c.a6 && o.a6 && !(o.crash > 0)) continue; const X = o.x - c.x, Z = o.z - c.z; if (Math.abs(X) > 50 || Math.abs(Z) > 50) continue; const a = X * cx + Z * cz, b = -X * cz + Z * cx, sm = Math.abs(Math.cos(o.yaw - c.yaw)), sn = Math.sqrt(1 - sm * sm); if (a > 5 && a < c.v * 2 + c.hl + 5 && Math.abs(b) < c.hw + o.hw * sm + o.hl * sn - .25) lim(Math.max(.05, a - c.hl - o.hl * sm - o.hw * sn - .6), 0, 'stoi'); }
+        if (dalej) for (let j = 0; j < ilu; j++) { const o = cars[bliscy[j]]; if (o === c || o.v > 2 || o.path[0] === l || c.a6 && o.a6 && !(o.crash > 0)) continue; const X = o.x - c.x, Z = o.z - c.z; const a = X * cx + Z * cz, b = -X * cz + Z * cx, sm = Math.abs(Math.cos(o.yaw - c.yaw)), sn = Math.sqrt(1 - sm * sm); if (a > 5 && a < c.v * 2 + c.hl + 5 && Math.abs(b) < c.hw + o.hw * sm + o.hl * sn - .25) lim(Math.max(.05, a - c.hl - o.hl * sm - o.hw * sn - .6), 0, 'stoi'); }
         c.spor = c.v < .4 && (/^(auto|przed|tor|zjazd|przeszkoda)$/.test(c.why) || c.why === 'ustap' && (c.past || c.wait > 25)) ? (c.spor || 0) + dt : Math.max(0, (c.spor || 0) - dt * .5); if (c.spor > 8 + c.id * 6) { c.spor = 0; c.zjedz = 5; }
         c.jam = c.v < .3 && gap < 3 ? (c.jam || 0) + dt : Math.max(0, (c.jam || 0) - dt * 2); if (c.jam > 26 && Math.hypot(c.x - P.x, c.z - P.z) > 45) c.dead = true;
         const s0 = 1.9, amax = HEAVY[c.t] > 2000 ? 1 : 1.9, b0 = 2.4, ss = s0 + Math.max(0, c.v * T0 + c.v * dv / (2 * Math.sqrt(amax * b0))); let ac = amax * (1 - Math.pow(c.v / Math.max(.5, v0), 4) - (gap < 200 ? (ss / Math.max(.1, gap)) ** 2 : 0)); ac = clamp(ac, -8.5, amax); if (gap < .3) { ac = -9; } /* płynne wciskanie gazu i hamulca */ c.a = ac < -4 ? ac : (c.a || 0) + clamp(ac - (c.a || 0), -14 * dt, (c.v < 1 ? 5 : 3.4) * dt); if (c.a > 0 && ac < -.6) c.a = 0; ac = Math.min(c.a, ac < 0 ? Math.max(ac, c.a) : c.a); c.v = Math.max(0, c.v + ac * dt); if (gap < s0 * .6 && c.v < .35) c.v = 0;
@@ -171,14 +224,27 @@ export function createTraffic(world, fleet, Q) {
         const tn = c.ap && c.ap.d < 32 && !c.ap.M.j.rb ? c.ap.M.turn : c.mv && !c.mv.j.rb ? c.mv.turn : l.c ? l.turn : 0, rbOut = l.e?.rb && c.path[2] && !c.path[2].e?.rb; c.bl = c.lcT > (l.e?.cl === 6 ? 2.6 : 6.5) ? c.lcD : c.lcW > .05 ? c.lcS || -1 : rbOut ? 1 : isRb[l.to ?? -1] && !l.e?.rb ? 0 : tn > .5 ? 1 : tn < -.5 ? -1 : 0;
       }
       /* bryły aut nigdy na siebie nie wchodzą: ten z tyłu staje, a zachodzące boki są rozsuwane */
-      for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) { const a = cars[i], b = cars[j]; if (a.skr || b.skr) continue; const X = b.x - a.x, Z = b.z - a.z, r = a.hl + b.hl + .5; if (X > r || X < -r || Z > r || Z < -r || X * X + Z * Z > r * r || Math.abs(a.y - b.y) > 2 || a.crash > 0 && b.crash > 0) continue; const q = obb(a, b); if (!q || q[0] < .02) continue;
-        const cy = Math.cos(a.yaw - b.yaw), fa = X * Math.cos(a.yaw) - Z * Math.sin(a.yaw), fb = -X * Math.cos(b.yaw) + Z * Math.sin(b.yaw);
-        /* jadą w tę samą stronę: zwalnia tylko ten z tyłu, przód odjeżdża i miejsce robi się samo */
-        if (cy > .6 && !(a.crash > 0) && !(b.crash > 0)) { const [t, p] = fa > 0 ? [a, b] : [b, a]; t.v = Math.min(t.v, Math.max(0, p.v * .75 - .1)); if (p.v < .3 && (p.zak = (p.zak || 0) + dt) > 3) { p.zak = 0; if (Math.hypot(t.x - P.x, t.z - P.z) > 40) t.dead = true; } continue; }
-        const d = Math.min(.25, q[0]) + .01, wa = a.crash > 0 || a.nac ? 0 : b.crash > 0 || b.nac ? 1 : .5; if (fa > a.hl * .4 && !(fb > b.hl * .4 && a.id < b.id)) a.v = Math.min(a.v, Math.max(0, b.v * cy - .3)); else if (fb > b.hl * .4) b.v = Math.min(b.v, Math.max(0, a.v * cy - .3));
-        for (const [c, k] of [[a, wa], [b, wa - 1]]) if (k && !(c.crash > 0)) { const ox = q[1] * d * k, oz = q[2] * d * k; if (Math.hypot(c.ox + ox, c.oz + oz) > 1.6) continue; c.ox += ox; c.oz += oz; c.x += ox; c.z += oz; c.back = 1; } }
+      for (let i = 0; i < cars.length; i++) {
+        const a = cars[i], granica = a.hl + maxHl + .5;
+        if (a.skr) continue;
+        for (let j = i + 1; j < cars.length; j++) {
+          const X = xs[j] - xs[i], Z = zs[j] - zs[i];
+          if (Math.abs(X) > granica || Math.abs(Z) > granica) continue;
+          const b = cars[j], r = a.hl + b.hl + .5;
+          if (b.skr) continue;
+          if (X > r || X < -r || Z > r || Z < -r || X * X + Z * Z > r * r || Math.abs(a.y - b.y) > 2 || a.crash > 0 && b.crash > 0) continue; const q = obb(a, b); if (!q || q[0] < .02) continue;
+          const cy = Math.cos(a.yaw - b.yaw), fa = X * Math.cos(a.yaw) - Z * Math.sin(a.yaw), fb = -X * Math.cos(b.yaw) + Z * Math.sin(b.yaw);
+          /* jadą w tę samą stronę: zwalnia tylko ten z tyłu, przód odjeżdża i miejsce robi się samo */
+          if (cy > .6 && !(a.crash > 0) && !(b.crash > 0)) { const [t, p] = fa > 0 ? [a, b] : [b, a]; t.v = Math.min(t.v, Math.max(0, p.v * .75 - .1)); if (p.v < .3 && (p.zak = (p.zak || 0) + dt) > 3) { p.zak = 0; if (Math.hypot(t.x - P.x, t.z - P.z) > 40) t.dead = true; } continue; }
+          const d = Math.min(.25, q[0]) + .01, wa = a.crash > 0 || a.nac ? 0 : b.crash > 0 || b.nac ? 1 : .5; if (fa > a.hl * .4 && !(fb > b.hl * .4 && a.id < b.id)) a.v = Math.min(a.v, Math.max(0, b.v * cy - .3)); else if (fb > b.hl * .4) b.v = Math.min(b.v, Math.max(0, a.v * cy - .3));
+          for (const [c, k] of [[a, wa], [b, wa - 1]]) if (k && !(c.crash > 0)) { const ox = q[1] * d * k, oz = q[2] * d * k; if (Math.hypot(c.ox + ox, c.oz + oz) > 1.6) continue; c.ox += ox; c.oz += oz; c.x += ox; c.z += oz; c.back = 1; }
+          // Rozsunięcie może zmienić wynik już dla następnej pary.
+          pozycja(i);
+          pozycja(j);
+        }
+      }
     },
-    draw(cam, night, dt) { const bk = clock % .72 < .38 ? 1 : 0; for (const c of cars) if (c.nac && !c.skr) nac.ruch(c); { const q = this.dodNac?.(); nac.rysuj(q ? [q, ...cars] : cars, cam, world, fleet, night, bk); } for (const c of cars) if (!c.nac) fleet.add(c.t, c.x, c.y, c.z, c.yaw, c.col, { nr: c.nr ??= Math.random(), dm: c.dm, pitch: c.pitch + (c.slope || 0), roll: c.roll || 0, nach: c.slope || 0, gy: c.y, steer: c.st, rot: c.rot, head: Math.max(night, c.dz ??= dzienne(c.t) ? .2 : .62), brake: c.brake, rev: c.v < -.1, l: c.bl === -1 || c.bl === 2 ? bk : 0, r: c.bl > 0 ? bk : 0 }, cam); for (const p of parked) if (!p.gone && Math.abs(p.x - cam.x) < 230 && Math.abs(p.z - cam.z) < 230 && !(p.dk && (Math.abs(p.y + 1.4 - cam.y) > 3.2 && Math.hypot(p.x - cam.x, p.z - cam.z) > 26 || Math.hypot(p.x - cam.x, p.z - cam.z) > 62))) fleet.add(p.t, p.x, p.wys ?? p.y, p.z, p.yaw, p.col, { parked: !p.lt, ...(p.lt || {}), ...(p.wys !== undefined ? { gy: p.y, wh: p.kola.map(w => ({ rot: w.rot, h: w.h - p.y })) } : {}), dm: p.dm, pitch: p.pitch || 0, roll: p.roll || 0 }, cam); },
+    draw(cam, night, dt) { const bk = clock % .72 < .38 ? 1 : 0; for (const c of cars) if (c.nac && !c.skr) nac.ruch(c); { const q = this.dodNac?.(); nac.rysuj(q ? [q, ...cars] : cars, cam, world, fleet, night, bk); } for (const c of cars) if (!c.nac) fleet.add(c.t, c.x, c.y, c.z, c.yaw, c.col, { nr: c.nr ??= Math.random(), dm: c.dm, pitch: c.pitch + (c.slope || 0), roll: c.roll || 0, nach: c.slope || 0, gy: c.y, steer: c.st, rot: c.rot, head: Math.max(night, c.dz ??= dzienne(c.t) ? .2 : .62), brake: c.brake, rev: c.v < -.1, l: c.bl === -1 || c.bl === 2 ? bk : 0, r: c.bl > 0 ? bk : 0 }, cam); for (const p of parked) if (!p.gone && Math.abs(p.x - cam.x) < 230 && Math.abs(p.z - cam.z) < 230 && !(p.dk && (Math.abs(p.y + 1.4 - cam.y) > 3.2 && Math.hypot(p.x - cam.x, p.z - cam.z) > 26 || Math.hypot(p.x - cam.x, p.z - cam.z) > 62))) fleet.add(p.t, p.x, p.wys ?? p.y, p.z, p.yaw, p.col, !p.lt && p.wys === undefined && !p.dm && !p.pitch && !p.roll ? postoj : { parked: !p.lt, ...(p.lt || {}), ...(p.wys !== undefined ? { gy: p.y, wh: p.kola.map(w => ({ rot: w.rot, h: w.h - p.y })) } : {}), dm: p.dm, pitch: p.pitch || 0, roll: p.roll || 0 }, cam); },
     dim: t => DIM[t], make2: (t, r = .3) => make(t, lanes[0], 1, paintOf(t, r)),
     hit(P, car, tylkoRuch) { let mx = 0; for (const c of cars) if (c.nac && Math.hypot(c.nac.x - P.x, c.nac.z - P.z) < 14) { const o = obb(P, c.nac); if (o) { const J = car.impulse(o[3], o[4], o[1], o[2], Math.min(o[0], .4) * .8, [Math.cos(c.yaw) * c.v, -Math.sin(c.yaw) * c.v], 24000); if (J > 0) { this.onHit?.(c, o, J / 24000); mx = Math.max(mx, J / 1450); } } } for (const c of cars) { if (Math.abs(c.x - P.x) > 12 || Math.abs(c.z - P.z) > 12) continue; const o = obb(P, c); if (!o) continue; const cx = Math.cos(c.yaw) * c.v, cz = -Math.sin(c.yaw) * c.v, M = masaAuta(c.t, HEAVY[c.t]), vx = c.crash > 0 ? c.vx : cx, vz = c.crash > 0 ? c.vz : cz, J = car.impulse(o[3], o[4], o[1], o[2], Math.min(o[0], .4) * .8, [vx, vz], M); if (J > 0) { c.vx = vx - o[1] * J / M; c.vz = vz - o[2] * J / M; const rx = o[3] - c.x, rz = o[4] - c.z; { const w = J / M, kr = sstep(4, 16, w); c.vy = clamp(-(rz * o[1] - rx * o[2]) * J / (M * 2), -2.5 - 4 * kr, 2.5 + 4 * kr) * lerp(.6, .95, kr); const sx = o[1] * Math.sin(c.yaw) + o[2] * Math.cos(c.yaw), px = o[1] * Math.cos(c.yaw) - o[2] * Math.sin(c.yaw); c.rv = (c.rv || 0) + clamp(sx * w * .11, -1.6, 1.6); c.pv = (c.pv || 0) - clamp(px * w * .07, -1, 1); if (!(c.crash > 0)) c.ox = c.oz = c.oy = 0; } c.dm ||= new Damage(c.hl, c.hw, SPECS[c.t]); c.dm.hitAt(c, o[3], o[4], -o[1], -o[2], J / M); this.onHit?.(c, o, J / M); c.crash = 3 + Math.min(6, J / M) + (J / M > 8 || DMG.mode === 2 && c.dm.eng < .3 ? 25 : 0); c.k = Math.min(c.k, .55 + .45 * c.dm.power); mx = Math.max(mx, J / M); } }
       return tylkoRuch ? mx : Math.max(mx, ruszone.uderz(car)); } }; return api;

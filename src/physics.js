@@ -332,8 +332,36 @@ export class Car {
 }
 /* prostokąt–prostokąt: zwraca [głębokość, nx, nz (od B do A), px, pz] albo null */
 export function obb(a, b) {
-  const ca = Math.cos(a.yaw), sa = Math.sin(a.yaw), cb = Math.cos(b.yaw), sb = Math.sin(b.yaw), dx = a.x - b.x, dz = a.z - b.z; let best = 1e9, N = null;
-  for (const [x, z] of [[ca, -sa], [sa, ca], [cb, -sb], [sb, cb]]) { const ra = a.hl * Math.abs(ca * x - sa * z) + a.hw * Math.abs(sa * x + ca * z), rb = b.hl * Math.abs(cb * x - sb * z) + b.hw * Math.abs(sb * x + cb * z), d = dx * x + dz * z, o = ra + rb - Math.abs(d); if (o <= 0) return null; if (o < best) { best = o; const s = d < 0 ? -1 : 1; N = [x * s, z * s]; } }
-  let px = 0, pz = 0, n = 0; for (const [p, q] of [[a, b], [b, a]]) { const c = Math.cos(p.yaw), s = Math.sin(p.yaw), c2 = Math.cos(q.yaw), s2 = Math.sin(q.yaw); for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const x = p.x + c * p.hl * u + s * p.hw * v, z = p.z - s * p.hl * u + c * p.hw * v, X = x - q.x, Z = z - q.z; if (Math.abs(c2 * X - s2 * Z) < q.hl + .05 && Math.abs(s2 * X + c2 * Z) < q.hw + .05) { px += x; pz += z; n++; } } }
-  return [best, N[0], N[1], n ? px / n : (a.x + b.x) / 2, n ? pz / n : (a.z + b.z) / 2];
+  const ca = Math.cos(a.yaw), sa = Math.sin(a.yaw), cb = Math.cos(b.yaw), sb = Math.sin(b.yaw);
+  const dx = a.x - b.x, dz = a.z - b.z;
+  let best = 1e9, nx = 0, nz = 0;
+  // Cztery osie bez tymczasowych tablic wektorów na każdą parę aut.
+  for (let i = 0; i < 4; i++) {
+    const c = i < 2 ? ca : cb, s = i < 2 ? sa : sb;
+    const x = i & 1 ? s : c, z = i & 1 ? c : -s;
+    const ra = a.hl * Math.abs(ca * x - sa * z) + a.hw * Math.abs(sa * x + ca * z);
+    const rb = b.hl * Math.abs(cb * x - sb * z) + b.hw * Math.abs(sb * x + cb * z);
+    const d = dx * x + dz * z, o = ra + rb - Math.abs(d);
+    if (o <= 0) return null;
+    if (o < best) {
+      best = o;
+      const znak = d < 0 ? -1 : 1;
+      nx = x * znak;
+      nz = z * znak;
+    }
+  }
+  let px = 0, pz = 0, n = 0;
+  for (let i = 0; i < 2; i++) {
+    const p = i ? b : a, q = i ? a : b;
+    const c = i ? cb : ca, s = i ? sb : sa, c2 = i ? ca : cb, s2 = i ? sa : sb;
+    for (let j = 0; j < 4; j++) {
+      const u = j < 2 ? 1 : -1, v = j & 1 ? -1 : 1;
+      const x = p.x + c * p.hl * u + s * p.hw * v, z = p.z - s * p.hl * u + c * p.hw * v;
+      const X = x - q.x, Z = z - q.z;
+      if (Math.abs(c2 * X - s2 * Z) < q.hl + .05 && Math.abs(s2 * X + c2 * Z) < q.hw + .05) {
+        px += x; pz += z; n++;
+      }
+    }
+  }
+  return [best, nx, nz, n ? px / n : (a.x + b.x) / 2, n ? pz / n : (a.z + b.z) / 2];
 }
