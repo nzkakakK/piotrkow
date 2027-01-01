@@ -35,6 +35,10 @@ Przeciwieństwo Puchacza, żeby silnik lotu miał dwa punkty odniesienia: jedno 
 - **W grze** (`sh tools/stery.sh szd55.mjs`): doskonałość 43, koło skraca lot o 13%, z wodą przy 140 km/h 40 zamiast 30, przeciągnięcie 64 i 79 km/h, przechylanie 27°/s, start na linie ok. 295 m.
 - **Klawisze:** G koło, Y zawór wody. Na padzie krzyżak w lewo w locie rusza kołem, wody na padzie nie ma. Przy schowanym kole i otwartych hamulcach działa ostrzeżenie. Lądowanie na brzuchu kończy się naprawą.
 
+### Ekrany ćwiczeń
+
+`opisyCwiczen.js`: przed każdym ćwiczeniem ekran z celem, rysunkiem, przebiegiem, warunkami na trzy gwiazdki i typowymi błędami. Klawisze wstawiają się według ustawień i pada. Nowe ćwiczenie w `szkolenie.js` wymaga opisu, pilnuje tego `sh tools/stery.sh opisy.mjs`. Wyłącznik: `cfg.szcw`.
+
 ### Model SZD-55-1: umowa
 
 `modelSzd55.js` to model roboczy do zastąpienia. Zmieniać można wszystkie siatki, materiały i kabinę. Zostać musi `modelSzd55()` zwracające `T.Group` z `userData`:

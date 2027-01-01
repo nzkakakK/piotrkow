@@ -352,3 +352,5 @@ Po ponownym wygenerowaniu kafla uruchomić python3 tools/parking_osiedlowy.py. S
 - Menu po Esc całkowicie zatrzymuje grę. Całe menu lotnicze jest w nim jako zakładka Lotnictwo we własnych barwach, a w szybowcu otwiera się od razu.
 - Etapy 0.4 i 0.5 szybownictwa: hangar z wrotami, obchód, auto na start, licencja SPL z teorią, instruktor, dziennik i opłaty, przeloty, zwózka, inne szybowce. Nowe menu Flight Academy, niebieski znacznik przy aeroklubie i na mapie. Hol ukryty do czasu samolotów z silnikiem.
 - Drugi szybowiec SZD-55-1: pełna fizyka, chowane koło, woda, trzy własne ćwiczenia, wybór i porównanie w Flight Academy. Model roboczy czeka na wygląd od Codexa, umowa w LOTNICTWO.md.
+- Ekran z wyjaśnieniem przed każdym ćwiczeniem w Flight Academy.
+- `klatki.html`: zamienia nagranie drogi na ostre zdjęcia i pakuje w pliki ZIP o wybranym rozmiarze, wszystko w przeglądarce. Pomija postoje, wybiera najostrzejszą klatkę, zapisuje czasy (`spis.csv`) i opis trasy. Odnośnik w zakładce Testy.

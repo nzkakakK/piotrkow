@@ -1,0 +1,5 @@
+// Każde ćwiczenie ma ekran z pełnym opisem, także na padzie i z innym układem klawiszy. sh tools/stery.sh opisy.mjs
+import { opisCwiczenia, stery, maOpis } from '../src/lotnictwo/opisyCwiczen.js'; import { KURSY } from '../src/lotnictwo/akademia.js';
+const E = (t, p = {}, ...d) => ({ t, ...p, d: d.slice(), append(...x) { this.d.push(...x); }, set innerHTML(v) { this.h = v; }, get firstChild() { return { t: 'svg', h: this.h, d: [] }; } }), tekst = q => typeof q === 'string' ? q : `${q.textContent || ''} ${q.h || ''} ${(q.d || []).map(tekst).join(' ')}`; let bl = 0;
+for (const l of KURSY()) for (const u of [{}, { pad: 1 }, { wasd: 1, odwr: 1 }]) { const t = tekst(opisCwiczenia(E, l.id, stery(u), () => E('p', { textContent: 'opis wyciągarki' }))), zle = !maOpis(l.id) || /undefined|NaN|null/.test(t) || t.length < 200; if (zle) { bl++; console.log('BŁĄD', l.id, JSON.stringify(u), t.match(/.{30}(undefined|NaN|null).{20}/)?.[0] || t.length); } }
+console.log(bl ? `opisy: BŁĘDY ${bl}` : `opisy: ${KURSY().length} ćwiczeń bez błędów`); process.exit(bl ? 1 : 0);
