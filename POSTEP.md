@@ -344,3 +344,4 @@ Po ponownym wygenerowaniu kafla uruchomić python3 tools/parking_osiedlowy.py. S
 - Pełne sterowanie szybowcem bez żadnego automatu jest domyślne, także na holu. Nowa zakładka Pilotaż z pakietami wspomagań. Wyciągarka jako pracująca maszyna z operatorem, dymem, dźwiękiem i autem ściągającym linę, nowy widok kamery.
 - Menu po Esc całkowicie zatrzymuje grę. Całe menu lotnicze jest w nim jako zakładka Lotnictwo we własnych barwach, a w szybowcu otwiera się od razu.
 - Etapy 0.4 i 0.5 szybownictwa: hangar z wrotami, obchód, auto na start, licencja SPL z teorią, instruktor, dziennik i opłaty, przeloty, zwózka, inne szybowce. Nowe menu Flight Academy, niebieski znacznik przy aeroklubie i na mapie. Hol ukryty do czasu samolotów z silnikiem.
+- Drugi szybowiec SZD-55-1: pełna fizyka, chowane koło, woda, trzy własne ćwiczenia, wybór i porównanie w Flight Academy. Model roboczy czeka na wygląd od Codexa, umowa w LOTNICTWO.md.

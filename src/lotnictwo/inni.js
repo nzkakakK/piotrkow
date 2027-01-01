@@ -3,7 +3,7 @@ import { T, build, colMat, mat4, clamp, damp } from '../core.js';
 import { relH } from '../teren.js';
 import { loft, plat, plyta, kolo } from '../samoloty.js';
 import { bezTerenu, CIEN } from './modelPuchacz.js';
-import { biegun } from './przyrzady.js';
+import { biegun, PUCH_BIEGUN } from './przyrzady.js';
 import { xzPasa, sbPasa } from './ziemia.js';
 const PI = Math.PI, kat = a => Math.atan2(Math.sin(a), Math.cos(a)), SR = [1800, 3866], LEW = -30; /* lądują na trawie po lewej stronie pasa */
 const KRAG = [[700, -430, 190], [-420, -430, 120], [-700, -190, 80], [-560, LEW, 48], [170, LEW, 1]];
@@ -18,7 +18,7 @@ export class Inny {
     if (this.stan === 'kraz') { atm.os(this.K, h, o); const dx = this.x - o[0], dz = this.z - o[1], d = Math.hypot(dx, dz) || 1, R = 95, s = this.str; /* styczna do okręgu z poprawką do środka */ const a = Math.atan2(-dz, dx) + s * (PI / 2 + clamp((d - R) / 90, -.8, .9)); this.a = a; cel.V = 23; cel.R = clamp(s * .55 + kat(a - this.yaw) * 1.1, -.85, .85); if ((this.sr ?? 0) < .7) this.zl += dt; else this.zl = Math.max(0, this.zl - dt); if (h > atm.P.podstawa * .86 || this.zl > 45) { this.zu = this.K; this.K = null; this.stan = 'lot'; this.ts = 0; this.t = 0; } }
     else { if (this.stan === 'krag') { const q = KRAG[this.j], [x, z] = xzPasa(q[0], q[1]); this.cel = [x, z]; /* za wysoko: wytraca wysokość w kręgu przy punkcie */ const bl = Math.hypot(x - this.x, z - this.z) < (this.j > 2 ? 45 : 110); if (bl && (this.j || h < q[2] + 45)) this.j = Math.min(this.j + 1, KRAG.length - 1); cel.V = 26; } const pr = this.stan === 'krag' && this.j === KRAG.length - 1 ? sbPasa(this.x, this.z) : null, cz = pr ? xzPasa(pr[0] + 140, LEW) : this.cel, a = Math.atan2(-(cz[1] - this.z), cz[0] - this.x); cel.R = clamp(kat(a - this.yaw) * 1.5, -.65, .65); if (this.stan === 'krag' && h < 25) cel.R = clamp(cel.R, -.16, .16); }
     /* unika gracza */ if (g && this.stan !== 'krag') { const dx = this.x - g.x, dz = this.z - g.z, d = Math.hypot(dx, dz); if (d < 130 && Math.abs(this.y - g.y) < 60) cel.R = clamp(cel.R + (this.stan === 'kraz' ? -this.str * .25 : .5), -.9, .9); }
-    this.V = damp(this.V, cel.V, .4, dt); this.roll = damp(this.roll, cel.R, 1.5, dt); this.yaw += 9.81 * Math.tan(this.roll) / this.V * dt; const n = 1 / Math.cos(this.roll); let vy = -biegun(this.V * 3.6) * n ** 1.5 + this.w[1];
+    this.V = damp(this.V, cel.V, .4, dt); this.roll = damp(this.roll, cel.R, 1.5, dt); this.yaw += 9.81 * Math.tan(this.roll) / this.V * dt; const n = 1 / Math.cos(this.roll); let vy = -biegun(this.V * 3.6, 528, PUCH_BIEGUN) * n ** 1.5 + this.w[1];
     if (this.stan === 'krag') { const q = KRAG[this.j], pr = this.j === KRAG.length - 1, d = pr ? Math.max(0, q[0] - sbPasa(this.x, this.z)[0]) : Math.hypot(this.cel[0] - this.x, this.cel[1] - this.z), c = (q[2] - h) / Math.max(1.5, d / this.V); vy = clamp(c, -4.5, this.w[1] > 0 ? .4 : -.3); this.ham = clamp((-vy - 1) / 3, 0, 1); if (h < 6) vy = Math.max(vy, -.25 - h * .28); if (h < .82) { this.stan = 'stoi'; this.ts = 0; } }
     this.vy = damp(this.vy, vy, 1.4, dt); const k = this.stan === 'krag' ? Math.min(1, h / 120) : 1; this.x += (Math.cos(this.yaw) * this.V + this.w[0] * k) * dt; this.z += (-Math.sin(this.yaw) * this.V + this.w[2] * k) * dt; this.y = Math.max(zi(this.x, this.z) + .74, this.y + this.vy * dt); this.p = damp(this.p, clamp((this.vy - this.w[1]) / this.V + .01, -.25, .1), 2, dt);
   }

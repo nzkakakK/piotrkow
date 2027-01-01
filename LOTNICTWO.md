@@ -24,6 +24,31 @@ Zasada nadrzędna: najpierw jakość fundamentów, później ilość zawartości
 - Za granicą mapy (ok. 1,2 km) szybowiec wraca nad lotnisko.
 - Dawny samolot i śmigłowiec zostały usunięte na życzenie właściciela. Nowe maszyny powstaną od podstaw na silniku `platowiec.js`.
 
+## Drugi szybowiec: SZD-55-1
+
+Przeciwieństwo Puchacza, żeby silnik lotu miał dwa punkty odniesienia: jedno miejsce, 15 m, 9,6 m², chowane koło, 150 l wody, usterzenie T.
+
+- **Przełączanie:** `typy.js`. `D` to jeden żywy obiekt z danymi wybranego typu, `wybierzTyp(id)` podmienia zawartość razem z tabelą trymera i biegunową. Wybór gracza jest w `cfg.sztyp`, woda w `cfg.szwoda`. Ćwiczenie ma własny typ (`typ` w `szkolenie.js`, domyślnie Puchacz) i samo go podstawia. `ustawTyp()` w `szybowce.js` działa przy każdym nowym ustawieniu szybowca.
+- **Silnik lotu** dostał chowane koło (`podwozie.chow`, `st.podw`), balast (`masa.woda`, `S.woda`, `c.zrzut`) i słabsze zasłonięcie usterzenia T (`poziomy.cien`). Puchacz liczy się co do bitu tak samo jak przed zmianą.
+- **Źródła:** strona producenta (masy, prędkości, doskonałość 44,1), świadectwo typu EP-2020T03 (Vw 145, Vt 155, Va i Vra 195 km/h), karta typu BGA (środek ciężkości 283 do 441 mm, bezpiecznik 660 kG), wyciąg instrukcji z akt NTSB (przeciągnięcie 63 km/h, podejście 90 do 105, zrzut wody do 200 m), krzywa opadania Cumulus Soaring. Dokumenty czytane przez wyniki wyszukiwarki, bo ich strony są zablokowane w środowisku pracy.
+- **Szacunki** (w `szd55.js` znak [S]): momenty bezwładności, obrys skrzydła, opór koła, czas zrzutu wody, skuteczność lotek, zachowanie w korkociągu. Przyjęto też, że środek ciężkości mierzy się od krawędzi natarcia przy kadłubie.
+- **W grze** (`sh tools/stery.sh szd55.mjs`): doskonałość 43, koło skraca lot o 13%, z wodą przy 140 km/h 40 zamiast 30, przeciągnięcie 64 i 79 km/h, przechylanie 27°/s, start na linie ok. 295 m.
+- **Klawisze:** G koło, Y zawór wody. Na padzie krzyżak w lewo w locie rusza kołem, wody na padzie nie ma. Przy schowanym kole i otwartych hamulcach działa ostrzeżenie. Lądowanie na brzuchu kończy się naprawą.
+
+### Model SZD-55-1: umowa
+
+`modelSzd55.js` to model roboczy do zastąpienia. Zmieniać można wszystkie siatki, materiały i kabinę. Zostać musi `modelSzd55()` zwracające `T.Group` z `userData`:
+
+| Pole | Co robi |
+| --- | --- |
+| `mech` | osłona, nawiew, zaczep: `oslona, wskaz, otwarta, zamknieta, nawiew, przelacz, zamknij, powietrze, wyczep, zapis, odczyt, reset, krok, pociagniecie, hak` |
+| `toczenie` | obrót i ugięcie kół: `krok, zapis, odczyt` |
+| `stery(st, d)` | wychylenia lotek, sterów, hamulców, koło `st.podw` (1 wysunięte), smugi wody `d.zrzut`, dźwignie, ręce pilota |
+| `ugnij([lewa, prawa])` | ugięcie końcówek w metrach |
+| `uszkodz`, `oczy`, `tablica`, `jasnosc`, `pilot`, `tyl`, `oszk`, `gi` | odpadnięta lotka, widok z kabiny, przyrządy, światło tablicy, widoczność pilota, pusta grupa drugiego miejsca, szyby |
+
+Układ: x do przodu, y w górę, z w prawo, początek na krawędzi natarcia przy kadłubie, na osi kadłuba. Położenia kół, zaczepów i oka pilota są w `szd55.js` (liczone do tyłu) i model ma się z nimi zgadzać. Rysowanie jest w wysokości bezwzględnej, więc materiały potrzebują `bezTerenu` albo `surowy`. Siatki klikane w kabinie mają `userData.klawisz` (G, Y, U, E).
+
 ## Flight Academy i pełny lot
 
 - **Wejścia do menu:** wybór „Aeroklub, Flight Academy” w menu startowym, zakładka Lotnictwo po Esc, M w szybowcu i niebieski znacznik przy drzwiach aeroklubu (`znak.js`, widoczny też na mapie, minimapie i w nawigacji szybowca).
@@ -293,6 +318,7 @@ Start z dowolnej wysokości i prędkości, masy załogi, wiatr, turbulencja, nos
 
 ### Po akceptacji fundamentów
 Kolejno: samoloty tłokowe na nowym silniku lotu (od podstaw) i porządny hol, Skyvan i spadochrony, śmigłowce, wiatrakowce, samoloty dwusilnikowe i odrzutowe, loty nocne i według przyrządów, pełny ruch lotniczy z rezerwacją pasa i radiem.
+- `sh tools/stery.sh szd55.mjs`: SZD-55-1 obok danych z dokumentów.
 - `sh tools/stery.sh akademia.mjs`: licencja, teoria, dziennik, przeloty, instruktor. `awaria.mjs`: zerwanie liny i lądowanie na wprost. `inni.mjs`: szybowce innych pilotów.
 - `sh tools/stery.sh wyciagarka.mjs`: start prowadzony samymi klawiszami, bierny gracz, spóźnione odczepienie, zacięty zaczep.
 - `sh tools/stery.sh start.mjs`: wyciągarka i hol, wiatr, turbulencja, zerwanie liny, odczepienie.

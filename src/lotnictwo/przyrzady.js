@@ -5,9 +5,10 @@ export const ELEW = 206; /* lotnisko EPPT nad poziomem morza [m] */
 const INKL = Math.tan(67 * Math.PI / 180); /* nachylenie pola magnetycznego w środkowej Polsce: pionowa składowa do poziomej. Deklinacja (ok. 6°) pominięta, żeby busola zgadzała się z kursem na mapie */
 export const wysBar = (p, nast) => 44330.8 * (1 - (p / nast) ** .190263);
 /* opadanie z biegunowej [m/s] przy prędkości w km/h i masie [kg]; paraboliczne przybliżenie pomiarów silnika dla 528 kg */
-export const biegun = (v, m = 528) => { const k = Math.sqrt(m / 528), u = v / k; return k * (u < 78 ? .72 + ((78 - u) / 18) ** 2 * .25 : .72 + .0068 * (u - 78) + .000215 * (u - 78) ** 2); };
+const BP = { m: 528, v0: 78, w0: .72, a: .0068, b: .000215, c: .25, r: 18 }; let BA = BP; export const PUCH_BIEGUN = BP, ustawBiegun = q => { BA = q || BP; };
+export const biegun = (v, m = BA.m, B = BA) => { const k = Math.sqrt(m / B.m), u = v / k; return k * (u < B.v0 ? B.w0 + ((B.v0 - u) / B.r) ** 2 * B.c : B.w0 + (B.a || 0) * (u - B.v0) + B.b * (u - B.v0) ** 2); };
 /* prędkość przeskoku według MacCready'ego: najlepsza na dolot do następnego komina, który da w średnim mc, gdy powietrze rusza się teraz z prędkością w */
-export function przeskok(mc, w, m = 528) { let b = 78, c = 1e9; for (let v = 70; v <= 200; v += 2) { const s = (biegun(v, m) - w + mc) / v; if (s < c && biegun(v, m) - w + mc > 0) { c = s; b = v; } } return b; }
+export function przeskok(mc, w, m = BA.m) { let b = 78, c = 1e9; for (let v = 70; v <= 200; v += 2) { const s = (biegun(v, m) - w + mc) / v; if (s < c && biegun(v, m) - w + mc > 0) { c = s; b = v; } } return b; }
 export class Przyrzady {
   constructor() { this.tryb = 'QFE'; this.mc = 1; this.prad = true; this.nast = 1013; this.reset(); }
   reset(y = 0, yaw = 0) { Object.assign(this, { ias: 0, alt: null, mech: 0, sr: 0, kula: 0, vk: 0, zakr: 0, zyro: this.prad ? 1 : 0, kurs: (90 - yaw * 57.29578 + 720) % 360, vkurs: 0, E: null, v0: null, t: 0, buf: [], tb: 0 }); void y; }

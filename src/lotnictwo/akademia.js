@@ -5,10 +5,11 @@ export const LOTN = [1800, 3866], MIASTA = { roz: ['Rozprza', -1124, 12840], sul
 /* do egzaminu trzeba przejść te ćwiczenia */
 export const KURS = ['stery', 'trymer', 'zakrety', 'hamulce', 'przeciagniecie', 'korkociag', 'wyciagarka', 'krag', 'ladowanie', 'awaria', 'komin', 'solo'];
 export const PROG = { dual: 5, solo: 3, teoria: 15, pytan: 20 };
-export const CENY = { wyciag: 50, minuta: 1.5, inst: 1, km: 2.5, mechanik: 400 };
+export const CENY = { wyciag: 50, minuta: 1.5, inst: 1, km: 2.5, mechanik: 400, brzuch: 1800 };
 
 /* ---------- profil ---------- */
 export function profil(cfg) { const p = cfg.lotnik ||= {}; p.dz ||= []; p.s ||= { loty: 0, sek: 0, solo: 0, soloS: 0, dual: 0, lad: 0, km: 0, hm: 0, dl: 0, koszt: 0 }; p.prz ||= {}; p.sz ||= { sek: 0, tw: 0 }; return p; }
+/* nalot i stan każdego szybowca osobno */ export function maszyna(cfg, id = 'puchacz') { const p = profil(cfg); return id === 'puchacz' ? p.sz : (p.mas ||= {})[id] ||= { sek: 0, tw: 0 }; }
 export function wymagania(cfg) {
   const p = profil(cfg), W = cfg.szkol || {}, kurs = KURS.filter(k => W[k]).length, q = Math.max(0, ...Object.values(p.prz).filter(r => r.solo).map(() => 1)), l = [
     { id: 'teoria', n: 'Teoria', o: `Test ${PROG.pytan} pytań, zaliczenie od ${PROG.teoria}`, ile: p.teoria || 0, z: PROG.teoria, str: 'teoria' },
@@ -26,15 +27,15 @@ export class Dziennik {
   constructor() { this.zeruj(); }
   zeruj() { this.l = null; this.t0 = 0; }
   /* o: start 'wyciag' albo 'pow', zal załoga, godz, n nazwa ćwiczenia albo przelotu */
-  zacznij(o) { this.l = { st: o.st, solo: !o.zal[1], g: o.godz, sek: 0, hm: 0, km: 0, dl: 0, vy: 0, lot: o.st === 'pow', n: o.n || '' }; this.p = null; this.t0 = 0; }
+  zacznij(o) { this.l = { st: o.st, solo: !o.zal[1], g: o.godz, sek: 0, hm: 0, km: 0, dl: 0, vy: 0, lot: o.st === 'pow', n: o.n || '', typ: o.typ || 'puchacz' }; this.p = null; this.t0 = 0; }
   krok(dt, c) { /* c: x, z, wys, v, vy, ziemia, naLotnisku */ const l = this.l; if (!l || dt <= 0) return null; if (!l.lot) { if (!c.ziemia && c.wys > 3) l.lot = true; else { this.p = [c.x, c.z]; return null; } }
     if (!c.ziemia) { l.sek += dt; l.vy = c.wys < 1.5 ? Math.min(l.vy, c.vy) : 0; } l.hm = Math.max(l.hm, c.wys); if (this.p) { const d = Math.hypot(c.x - this.p[0], c.z - this.p[1]); if (d < 60) l.km += d / 1000; } this.p = [c.x, c.z]; l.dl = Math.max(l.dl, Math.hypot(c.x - LOTN[0], c.z - LOTN[1]) / 1000);
     this.t0 = c.ziemia && c.v < 1 ? this.t0 + dt : 0; if (this.t0 < 1) return null; const r = { ...l, pole: !c.naLotnisku, x: Math.round(c.x), z: Math.round(c.z) }; this.zeruj(); return r.sek > 4 ? r : null; }
   kraksa() { const l = this.l; this.zeruj(); return l?.lot && l.sek > 4 ? { ...l, rozb: true } : null; }
 }
 export function koszt(l) { const m = l.sek / 60; return Math.round((l.st === 'wyciag' ? CENY.wyciag : 0) + m * (CENY.minuta + (l.solo ? 0 : CENY.inst))); }
-export function wpisz(cfg, l, dzien) { const p = profil(cfg), s = p.s, r = { d: dzien, g: l.g, st: l.st, solo: l.solo, sek: Math.round(l.sek), hm: Math.round(l.hm), km: +l.km.toFixed(1), vy: +l.vy.toFixed(1), pole: !!l.pole, rozb: !!l.rozb, n: l.n, k: koszt(l) };
-  p.dz.unshift(r); p.dz.length = Math.min(p.dz.length, 60); s.sek += r.sek; s.km += r.km; s.hm = Math.max(s.hm, r.hm); s.dl = Math.max(s.dl, r.sek); s.koszt += r.k; p.sz.sek += r.sek; if (l.vy < -2.2 || l.rozb) p.sz.tw++; if (!l.rozb) s.lad++;
+export function wpisz(cfg, l, dzien) { const p = profil(cfg), s = p.s, r = { d: dzien, g: l.g, st: l.st, solo: l.solo, sek: Math.round(l.sek), hm: Math.round(l.hm), km: +l.km.toFixed(1), vy: +l.vy.toFixed(1), pole: !!l.pole, rozb: !!l.rozb, n: l.n, k: koszt(l), typ: l.typ || 'puchacz' }, sz = maszyna(cfg, r.typ);
+  p.dz.unshift(r); p.dz.length = Math.min(p.dz.length, 60); s.sek += r.sek; s.km += r.km; s.hm = Math.max(s.hm, r.hm); s.dl = Math.max(s.dl, r.sek); s.koszt += r.k; sz.sek += r.sek; if (l.vy < -2.2 || l.rozb) sz.tw++; if (!l.rozb) s.lad++;
   /* do licencji liczy się pełny lot: wyciągarka i lądowanie na lotnisku */ if (l.st === 'wyciag') { s.loty++; if (!l.pole && !l.rozb && l.sek > 60) { if (l.solo) { s.solo++; s.soloS += r.sek; } else s.dual++; } } return r; }
 
 /* ---------- przeloty ---------- */
