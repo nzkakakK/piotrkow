@@ -1,3 +1,4 @@
+import { przegladSceny } from './przegladSceny.js';
 import { budzetKlatki } from './budzetKlatki.js';
 import { limitKlatek } from './limitKlatek.js';
 import { mocLamp } from './plynnaTrasa.js';
@@ -464,7 +465,7 @@ Rysowania ${R.info.render.calls} · światła 3D ${lampy}
 Auta · poświaty ${fleet.liczbaPoswiat} · plamy ${fleet.wzoryPlam}
 ${LK.gpu}`; LK.t = LK.n = LK.m = 0; }
 /* za ekranem wczytywania: wszystkie shadery i tekstury sceny trafiają na kartę, żeby pierwszy obrót kamery i pierwszy przechodzień nie szarpnęły obrazem */
-const doGrzania = [], bylGrz = new WeakSet(), grz = { g: null, t: 0, n: 0 };
+const doGrzania = [], bylGrz = new WeakSet(), grz = { g: null, n: 0 };
 const zastepczy = (o, m) => { const q = o.isInstancedMesh ? new T.InstancedMesh(o.geometry, m, 1) : new T.Mesh(o.geometry, m); if (o.isInstancedMesh && o.instanceColor) q.instanceColor = o.instanceColor; return q; };
 /* w czasie jazdy: materiały, których jeszcze nie było na ekranie, przygotowuje się pojedynczo w tle, a nie w chwili, gdy są potrzebne */
 // Podczas okresowego przeglądu sceny unikamy budowania i spłaszczania
@@ -481,8 +482,9 @@ function sprawdzSiatke(o) {
   } else sprawdzMaterial(o, o.material);
   sprawdzMaterial(o, o.customDepthMaterial);
 }
+const przeglad = przegladSceny(sprawdzSiatke);
 function dogrzej(dt) {
-  if ((grz.t -= dt) < 0) { grz.t = 2.5; scene.traverse(sprawdzSiatke); }
+  przeglad(scene, dt);
   /* siatki do gięcia blach: materiał i dane idą na kartę wcześniej, a auto zaczyna z nich korzystać dopiero, gdy wszystko jest gotowe */
   if (fleet?.nowe.length) { const h = fleet.nowe[0], ms = [h.m.material].flat(), W = R.properties; if (!h.pr) { h.pr = 1; zdarz('siatka do gięcia blach'); const g = new T.Group(), rt = R.getRenderTarget(), z = zastepczy(h.m, h.m.customDepthMaterial); g.children = [h.m, z]; h.m.visible = true; R.setRenderTarget(obraz?.A || null); R.compile(g, cam, scene); g.children = []; h.m.visible = false; R.setRenderTarget(rt); }
     // Kompilacja materiału i transfer gęstej siatki w osobnych klatkach.
@@ -528,23 +530,41 @@ let last = 0, plyn = null, test = null; const testKarty = () => { if (!$('#test'
 const budzet = budzetKlatki();
 let poKaflach = 0;
 const rysujKlatke = limitKlatek();
+let wykonanoKafle = false, koniecRAF = 0, najdluzszaPrzerwa = 0;
 function loop(t) {
   requestAnimationFrame(loop);
   const czeka = document.hidden || window.G?.hold;
-  if (!rysujKlatke(t, running && !czeka && !test?.trwa ? cfg.lim : 0)) return;
+  const aktywna = running && !czeka && !busy && !test?.trwa;
+  const teraz = performance.now();
+  if (aktywna && koniecRAF) najdluzszaPrzerwa = Math.max(najdluzszaPrzerwa, teraz - koniecRAF);
+  if (!rysujKlatke(t, running && !czeka && !test?.trwa ? cfg.lim : 0)) {
+    // Jeden krok kolejki na klatkę. Przy braku zapasu wykona go zwykła pętla.
+    const ms = rysujKlatke.okno(teraz);
+    if (aktywna && !wykonanoKafle && ms) {
+      mierz('kafel', () => world.pump(ms));
+      wykonanoKafle = true;
+    }
+    koniecRAF = aktywna ? performance.now() : 0;
+    return;
+  }
+  if (!aktywna) { wykonanoKafle = false; koniecRAF = najdluzszaPrzerwa = 0; }
   if (czeka) { last = t; przy?.cisza(1.5); return; }
   const raw = (t - last) / 1000; last = t; licznik(raw); proba?.pomiar(raw,running && !busy && !test?.trwa); const dt = Math.min(.05, Math.max(.001, raw)), t0 = performance.now(); poKaflach = 0;
   budzet.zacznij(t0, cfg.lim, raw);
   padKrok(dt);
   frame(running ? dt : dt * .25);
+  wykonanoKafle = false;
   if (poKaflach && running && !busy && !test?.trwa) budzet.po(performance.now() - poKaflach);
-  if (running && !busy && !test?.trwa) przy.klatka(raw, performance.now() - t0, plyn.pomiar); else przy.cisza(1.5); if (test?.trwa) test.klatka(performance.now() - t0); else if (running && !busy && !qs.has('fix')) plyn.klatka(cfg.lim ? raw * cfg.lim / 60 : raw, performance.now() - t0); }
+  if (running && !busy && !test?.trwa) przy.klatka(raw, performance.now() - t0, plyn.pomiar, najdluzszaPrzerwa); else przy.cisza(1.5); if (test?.trwa) test.klatka(performance.now() - t0); else if (running && !busy && !qs.has('fix')) plyn.klatka(cfg.lim ? raw * cfg.lim / 60 : raw, performance.now() - t0);
+  najdluzszaPrzerwa = 0;
+  koniecRAF = aktywna ? performance.now() : 0;
+}
 const kres = k => { const t = performance.now(); CZAS[k] += t - kres.t; kres.t = t; }; // czas etapów klatki do listy przycięć
 function frame(dt, first, tylkoStan = false) {
   if (busy && !first) return;
   kres.t = performance.now(); clock += dt; U.uTime.value = clock; readInput(dt); if (!running) { inp.thr = inp.st = 0; inp.brk = 0; inp.fx = inp.fy = 0; inp.idle = true; } else inp.idle = false;
   if (dt) {
-    if (running && proba?.krok(dt)) { view.dYaw = view.dPitch = 0; } else if (P.spirit) { if (running) lotDucha(dt); } else if (P.car && rez()) { panel.zamknij(); rez().krok(dt, car); P.x = car.x; P.z = car.z; P.yaw = car.yaw; lt.l = lt.r = 0; } else if (P.car) { if (!gos.pal.zuzyj(car, dt)) { if (!car.zga) car.zgas(); car.roz = 0; car.zgt = 1; } { const w = osr.wejscie(inp, dt); car.update(dt, w, U.uWet.value, U.uSnow.value); osr.krokAuta(dt, w, U.uWet.value, U.uSnow.value); word.krokAuta(dt, w); skutki(dt, car); } if (car.hit > .05 && car.hitV > .6) { bang(car.hitV, false); car.hitV = 0; } P.x = car.x; P.z = car.z; P.yaw = car.yaw; traffic.ruszone.pog = [U.uWet.value, U.uSnow.value]; utknal(dt); const m = traffic.hit(P, car); if (m) { bang(m); word.uderz(); } if (Math.abs(car.steer) > .16) turned = 1; else if (turned && Math.abs(car.steer) < .04) { turned = 0; if (!lt.haz) lt.l = lt.r = 0; } const surf = world.surface(car.x, car.z, car.gy); fx.car(car, dt, surf); if (running) mzk.drive(dt, P, car.speed); fx.wydech(car, dt, veh, U.uSnow.value, car.dmg.zal || car.zga || car.hy?.ev ? 0 : 1, car.thr); fx.wydechy(traffic.cars, dt, U.uSnow.value, cam.position); } else if (P.air) air.fly(P.air, running ? { roll: inp.ar, pitch: inp.ap, yaw: clamp(inp.ay, -1, 1), up: inp.up, dn: inp.dn, ham: inp.hb ? 1 : 0 } : { roll: 0, pitch: 0, yaw: 0, up: 0, dn: 0, ham: 0 }, dt); else if (boats.me) boats.drive(boats.me, running ? inp.fx : 0, running ? inp.fy : 0, dt); else if (P.foot) walk(dt); if (P.foot && !P.spirit) motion.overlay(dt, act, view.yaw + view.dYaw); motion.light = lerp(1, .12, U.uNight.value); motion.update(dt); if (!P.spirit) water(dt); sync(); if ((wt -= dt) < 0) { wt = .25; { /* wysoko w powietrzu wszystko jest na jednej, ostrej mapie, bez podmiany kafli. Szczegółowe wracają przed zejściem w dół: w nurkowaniu odpowiednio wcześniej */ const lot = P.air || P.spirit || szyb(), y = lot ? (P.spirit ? P.spirit.y : P.y) : 0, h = y + Math.min(0, (y - (wtY ?? y)) * 4) * 7; wtY = lot ? y : null; naMapie = lot && h > (naMapie ? 170 : 210); world.want(P.x, P.z, naMapie ? -1e4 : Q.cellR + (P.y > 60 ? 120 : 0), P.car && !P.spirit ? P.u : 0, P.yaw); } } mierz('kafel', () => world.pump(first ? 1e9 : budzet.ile(performance.now())));
+    if (running && proba?.krok(dt)) { view.dYaw = view.dPitch = 0; } else if (P.spirit) { if (running) lotDucha(dt); } else if (P.car && rez()) { panel.zamknij(); rez().krok(dt, car); P.x = car.x; P.z = car.z; P.yaw = car.yaw; lt.l = lt.r = 0; } else if (P.car) { if (!gos.pal.zuzyj(car, dt)) { if (!car.zga) car.zgas(); car.roz = 0; car.zgt = 1; } { const w = osr.wejscie(inp, dt); car.update(dt, w, U.uWet.value, U.uSnow.value); osr.krokAuta(dt, w, U.uWet.value, U.uSnow.value); word.krokAuta(dt, w); skutki(dt, car); } if (car.hit > .05 && car.hitV > .6) { bang(car.hitV, false); car.hitV = 0; } P.x = car.x; P.z = car.z; P.yaw = car.yaw; traffic.ruszone.pog = [U.uWet.value, U.uSnow.value]; utknal(dt); const m = traffic.hit(P, car); if (m) { bang(m); word.uderz(); } if (Math.abs(car.steer) > .16) turned = 1; else if (turned && Math.abs(car.steer) < .04) { turned = 0; if (!lt.haz) lt.l = lt.r = 0; } const surf = world.surface(car.x, car.z, car.gy); fx.car(car, dt, surf); if (running) mzk.drive(dt, P, car.speed); fx.wydech(car, dt, veh, U.uSnow.value, car.dmg.zal || car.zga || car.hy?.ev ? 0 : 1, car.thr); fx.wydechy(traffic.cars, dt, U.uSnow.value, cam.position); } else if (P.air) air.fly(P.air, running ? { roll: inp.ar, pitch: inp.ap, yaw: clamp(inp.ay, -1, 1), up: inp.up, dn: inp.dn, ham: inp.hb ? 1 : 0 } : { roll: 0, pitch: 0, yaw: 0, up: 0, dn: 0, ham: 0 }, dt); else if (boats.me) boats.drive(boats.me, running ? inp.fx : 0, running ? inp.fy : 0, dt); else if (P.foot) walk(dt); if (P.foot && !P.spirit) motion.overlay(dt, act, view.yaw + view.dYaw); motion.light = lerp(1, .12, U.uNight.value); motion.update(dt); if (!P.spirit) water(dt); sync(); if ((wt -= dt) < 0) { wt = .25; { /* wysoko w powietrzu wszystko jest na jednej, ostrej mapie, bez podmiany kafli. Szczegółowe wracają przed zejściem w dół: w nurkowaniu odpowiednio wcześniej */ const lot = P.air || P.spirit || szyb(), y = lot ? (P.spirit ? P.spirit.y : P.y) : 0, h = y + Math.min(0, (y - (wtY ?? y)) * 4) * 7; wtY = lot ? y : null; naMapie = lot && h > (naMapie ? 170 : 210); world.want(P.x, P.z, naMapie ? -1e4 : Q.cellR + (P.y > 60 ? 120 : 0), P.car && !P.spirit ? P.u : 0, P.yaw); } } if (first || !wykonanoKafle) mierz('kafel', () => world.pump(first ? 1e9 : budzet.ile(performance.now())));
     poKaflach = performance.now();
     rs = rail.update(dt, P, cam.position); if (!P.ghost && !P.spirit && rail.hit(P, car, foot, bang)) { big('Potrącenie', 'Uważaj na torach', 'bad'); toFoot(1573, 746, 0, 0); } if (P.ride?.k === 'rail' && !rail.list.includes(P.ride.q)) { cfg.place = 'dworzec'; cfg.veh = 'pieszo'; startAt('pieszo'); toast('Koniec trasy, wracasz na dworzec'); } if (P.ride?.k === 'bus' && !traffic.cars.includes(P.ride.c)) { const c = P.ride.c, p = loc(c, 1, c.hw + 1.1); toFoot(p[0], p[1], c.yaw + Math.PI / 2, c.y); toast('Koniec kursu'); } mzk.update(dt, P); magaz.update(dt, P); air.idle(dt, P.air); szy.klatka(dt, !!szyb(), view); tower.update(dt, P.foot && !P.spirit ? foot : null, sky.S.hour); station.update(dt, sky.S.hour, rail.next()); mall.update(dt, P, traffic); mcd.update(P); kom.update(dt, P); osr.update(dt, clock, cam.position); word.update(dt, clock, cam.position); war.update(dt, cam); szlab.update(dt, P, traffic.cars); pl.update(dt); if (msc && !laduj.jest) { laduj.jest = 1; laduj.miejsca(); } msc?.update(P, traffic); if (running) laduj.update(dt); world.root.visible = !mall.deep && !wnet.on; if (!pl.ui.on && rozmowa.p) { rozmowa.p.stand = Math.min(rozmowa.p.stand, 1.5); rozmowa.p = null; } if (sky.S.hour < lastH - 1) { cfg.day = (cfg.day || 0) + 1; gos.nowyDzien(); } lastH = sky.S.hour; guideTick(dt); fx.update(dt * osr.tempo, R.domElement.height * .9, lerp(1, .12, U.uNight.value));
     { const h = sky.S.hour, r = sky.S.w.rain || 0; const g = natez.ile(P.x, P.z, h, r, U.uSnow.value); traffic.k = g.auta; peds.rain = r > .15; peds.hour = h; peds.k = g.ludzie; peds.pace = 1 + Math.min(1, r) * .25; if (SYG.sw && !maSyg()) SYG.sw = SYG.ton = 0; { const l = wanted ? police.map(p => p.c) : []; if (SYG.sw) l.push(car); P.sirens = l.length ? l : null; } } if (running) {

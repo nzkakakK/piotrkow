@@ -37,3 +37,43 @@ b.zacznij(200,40,.050);
 assert.equal(b.ile(201),.7);
 for(let i=0;i<5;i++)b.po(10);
 assert.equal(b.ile(201),3.5);
+
+// Tylko realny zapas czasu. Spóźniona przeglądarka nie dostaje dodatkowej pracy.
+for (const fps of [30,40]) {
+  const r = limitKlatek();
+  assert.equal(r(100, fps), true);
+  assert.equal(r(110, fps), false);
+  assert.equal(r.okno(110), 3.5);
+  assert.equal(r.okno(100+1000/fps-8), 0);
+  assert.equal(r.okno(150), 0);
+  r(155,0);
+  assert.equal(r.okno(156), 0);
+}
+import { przegladSceny } from '../src/przegladSceny.js';
+const scena = {children:[]};
+function dodaj(parent) {
+  const o = {parent,children:[]};
+  parent.children.push(o);
+  return o;
+}
+for(let i=0;i<100;i++){
+  const grupa=dodaj(scena);
+  for(let j=0;j<100;j++)dodaj(grupa);
+}
+const widziane=new Set();
+let n=0;
+const skan=przegladSceny(o=>{n++;widziane.add(o)});
+for(let i=0;i<30;i++){
+  const przed=n;
+  skan(scena,1/30);
+  assert.ok(n-przed<=512);
+}
+assert.equal(n,10101);
+assert.equal(widziane.size,n);
+skan(scena,3,2);
+const grupa=scena.children.shift();
+grupa.parent=null;
+widziane.clear();
+skan(scena,.01);
+assert.ok(!widziane.has(grupa.children[0]));
+console.log('OK – przegląd sceny, 10 101 obiektów, maksymalnie 512 na krok');

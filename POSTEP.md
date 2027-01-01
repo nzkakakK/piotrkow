@@ -6,6 +6,15 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · harmonogram klatek i przegląd materiałów · 3f902d6d2b
+
+- Po 11e9efe672 właściciel odczuł niewielką poprawę. Limit 30 najrówniejszy, czasem 26–27 FPS. Brak dowodu, że winny jest sterownik. WebGL już prosi o high-performance, skala automatyczna pozostaje 100%.
+- src/main.js i limitKlatek.js. Przy aktywnej blokadzie jeden krok kolejki miasta może się wykonać w pominiętym odświeżeniu, jeśli do terminu zostaje co najmniej 9 ms. Wtedy następna rysowana klatka pomija ten krok. Gdy brakuje zapasu, działa dotychczasowy budżet. Bez zmiany limitu użytkownika, grafiki, fizyki czy liczby pojazdów. Krok generatora może przekroczyć zadany czas. Przy 40 FPS i 60 Hz zwykle brakuje zapasu na skorzystanie z tej ścieżki.
+- src/przegladSceny.js. Okresowe szukanie materiałów do rozgrzewania podzielone na maks. 512 obiektów na krok. Przy zmianach drzewa obiektów materiał może poczekać do kolejnego obiegu. Rysowanie nadal obejmuje pełną scenę.
+- src/przyciecia.js. Esc → Testy pokazuje najdłuższą przerwę między końcem jednej obsługi requestAnimationFrame i początkiem następnej w obrębie klatki, również przy ograniczniku. Obejmuje naturalne czekanie na ekran, pracę przeglądarki i inne zadania. Nie rozstrzyga o winie sterownika. Czas CPU klatki rysowanej pomija pracę na wolnym odświeżeniu, doczytywanie obejmuje oba przypadki.
+- Po pobraniu 5f1ff85 test przy dworcu wykazał trzy błędy kompilacji ground, kod WebGL 1282. src/world.js deklarowało tSat zamiast uWat przy KL=3, a kod PLAZA w src/rosliny.js wymaga uWat także przy KL=3. Obie tekstury mają teraz deklaracje. Ponowny start przy dworcu w Chromium SwiftShader 640×306, Ultra, limit 30, 26 aut ruchu, bez błędów kompilacji, WebGL 0. Nie przypisujemy temu wcześniejszych spadków.
+- Testy limitKlatek.mjs, przyciecia.mjs i plynna_trasa.mjs OK. Dodatkowo symulacja pętli ze sztucznym zegarem 10 s przy 30 FPS i 60 Hz. 300 klatek, jeden krok kolejki między klatkami, przy opóźnieniu 12 ms wszystkie kroki w zwykłej pętli. Brak pomiaru na GTX 1050 Ti. Sprawdzić najpierw limit 30 na tej samej trasie, F3 i Esc → Testy.
+
 ### Codex · płynność podczas jazdy przez miasto · 11e9efe672
 
 - Po 4a180d939c właściciel nadal obserwował spadki poniżej 30 FPS z limitem i bez. Cel to ograniczenie długich klatek przy szybkim przejeździe i w ruchu. Nie potwierdziliśmy, że jedyną przyczyną jest doczytywanie.

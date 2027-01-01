@@ -57,3 +57,9 @@ for (let i = 0; i < 100; i++) {
 }
 assert.match(dziennik.tekst(), /Powyżej 34 ms: 3 z 100/);
 assert.match(dziennik.tekst(), /Doczytywanie miasta .*zwykle 1.5/);
+
+dziennik.czysc();
+for (let i=0;i<60;i++) dziennik.klatka(.03333,8,null,14);
+dziennik.klatka(.05,8,null,31);
+assert.match(dziennik.tekst(), /Przerwa poza pętlą gry: zwykle 14.0.*co 100. 31.0/);
+assert.match(dziennik.lista.at(-1).c, /oczekiwanie na przeglądarkę 31 ms/);
