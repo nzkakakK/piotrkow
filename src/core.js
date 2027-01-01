@@ -134,7 +134,7 @@ vec3 haze(vec3 c, vec3 w){
   // Zamglenie zależy od średniej wysokości drogi światła nad terenem.
   // Gdy patrzymy z góry, ulice pozostają w gęstszej warstwie powietrza.
   float wysokosc=max(0.,(uCam.y+w.y)*.5);
-  float gestosc=1.-.76*smoothstep(8.,120.,wysokosc);
+  float gestosc=(1.-.76*smoothstep(8.,120.,wysokosc))*(1.-.62*smoothstep(120.,800.,wysokosc));
   float f=1.-exp(-(d-25.)*uFog.x*gestosc);
   float slonce=clamp(dot(V,uSun),0.,1.);
   float s2=slonce*slonce;

@@ -4,7 +4,13 @@ import { T, U, clamp } from './core.js';
 export const D = { nx: 2, nz: 2, x: 0, z: 0, g: 40, h: new Float32Array(4) };
 const at = (i, j) => D.h[clamp(j, 0, D.nz - 1) * D.nx + clamp(i, 0, D.nx - 1)];
 /* wysokość jest liniowa w trójkątach siatki: oczko podzielone przekątną x − z = const */
-export function relH(x, z) { const X = clamp((x - D.x) / D.g, 0, D.nx - 1.0001), Z = clamp((z - D.z) / D.g, 0, D.nz - 1.0001), i = X | 0, j = Z | 0, u = X - i, v = Z - j, a = at(i, j), c = at(i + 1, j + 1), b = u >= v ? at(i + 1, j) : at(i, j + 1); return u >= v ? a + u * (b - a) + v * (c - b) : a + v * (b - a) + u * (c - b); }
+function relM(x, z) { const X = clamp((x - D.x) / D.g, 0, D.nx - 1.0001), Z = clamp((z - D.z) / D.g, 0, D.nz - 1.0001), i = X | 0, j = Z | 0, u = X - i, v = Z - j, a = at(i, j), c = at(i + 1, j + 1), b = u >= v ? at(i + 1, j) : at(i, j + 1); return u >= v ? a + u * (b - a) + v * (c - b) : a + v * (b - a) + u * (c - b); }
+/* okolica poza miastem: wysokości co 200 m. Przy granicy miasta przechodzą łagodnie w jego dokładną siatkę. Cieniowanie miasta o nich nie wie, rysuje je tylko okolice.js */
+export const OK = { nx: 0, nz: 0, x: 0, z: 0, g: 200, h: null, b: null };
+export function setOkolice({ buf, at: o, head: h }, b) { const q = new Int16Array(buf.slice(o, o + h.nx * h.nz * 2)), H = new Float32Array(q.length); for (let i = 0; i < q.length; i++) H[i] = q[i] / 10; Object.assign(OK, h, { h: H, b }); }
+export function relH(x, z) {
+  const b = OK.b; if (!b || x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3]) return relM(x, z); const d = Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3])), X = clamp((x - OK.x) / OK.g, 0, OK.nx - 1.001), Z = clamp((z - OK.z) / OK.g, 0, OK.nz - 1.001), i = X | 0, j = Z | 0, u = X - i, v = Z - j, k = j * OK.nx + i, H = OK.h; const e = (u >= v ? H[k] + u * (H[k + 1] - H[k]) + v * (H[k + OK.nx + 1] - H[k + 1]) : H[k] + v * (H[k + OK.nx] - H[k]) + u * (H[k + OK.nx + 1] - H[k + OK.nx])); const t = clamp(d / 1600, 0, 1), w = t * t * (3 - 2 * t); return relM(x, z) * (1 - w) + e * w;
+}
 /* spadek wzdłuż kierunku (dx, dz), wygładzony na odcinku 2r */
 export const grade = (x, z, dx, dz, r = 4) => (relH(x + dx * r, z + dz * r) - relH(x - dx * r, z - dz * r)) / (2 * r);
 export function setRelief({ buf, at: o, head: h }) {
