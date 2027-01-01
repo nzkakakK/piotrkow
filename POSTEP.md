@@ -9,6 +9,7 @@
 - Wysokość terenu poza miastem znają teraz wszystkie materiały (`relO` w `src/teren.js`), z tym samym przejściem co w JS.
 - Mapa w grze obejmuje całość (`data/w/mapa.webp`, `nazwy.json.gz`); na ekranie jazdy pojawia się nazwa miejscowości; start i przeniesienie działają w każdym punkcie.
 - Sieć ulic okolicy (`data/w/siec.bin.gz`, `src/siec.js`) dołącza się do miejskiej: ruch aut, piesi, pierwszeństwo, znaki i nawigacja działają na całej mapie. Brakuje jeszcze wiaduktów (skrzyżowania dwupoziomowe są płaskie) i sygnalizacji. Wygląd domu dobierany jest z typu i obrysu, nie ze zdjęć.
+- Docelowo okolica dostaje gotowe kafle z miejskiego generatora: `tools/world.py` i `tools/kafel.py` z `REGION=i0,i1,j0,j1` (całość liczy `tools/gotowe.py`, ok. 84 KB na kafel, razem ok. 4 GB, więc w osobnych repozytoriach `piotrkow-mapa-N`). Spis w `data/w/gotowe.json` mówi grze, skąd brać kafel; gdzie gotowego nie ma, buduje go `src/swiatKafel.js`. Pierwsza próbka: 100 kafli wokół Rozprzy w `data/g`.
 - Aby poprawić wybrane miejsce, zmień regułę w `typ()` (`tools/swiat.py`) i uruchom `TYLKO=i,j python3 tools/swiat.py <katalog>`.
 
 ## Podział pracy po rozszerzeniu pilotażu

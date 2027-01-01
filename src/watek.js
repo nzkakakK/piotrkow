@@ -3,7 +3,7 @@ import { daneKafla } from './kafelDane.js'; import { daneSwiata } from './swiatK
 
 onmessage = async ({data:{i,q,kafel,swiat}}) => {
   if (swiat) {
-    try { const d = await daneSwiata(swiat.i, swiat.j, swiat.n, swiat.baza), g = d.grunt[0]; postMessage({i,kafel:d}, [d.bin.buf,d.ids.buffer,d.light.buffer,d.brzeg.buffer,d.lak.buffer,g.a.buffer,g.n.buffer,g.la.buffer,g.ix.buffer,...(d.sat?[d.sat.buffer]:[])]); } catch (e) { postMessage({i,kafel:null,blad:String(e?.message||e)}); }
+    try { const d = await daneSwiata(swiat.i, swiat.j, swiat.n, swiat.baza, swiat.gotowe); postMessage({i,kafel:d}, [...new Set([d.bin.buf,d.ids.buffer,d.light.buffer,d.brzeg.buffer,...(d.lak?[d.lak.buffer]:[]),...d.grunt.flatMap(g=>[g.a.buffer,g.n.buffer,g.la.buffer,g.ix.buffer]),...(d.sat?[d.sat.buffer]:[])])]); } catch (e) { postMessage({i,kafel:null,blad:String(e?.message||e)}); }
     return;
   }
   if (!kafel) {

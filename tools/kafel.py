@@ -1119,6 +1119,7 @@ W = dict(firmy=firmy, lok=lok, swiat=swiat, graves=graves, marks=[m for m in cl2
 if not mall.is_empty and ctr(mall): W['mall'] = [[R2(v) for v in c] for c in mall.simplify(.3).exterior.coords]
 if OS.napisy: W['napisy'] = OS.napisy
 if TARASY: W['tarasy'] = TARASY
+if REGION: W['zebra'] = [[R2(z[0]), R2(z[1]), round(float(z[2]), 3), z[3]] for z in zebra if inC(z[0], z[1])]
 W = {k_: v for k_, v in W.items() if v}
 hd = dict(W=W, g=GH, b=BH, d=DH, light=[gb.add(lb), len(lb)], surf=[gb.add(sb), len(sb)], lak=[gb.add(lk), len(lk)]); h_ = json.dumps(hd, ensure_ascii=False, separators=(',', ':')).encode(); h_ += b' ' * (-len(h_) % 4)
 raw = gzip.compress(struct.pack('<I', len(h_)) + h_ + bytes(gb.b), 7, mtime=0); open(OUT + f'c/{CI}_{CJ}.bin', 'wb').write(raw); SIZE = len(raw); INFO = dict(bud=len(colliders), drz=len(trees), tris=sum(q['c'] for q in GH) // 3 + BH.get('c', 0) // 3)

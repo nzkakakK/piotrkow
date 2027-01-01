@@ -8,14 +8,14 @@ from shapely.geometry import Polygon, MultiPolygon, LineString, Point, box, Mult
 from shapely.ops import unary_union, substring, polygonize, linemerge
 from shapely.affinity import rotate, translate
 from PIL import Image
-SRC = sys.argv[1]; OUT = __file__.rsplit('/', 2)[0] + '/data/'; HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
+SRC = sys.argv[1]; OUT = os.environ.get('WYNIK') or __file__.rsplit('/', 2)[0] + '/data/'; REGION = [int(v) for v in os.environ['REGION'].split(',')] if os.environ.get('REGION') else None; HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
 random.seed(7); np.random.seed(7)
 LON0, LAT0 = 19.66259, 51.41733
 KX = 111320 * math.cos(math.radians(LAT0)); KY = 111250
-CS = 400; I0, I1, J0, J1 = -7, 25, -10, 12 # zakres kafli (włącznie)
+CS = 400; I0, I1, J0, J1 = REGION or (-7, 25, -10, 12) # zakres kafli (włącznie)
 B0, Z0, B1, Z1 = I0 * CS, J0 * CS, (I1 + 1) * CS, (J1 + 1) * CS; DOM = box(B0, Z0, B1, Z1)
 MIASTO = Polygon(json.load(open(os.path.join(HERE, 'granice.json')))) # granice administracyjne miasta
-JEST = lambda i, j: i <= 16 and j >= -6 or MIASTO.intersects(box(i * CS - 90, j * CS - 90, (i + 1) * CS + 90, (j + 1) * CS + 90)) # kafle, które powstają
+JEST = lambda i, j: REGION or i <= 16 and j >= -6 or MIASTO.intersects(box(i * CS - 90, j * CS - 90, (i + 1) * CS + 90, (j + 1) * CS + 90)) # kafle, które powstają
 proj = lambda g: transform(g, lambda a: np.column_stack([(a[:, 0] - LON0) * KX, -(a[:, 1] - LAT0) * KY]))
 nm = lambda r: (r.get('names') or {}).get('primary')
 tag = lambda r: dict(r.get('source_tags') or [])
@@ -372,6 +372,7 @@ def lift(x, z, up=None):
         return c['H'] * t * t * (3 - 2 * t)
     return 0
 for c in cor: print('korytarz', 'góra' if c['up'] else 'dół', drive[c['e']]['n'] or drive[c['e']]['cl'], [round(v) for v in c['p']], 'dł', round(c['g'].length), 'rampy', round(c['f0']), round(c['g'].length - c['f1']), 'pół szer', round(c['h'], 1), c['why'])
+if REGION: cor = [] # wiadukty rysuje świat.js tylko w mieście; w okolicy skrzyżowania są na razie płaskie
 DOWN = unary_union([c['poly'] for c in cor if not c['up']]) if cor else Polygon(); UPC = unary_union([c['poly'] for c in cor if c['up']]) if cor else Polygon()
 
 # przejazdy kolejowe w poziomie
@@ -731,7 +732,7 @@ def cell(ij):
 if __name__ == '__main__':
     import multiprocessing as mpr
     todo = [tuple(map(int, a.split(','))) for a in sys.argv[2:] if a != '--'] or [(i, j) for i in range(I0, I1 + 1) for j in range(J0, J1 + 1) if JEST(i, j)]
-    with mpr.get_context('fork').Pool(4, maxtasksperchild=12) as pool:
+    with mpr.get_context('fork').Pool(int(os.environ.get('PROCESY', 4)), maxtasksperchild=12) as pool:
         res = []
         for r in pool.imap_unordered(cell, todo):
             res.append(r)
