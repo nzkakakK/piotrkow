@@ -80,7 +80,7 @@ Znane odchyłki: z wysuniętymi hamulcami przeciągnięcie wypada ok. 58 i 65 km
 
 ## Sterowanie
 
-Pad jest podstawą: lewa gałka drążek, LT i RT nogi, RB i LB hamulce aerodynamiczne, krzyżak góra i dół trymer, B trymuje w bieżącym położeniu drążka, A hamulec koła, prawa gałka rozglądanie, R3 patrz przed siebie, L3 kolejno miejsca, prądy, wyłączone, krzyżak w lewo od nowa, w prawo mapa, X panel testowy, View kamera.
+Pad jest podstawą: lewa gałka drążek, LT i RT nogi, RB i LB hamulce aerodynamiczne, krzyżak góra i dół trymer, B trymuje bieżącą prędkość, A ratunek, a przy ziemi hamulec koła, prawa gałka rozglądanie, R3 patrz przed siebie, L3 kolejno miejsca, prądy, podejście, wyłączone, krzyżak w lewo od nowa, w prawo mapa, X panel testowy, View kamera.
 
 Klawiatura ma trzy tryby, przełącza je T:
 
@@ -88,7 +88,26 @@ Klawiatura ma trzy tryby, przełącza je T:
 - **Pełne**: klawisze to wprost wychylenia sterów.
 - **Proste**: zadaje się przechył i prędkość.
 
-Układ: prawa ręka na strzałkach (drążek), lewa na A D (nogi), W S (hamulce), Z X (trymer), Q (trymuj tu), Spacja (wyrównanie, na ziemi hamulec koła), E (odczep linę), 1 i 2 (wyciągarka, hol), C kamera, N miejsca i odległości, V prądy, J opis piszczyka, K panel, H ściąga. Panel pozwala przenieść drążek na WASD i odwrócić górę z dołem. Ściąga z lewej strony pokazuje klawisze i rzeczywiste położenie sterów, H zmienia ją na sam schemat albo chowa. Pod drążkiem jest szybowiec widziany od tyłu z ruchomymi powierzchniami. Na modelu wszystko, co się rusza, jest pomarańczowe, a płyty hamulców czerwone.
+Układ: prawa ręka na strzałkach (drążek), lewa na A D (nogi), W S (hamulce), Z X (trymer), Q (trymuj tę prędkość), Spacja (ratunek, na ziemi hamulec koła), E (odczep linę), 1 i 2 (wyciągarka, hol), C kamera, N miejsca i odległości, V prądy, J objaśnienia, L kurs na lotnisko, O podejście, K panel, H klawisze. Panel pozwala przenieść drążek na WASD i odwrócić górę z dołem. Kafel „Stery” w pasku na dole pokazuje szybowiec od tyłu z ruchomymi powierzchniami. Na modelu wszystko, co się rusza, jest pomarańczowe, a płyty hamulców czerwone.
+
+### Trymer i ratunek (`trymer.js`, `pilot.js`)
+
+- Trymer to prędkość, którą szybowiec trzyma sam: Z szybciej, X wolniej, Q krótko zapamiętuje obecną, Q przytrzymane wraca na 92 km/h. Zakres 75 do 140 km/h. Tabela przelicza prędkość na położenie klapki zależnie od wyważenia.
+- Wcześniej Z i X przesuwały samą klapkę. Trzy sekundy trzymania dawały pełne wychylenie, pętlę w dół i 334 km/h, a drążek nie miał siły tego przełamać.
+- Spacja (pad: A powyżej 15 m) to ratunek: przerywa korkociąg, prostuje skrzydła i wraca do prędkości z trymera.
+
+### Pasek przyrządów (`pulpit.js`, `wskazniki.js`, `piszczyk.js`, `nawigacja.js`)
+
+- Wszystko jest w jednym pasku na dole: mapa, podejście, stery, trymer, hamulce, trzy zegary, piszczyk. Ma być czytelny bez powiększania. Kliknięcie kafla albo J otwiera objaśnienie, H pokazuje klawisze.
+- Zbliżanie się do przeciągnięcia (`blisko` w `szybowce.js`): obraz pływa, potem drży, brzegi ciemnieją, a kafel sterów pisze „ZA WOLNO”. Prawdziwy Puchacz nie ma alarmu, więc nie ma też dźwięku.
+- L: kurs na lotnisko (albo własny cel z mapy B). O: podejście. `podejscie.js` dobiera kierunek do wiatru oraz wysokość i prędkość do osiągów szybowca, `tools/podejscie.mjs` sprawdza sześć lądowań.
+
+## Ziemia z powietrza (`src/mapaLotu.js`, `tools/lotnicza.py`, `tools/okolica.py`)
+
+- Powyżej ok. 200 m nie ma podmiany kafli. Całe miasto i okolica to jedna mapa: ogólna 3,1 m na piksel i ostra 0,78 m na piksel w kaflach 800 m, wtapianych wokół szybowca. Obie są wypalone z tych samych danych, więc barwa się nie zmienia.
+- Ulice, place i drzewa pochodzą z kafli gry, a barwy pól, łąk i lasów ze zdjęcia Sentinel-2 (10 m na piksel, wyostrzone granice). Za granicą miasta są drogi, lasy i budynki z Overture.
+- Szczegółowe kafle wracają przed zejściem niżej i przenikają z mapą przez 0,7 s. Daleka trawa na kaflu ma barwę z tej samej mapy.
+- Po zmianie kafli w `data/c` trzeba uruchomić `python3 tools/lotnicza.py` (kilka minut).
 
 ## Start z ziemi (`lina.js`, `ziemia.js`)
 
@@ -167,6 +186,7 @@ Start z dowolnej wysokości i prędkości, masy załogi, wiatr, turbulencja, nos
 - `sh tools/stery.sh lotnosc.mjs`: pomiar zachowania płatowca: stateczność, energia, przechylanie, ślizg.
 - `sh tools/stery.sh powietrze.mjs`: ile ruchu powietrza czuć w locie i co pokazuje nitka.
 - `sh tools/stery.sh bilans.mjs`: skąd bierze się każdy metr wysokości, hamowanie, wyważenie.
+- `sh tools/stery.sh klawisze.mjs`: klawiatura, trymer, ratunek; `podejscie.mjs`: sześć lądowań według przyrządu.
 - `sh tools/lot.sh`: samolot i śmigłowiec na dawnym modelu.
 
 ## Plan

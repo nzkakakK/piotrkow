@@ -20,6 +20,7 @@ export const PUCHACZ = {
     plozy: [{ n: 'lewe skrzydło', x: .2, y: .60, z: -8.2, k: 5200, c: 520, mu: .32, bok: .32 }, { n: 'prawe skrzydło', x: .2, y: .60, z: 8.2, k: 5200, c: 520, mu: .32, bok: .32 }, { n: 'nos', x: -2.1, y: -.24, z: 0, k: 50000, c: 5000, mu: .5, bok: .5, kraksa: 1 }, { n: 'grzbiet', x: .3, y: .75, z: 0, k: 50000, c: 5000, mu: .5, bok: .5, kraksa: 1 }, { n: 'statecznik', x: 5.6, y: 1.28, z: 0, k: 20000, c: 2000, mu: .5, bok: .5, kraksa: 1 }],
     oko: [-1.27, .465, 0] },
   /* prędkości w km/h przyrządowej: nie przekraczać, rozrzut (burzliwe powietrze), manewrowa, wyciągarka [D] */
+  podejscie: { v: 95 /* km/h na prostej, bez wiatru */, op: 2.2 /* m/s na półotwartych hamulcach */, dol: 92, opDol: .95 /* dolot, z małym zapasem */ },
   V: { ne: 215, ra: 160, a: 150, w: 110, dosk: 85, opad: 75 }, n_: [5.3, -2.65] /* [D] */,
   drazek: { sila: 230, k: 1 } /* [S] największa siła pilota na drążku */,
 };
