@@ -11,7 +11,7 @@ const m=modelPuchacz();
 scena.add(h,sun,m);
 m.userData.tablica({V:94,ias:26,kula:0,kurs:110,n:1,nMax:2,vt:0,wario:1,warioN:1,wysM:731});
 window.kadr=(i,lotki=0,ham=0)=>{
- const [a,b]=[[[-11,7,9],[-1,0,0]],[[1.17,.43,0],[2,0,0]],[[4,2.1,3],[.75,.2,0]],[[-13,4,0],[-1,0,0]]][i];
+ const [a,b]=[[[-11,7,9],[-1,0,0]],[[1.17,.43,0],[2,0,0]],[[4,2.1,3],[.75,.2,0]],[[-13,4,0],[-1,0,0]],[[1.98,.02,1.55],[1.98,.02,0]],[[3.1,-.07,0],[2.32,-.07,0]]][i];
  cam.position.set(...a);cam.lookAt(...b);U.uCam.value.copy(cam.position);
  m.userData.oczy(i===1);
  m.userData.stery({lotki,ham,kier:lotki,ster:lotki,trym:0});
@@ -45,3 +45,24 @@ for(const znak of [1,-1]){
 steruj(0,0);
 if(hamulce.some(h=>h.visible)||kat('Ster kierunku')||kat('Ster wysokości'))throw Error('Powrót do neutrum');
 console.log('OK – lotki, stery i cztery płyty');
+
+// Żaden element nie powinien wystawać przed otwór w dziobie.
+m.updateMatrixWorld(true);
+const nos = new T.Box3().setFromObject(m,true).max.x;
+if (Math.abs(nos-2.32)>.001) throw Error('Obrys nosa: '+nos);
+const v=new T.Vector3();
+for(const kier of [-1,0,1]){
+  m.userData.stery({lotki:0,kier,ster:0,trym:0,ham:0});
+  m.updateMatrixWorld(true);
+  const pedaly=m.children.filter(o=>o.name==='Pedał' && o.position.x>1.8);
+  if(pedaly.length!==2) throw Error('Pedały przednie');
+  for(const pedal of pedaly){
+    const q=pedal.children[0], a=q.geometry.attributes.position;
+    for(let i=0;i<a.count;i++){
+      v.fromBufferAttribute(a,i).applyMatrix4(q.matrixWorld);
+      const u=Math.min(1,(2.32-v.x)/.4);
+      if((v.z/.24)**2+((v.y+.07-.04*u)/.27)**2>=u*(1.15-.15*u))throw Error('Pedał poza poszyciem');
+    }
+  }
+}
+console.log('OK – dziób i przednie pedały');
