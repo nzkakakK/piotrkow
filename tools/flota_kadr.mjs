@@ -43,6 +43,16 @@ function test(){
   sprawdz(1,1,[m+1,c+1,l+1]); // położenie i numer zaparkowanego auta
   sprawdz(0,0,[m+2,c+2,l+2]);
   if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL po ruchu');
-  return JSON.stringify({plasko,wzgorze:kadr(30)});
+  const wzgorze=kadr(30);
+  f.begin(cam);
+  for (let x=-4;x<=4;x+=2) f.add('hatch5',x,0,-23,0,new T.Color(0x0000ff),{parked:true},cam.position);
+  f.end();
+  R.render(scena,cam);
+  if(auto.count!==5 || gl.getError()!==gl.NO_ERROR)throw Error('Grupa pięciu aut');
+  for(const k of ['aS','aH']){
+    const b=a[k];
+    if(!b.isInstancedBufferAttribute || b.count!==1 || b.meshPerAttribute<auto.count)throw Error(k);
+  }
+  return JSON.stringify({plasko,wzgorze,grupa:auto.count});
 }
 try{document.body.textContent='OK '+test();}catch(e){document.body.textContent=e.stack;}

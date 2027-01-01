@@ -8,15 +8,38 @@ export function relH(x, z) { const X = clamp((x - D.x) / D.g, 0, D.nx - 1.0001),
 /* spadek wzdłuż kierunku (dx, dz), wygładzony na odcinku 2r */
 export const grade = (x, z, dx, dz, r = 4) => (relH(x + dx * r, z + dz * r) - relH(x - dx * r, z - dz * r)) / (2 * r);
 export function setRelief({ buf, at: o, head: h }) {
-  const n = h.nx * h.nz, q = new Int16Array(buf.slice(o, o + n * 2)), H = new Float32Array(n), t = new Float32Array(n * 4); for (let j = 0; j < h.nz; j++) { let s = 0; for (let i = 0; i < h.nx; i++) H[j * h.nx + i] = (s = (s + q[j * h.nx + i] << 16 >> 16)) / 100; }
-  Object.assign(D, { nx: h.nx, nz: h.nz, x: h.x, z: h.z, g: h.g, h: H }); for (let j = 0; j < h.nz; j++) for (let i = 0; i < h.nx; i++) t.set([at(i, j), (at(i + 1, j) - at(i - 1, j)) / (2 * h.g), (at(i, j + 1) - at(i, j - 1)) / (2 * h.g), 0], (j * h.nx + i) * 4);
-  const x = new T.DataTexture(t, h.nx, h.nz, T.RGBAFormat, T.FloatType); x.needsUpdate = true; U.uRel.value = x; U.uRelB.value.set(h.x, h.z, h.g, 0);
+  const n = h.nx * h.nz, q = new Int16Array(buf.slice(o, o + n * 2)), H = new Float32Array(n), t = new Float32Array(n * 8); for (let j = 0; j < h.nz; j++) { let s = 0; for (let i = 0; i < h.nx; i++) H[j * h.nx + i] = (s = (s + q[j * h.nx + i] << 16 >> 16)) / 100; }
+  Object.assign(D, { nx: h.nx, nz: h.nz, x: h.x, z: h.z, g: h.g, h: H });
+  // Górna połowa tekstury: cztery narożniki komórki w jednym tekselu.
+  // Dolna: oryginalne gradienty dla normalnych nawierzchni.
+  for (let j = 0; j < h.nz; j++) for (let i = 0; i < h.nx; i++) {
+    const k = (j*h.nx+i)*4;
+    t[k] = at(i,j);
+    t[k+1] = at(i+1,j);
+    t[k+2] = at(i,j+1);
+    t[k+3] = at(i+1,j+1);
+    t[4*n+k+1] = (at(i+1,j)-at(i-1,j))/(2*h.g);
+    t[4*n+k+2] = (at(i,j+1)-at(i,j-1))/(2*h.g);
+  }
+  const x = new T.DataTexture(t, h.nx, h.nz*2, T.RGBAFormat, T.FloatType); x.needsUpdate = true; U.uRel.value = x; U.uRelB.value.set(h.x, h.z, h.g, 0);
 }
 /* ---------- cieniowanie: wspólne fragmenty wszystkich materiałów ---------- */
 export const RGLSL = `
 uniform highp sampler2D uRel; uniform highp vec4 uRelB;
-float relH(highp vec2 p){ ivec2 m=textureSize(uRel,0)-1; highp vec2 q=clamp((p-uRelB.xy)/uRelB.z,vec2(0.),vec2(m)); ivec2 i=min(ivec2(q),m-1); highp vec2 f=q-vec2(i); highp float a=texelFetch(uRel,i,0).r,c=texelFetch(uRel,i+1,0).r,b; if(f.x>=f.y){ b=texelFetch(uRel,i+ivec2(1,0),0).r; return a+f.x*(b-a)+f.y*(c-b); } b=texelFetch(uRel,i+ivec2(0,1),0).r; return a+f.y*(b-a)+f.x*(c-b); }
-vec2 relG(highp vec2 p){ ivec2 m=textureSize(uRel,0)-1; highp vec2 q=clamp((p-uRelB.xy)/uRelB.z,vec2(0.),vec2(m)); ivec2 i=min(ivec2(q),m-1); vec2 f=q-vec2(i); return mix(mix(texelFetch(uRel,i,0).yz,texelFetch(uRel,i+ivec2(1,0),0).yz,f.x),mix(texelFetch(uRel,i+ivec2(0,1),0).yz,texelFetch(uRel,i+1,0).yz,f.x),f.y); }
+ivec2 relRozmiar(){
+  ivec2 n=textureSize(uRel,0);
+  return ivec2(n.x,n.y/2);
+}
+float relH(highp vec2 p){
+  ivec2 m=relRozmiar()-1;
+  highp vec2 q=clamp((p-uRelB.xy)/uRelB.z,vec2(0.),vec2(m));
+  ivec2 i=min(ivec2(q),m-1);
+  highp vec2 f=q-vec2(i);
+  highp vec4 h=texelFetch(uRel,i,0);
+  if(f.x>=f.y) return h.x+f.x*(h.y-h.x)+f.y*(h.w-h.y);
+  return h.x+f.y*(h.z-h.x)+f.x*(h.w-h.z);
+}
+vec2 relG(highp vec2 p){ ivec2 m=relRozmiar()-1; highp vec2 q=clamp((p-uRelB.xy)/uRelB.z,vec2(0.),vec2(m)); ivec2 i=min(ivec2(q),m-1); vec2 f=q-vec2(i); i.y+=m.y+1; return mix(mix(texelFetch(uRel,i,0).yz,texelFetch(uRel,i+ivec2(1,0),0).yz,f.x),mix(texelFetch(uRel,i+ivec2(0,1),0).yz,texelFetch(uRel,i+1,0).yz,f.x),f.y); }
 `;
 const C = T.ShaderChunk; C.common += '\n#ifdef USE_RELIEF' + RGLSL + '#endif\n';
 C.project_vertex = C.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;', 'float rdy=relH((modelMatrix*mvPosition).xz); mvPosition = modelViewMatrix * mvPosition; mvPosition.xyz+=viewMatrix[1].xyz*rdy;');

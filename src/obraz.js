@@ -8,13 +8,20 @@ const VS = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1
 const LIN = 'vec3 lin(vec3 c){ c=max(c,0.); return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)); } vec3 enc(vec3 c){ c=max(c,0.); return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); }';
 const DEP = 'uniform sampler2D tD; uniform vec2 nf; float dep(vec2 u){ float z=texture2D(tD,u).r; return nf.x*nf.y/(nf.y-z*(nf.y-nf.x)); }';
 export function createObraz(R, Q) {
-  const quad = new T.Mesh(new T.PlaneGeometry(2, 2)), sc = new T.Scene(), oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; sc.add(quad); sc.userData.bezRamki = true;
+  // Jeden trójkąt pokrywa cały ekran. Nie ma podwójnego cieniowania
+  // bloków 2x2 wzdłuż przekątnej w każdym przebiegu.
+  const ekran = new T.BufferGeometry();
+  ekran.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
+  ekran.setAttribute('uv',new T.Float32BufferAttribute([0,0,2,0,0,2],2));
+  const quad = new T.Mesh(ekran), sc = new T.Scene(), oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; sc.add(quad); sc.userData.bezRamki = true;
   const rt = (o = {}) => new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, ...o });
   const A = rt({ depthBuffer: true, samples: 2 }); /* resztę schodków usuwa filtr krawędzi w ostatnim przebiegu */ A.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType);
   const ao = rt({ type: T.UnsignedByteType, format:T.RedFormat }), ao2 = rt({ type: T.UnsignedByteType, format:T.RedFormat }), N = 5, dn = Array.from({ length: N }, () => rt()), up = Array.from({ length: N - 1 }, (_,i) => i ? rt() : null), ray = rt(), od = rt();
   const nf = { value: new T.Vector2() }, tD = { value: A.depthTexture }, tan = { value: new T.Vector2() }, px = { value: new T.Vector2() }, sun = { value: new T.Vector3() }, L = { value: new T.Color() };
   /* bufory powstają raz, w pełnym rozmiarze ekranu, a scena w mniejszej rozdzielczości zajmuje tylko ich część (uKs). Dawniej każda zmiana rozdzielczości tworzyła je od nowa i karta stawała na 100–200 ms */
-  const uKs = { value: new T.Vector2(1, 1) }, POB = 'uniform vec2 uKs; vec2 ks(sampler2D s, vec2 u){ vec2 m=.5/vec2(textureSize(s,0)); return clamp(u*uKs,m,max(uKs-m,m)); } vec4 pob(sampler2D s, vec2 u){ return texture(s,ks(s,u)); } vec4 pobL(sampler2D s, vec2 u, float l){ return textureLod(s,ks(s,u),l); }\n';
+  // Przy pełnym buforze CLAMP_TO_EDGE już wykonuje to ograniczenie.
+  // Tylko pomiar ze zmniejszonym viewportem potrzebuje ręcznej granicy.
+  const uKs = { value: new T.Vector2(1, 1) }, POB = 'uniform vec2 uKs; vec2 ks(sampler2D s, vec2 u){ if(uKs.x==1.)return u; vec2 m=.5/vec2(textureSize(s,0)); return clamp(u*uKs,m,max(uKs-m,m)); } vec4 pob(sampler2D s, vec2 u){ return texture(s,ks(s,u)); } vec4 pobL(sampler2D s, vec2 u, float l){ return textureLod(s,ks(s,u),l); }\n';
   const M = (fs, u) => new T.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: VS, fragmentShader: 'varying vec2 v;\n' + POB + fs.split(NOISE).map(q => q.replace(/texture2D\(/g, 'pob(').replace(/textureLod\(/g, 'pobL(')).join(NOISE), uniforms: { nf, tD, tan, uKs, ...u } });
   const mAo = M(`${DEP} uniform vec2 tan; uniform vec2 px; vec3 P(vec2 u){ float z=dep(u); return vec3((u*2.-1.)*tan*z,-z); }
     void main(){ vec3 p=P(v); float z=-p.z; if(z>160.){ gl_FragColor=vec4(1.); return; }
@@ -36,8 +43,9 @@ export function createObraz(R, Q) {
     void main(){
       float z=dep(v);
       if(z>160.){gl_FragColor=vec4(1.);return;}
-      float s=0.,w=0.;
+      float s=texture2D(t,v).r*4.,w=4.;
       for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){
+        if(i==0 && j==0)continue;
         vec2 u=v+vec2(float(i),float(j))*px;
         float dz=(dep(u)-z)/(.025*z+.045);
         float k=float((2-abs(i))*(2-abs(j)))/(1.+dz*dz);

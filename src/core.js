@@ -58,6 +58,16 @@ const oswietlenie = T.ShaderChunk.lights_fragment_begin.replace(
     $&
   #endif`);
 if (oswietlenie === T.ShaderChunk.lights_fragment_begin) console.warn('Zmienił się kod cieni Three.js');
+// Rozwijamy stałe położenia próbek raz przy tworzeniu źródła GLSL.
+// Wzór dysku Vogla i kolejność sumowania jak w Three r188.
+function probkiCienia(n, suma, glebia) {
+  return Array.from({length:n}, (_,i) => {
+    const promien = n === 5 ? 1 : Math.sqrt((i+.5)/n);
+    const kat = n === 5 ? i*1.256637 : i*2.399963229728653+.31;
+    const x = (Math.cos(kat)*promien).toFixed(9), y = (Math.sin(kat)*promien).toFixed(9);
+    return `${suma} += texture(shadowMap,vec3(u+vec2(${x},${y})*promien,${glebia}));`;
+  }).join('\n');
+}
 /* cień słońca z bliska: przy styku ostry, a rzucany z wysoka (korony, dachy) miękki jak w naturze. Najpierw kilka próbek na szerokim kole: gdy wszystkie w słońcu albo wszystkie w cieniu, na tym koniec.
    Mapa cieni pozwala tylko porównywać, więc odległość tego, co zasłania, poznaje się po drugim porównaniu, przesuniętym o 2,2 m ku słońcu. Promień < .1 oznacza to światło i mówi, ile mapy przypada na metr */
 { const C = T.ShaderChunk, k = C.shadowmap_pars_fragment, i = k.indexOf('float getShadow( sampler2DShadow'), a = 'if ( frustumTest ) {', j = k.indexOf(a, i); if (i < 0 || j < 0) console.warn('miękki cień: zmienił się kod three.js'); else C.shadowmap_pars_fragment = k.slice(0, j) + `if ( frustumTest && shadowRadius < .1 ) {
@@ -73,14 +83,11 @@ if (oswietlenie === T.ShaderChunk.lights_fragment_begin) console.warn('Zmienił 
       #endif
       vec2 promien = mix( texel * 1.1, vec2(.17 * shadowRadius), blisko );
       float a = texture( shadowMap, vec3( u, z ) );
-      for ( int i = 0; i < 5; i ++ ) {
-        float t = float( i ) * 1.256637;
-        a += texture( shadowMap, vec3( u + vec2( cos( t ), sin( t ) ) * promien, z ) );
-      }
+      ${probkiCienia(5,'a','z')}
       shadow = a / 6.;
       if ( blisko > 0. && a < 6. ) {
         float b = 0.;
-        for ( int i = 0; i < 11; i ++ ) b += texture( shadowMap, vec3( u + vogelDiskSample( i, 11, .31 ) * promien, zf ) );
+        ${probkiCienia(11,'b','zf')}
         float kontakt = 1.;
         if ( b > 0. ) {
           float n = 0., f = 0.;
