@@ -6,6 +6,14 @@
 - **Claude:** mechaniki, fizyka, mapa i generator kafli, zasoby (auta, modele, dźwięki) i większość spraw ogólnych.
 - Pliki wspólne, zwłaszcza src/main.js, src/world.js i src/vehicles.js: przed pracą pobrać main i dopisać tutaj, co się zmienia. Konflikt w app.js lub watek.js rozwiązuje ponowne zbudowanie.
 
+### Codex · mechanizmy Puchacza · 25eef35942
+
+- W `src/lotnictwo/mechanizmy.js` i `modelPuchacz.js` osłona obu miejsc obraca się na dwóch prawych zawiasach razem z ramami i nitką. Klamki odryglowują się przed ruchem, linka ogranicza otwarcie. Dodałem uszczelki i okucia. Układ wg [instrukcji SZD-50-3, rozdz. 4](https://www.soarcsa.org/uploads/file/aircraft/Puchacz%20Flight%20Manual.pdf). Czasy i wymiary są przybliżone.
+- `pilot.js`, `szybowce.js`, `dzwiek.js` obsługują blokadę startu do zamknięcia osłony, nawiew i jego szum zależny od prędkości. Ręczne wyczepienie porusza ręką, żółtymi uchwytami i właściwym zaczepem. Automat wyciągarki rusza sam zaczep. Stopy podążają za pedałami. Na pierwszych renderach łokcie przechodziły przez burty, poprawiłem zakres ruchu.
+- W `platowiec.js` odczyt kontaktu i prędkości dla każdego z trzech kół steruje ugięciem i obrotem, także przy cofaniu. Po oderwaniu koła wyhamowują stopniowo. Powtórki zapisują mechanizmy i koła. Bez zmian sił lotu, limitu FPS i rozdzielczości.
+- `main.js`, `mysz.js`, `sciaga.js` i `index.html` dodają obsługę i pomoc dla czterech klikalnych elementów w widoku pilota. Sterowanie opisuje LOTNICTWO.md.
+- Przeszły testy przyrządów, startu, szybowca i szkolenia. `tools/puchacz_kadr.mjs` sprawdza mechanizmy przy 30, 60 i 144 Hz, trafienia w cztery elementy i odczyt powtórki. Do sprawdzenia ręcznie na GTX 1050 Ti pozostają koszt w mieście, wygoda klikania i głośność nawiewu. Nawiew nie symuluje odparowania szyby.
+
 ### Codex · dziób SZD-50-3 · 7aa9953cb9
 
 - src/lotnictwo/modelPuchacz.js. Usunięta wystająca rurka i odstający prostopadłościan na górze. Zaokrąglony profil z zagłębionym otworem ciśnienia całkowitego. Wzorce to [instrukcja, rys. 2 i 2a](https://www.soarcsa.org/uploads/file/aircraft/Puchacz%20Flight%20Manual.pdf) i [zdjęcie SP-3756](https://commons.wikimedia.org/wiki/File:Szybowiec_SZD-50_Puchacz.jpg). Wymiary otworu i przekroje szacunkowe. Bez kopiowania zdjęcia do gry.

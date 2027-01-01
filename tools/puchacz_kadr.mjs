@@ -11,7 +11,10 @@ const m=modelPuchacz();
 scena.add(h,sun,m);
 m.userData.tablica({V:94,ias:26,kula:0,kurs:110,n:1,nMax:2,vt:0,wario:1,warioN:1,wysM:731});
 window.kadr=(i,lotki=0,ham=0)=>{
- const [a,b]=[[[-11,7,9],[-1,0,0]],[[1.17,.43,0],[2,0,0]],[[4,2.1,3],[.75,.2,0]],[[-13,4,0],[-1,0,0]],[[1.98,.02,1.55],[1.98,.02,0]],[[3.1,-.07,0],[2.32,-.07,0]]][i];
+ const [a,b]=[[[-11,7,9],[-1,0,0]],[[1.17,.43,0],[2,0,0]],[[4,2.1,3],[.75,.2,0]],[[-13,4,0],[-1,0,0]],[[1.98,.02,1.55],[1.98,.02,0]],[[3.1,-.07,0],[2.32,-.07,0]],[[3.1,1.8,-3.3],[.62,.35,0]],[[.05,.92,-2.8],[.66,.25,0]]][i];
+ const mech=m.userData.mech;
+ mech.reset();
+ if(i===6||i===7) {mech.przelacz();mech.krok(i===6?1.5:.85);}
  cam.position.set(...a);cam.lookAt(...b);U.uCam.value.copy(cam.position);
  m.userData.oczy(i===1);
  m.userData.stery({lotki,ham,kier:lotki,ster:lotki,trym:0});
@@ -66,3 +69,50 @@ for(const kier of [-1,0,1]){
   }
 }
 console.log('OK – dziób i przednie pedały');
+const mech=m.userData.mech;
+for(const hz of [30,60,144]){
+  mech.reset();
+  mech.przelacz();
+  mech.powietrze();
+  const os=m.getObjectByName('Zawiasy osłony');
+  mech.krok(.1);
+  if(os.rotation.x!==0||m.getObjectByName('Klamka').rotation.z<=0)throw Error('Kolejność zamka');
+  for(let i=0;i<2*hz;i++)mech.krok(1/hz);
+  if(os.rotation.x!==1.36||mech.nawiew!==1||!m.getObjectByName('Linka osłony').visible) throw Error('Pełne otwarcie');
+  const stan=mech.zapis();
+  mech.zamknij();
+  for(let i=0;i<2*hz;i++)mech.krok(1/hz);
+  if(!mech.zamknieta||os.rotation.x)throw Error('Zamknięcie');
+  mech.odczyt(stan);
+  if(os.rotation.x!==1.36) throw Error('Powtórka');
+}
+mech.reset();
+mech.wyczep('hol',true); mech.krok(.14);
+if(mech.pociagniecie!==1||!mech.hak('hol')||mech.hak('wyciag')) throw Error('Wyczep przedni');
+mech.wyczep('wyciag',false); mech.krok(.14);
+if(mech.pociagniecie||mech.hak('hol')||!mech.hak('wyciag')) throw Error('Wyczep samoczynny');
+mech.krok(.5);
+if(mech.hak('wyciag'))throw Error('Powrót zaczepu');
+console.log('OK – osłona, klamki, linka, nawiew, odczyt i zaczepy');
+mech.reset();
+m.updateMatrixWorld(true);
+for(const [n,k] of [['Nawiew na szybę','I'],['Zamek osłony','U'],['Odczep linę','E'],['Trymuj obecną prędkość','Q']]){
+  const o=m.getObjectByName(n);
+  const cel=new T.Box3().setFromObject(o,true).getCenter(new T.Vector3());
+  cam.position.copy(cel).add(new T.Vector3(-.2,.03,.02));
+  cam.lookAt(cel); cam.updateMatrixWorld();
+  if(mech.wskaz(cam,0,0)!==k)throw Error('Kliknięcie: '+n);
+}
+console.log('OK – wybór 4 elementów kabiny');
+const kola=m.userData.toczenie;
+kola.krok({},0);
+const w0=kola.zapis();
+for(let i=0;i<30;i++)kola.krok({toczenie:{'główne':{h:.025,v:18}}},1/30);
+const w1=kola.zapis();
+if(w1[0]>=-75||w1[1]<=w0[1]||w1[2]||w1[4])throw Error('Kontakt kół');
+kola.krok({},.05);
+if(kola.zapis()[0]>=w1[0])throw Error('Brak bezwładności koła');
+kola.odczyt(w0,w1,.5);
+if(kola.zapis()[0]!==w1[0]*.5)throw Error('Odczyt kół');
+kola.odczyt(w0);
+console.log('OK – kontakt, ugięcie, bezwładność, powtórka');

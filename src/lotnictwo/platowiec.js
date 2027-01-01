@@ -78,11 +78,17 @@ export function krok(geo, S, c, env, dt = KROK, wy = {}) {
   const Fa = [...F]; /* siła aerodynamiczna do przeciążenia i mocy */
   for (const q_ of env.sily || []) dodaj(doKadluba(q, q_[0]), [M.x - q_[1][0], q_[1][1] - M.y, q_[1][2]], q_[2] || 'zewnętrzna', 'Z');
   /* ---- podparcie: sprężyna z tłumieniem i tarcie w każdym punkcie ---- */
-  const zdarz = wy.zdarz; let naZiemi = 0, tar = 0; const ks = S.kola ||= {}; for (const [gr, l] of [[1, D.podwozie.kola], [0, D.podwozie.plozy]]) for (const k of l) {
-    const r = [M.x - k.x, k.y - M.y, k.z], R = doSwiata(q, r), px = S.p[0] + R[0], pz = S.p[2] + R[2], h = env.ziemia(px, pz) + (env.nier ? env.nier(px, pz) : 0) - (S.p[1] + R[1]); if (h <= 0) { ks[k.n] = 0; continue; }
+  const zdarz = wy.zdarz; let naZiemi = 0, tar = 0; // Tylko dla animacji. Wykorzystaj obliczony kontakt i prędkość wzdłużną koła.
+  const toczenie = S.toczenie ||= {};
+  const ks = S.kola ||= {}; for (const [gr, l] of [[1, D.podwozie.kola], [0, D.podwozie.plozy]]) for (const k of l) {
+    const r = [M.x - k.x, k.y - M.y, k.z], R = doSwiata(q, r), px = S.p[0] + R[0], pz = S.p[2] + R[2], h = env.ziemia(px, pz) + (env.nier ? env.nier(px, pz) : 0) - (S.p[1] + R[1]); if(gr) {
+      const pomiar = toczenie[k.n] ||= {h:0,v:0};
+      pomiar.h=Math.max(0,h); pomiar.v=0;
+    }
+    if (h <= 0) { ks[k.n] = 0; continue; }
     const vp = [vb[0] + om[1] * r[2] - om[2] * r[1], vb[1] + om[2] * r[0] - om[0] * r[2], vb[2] + om[0] * r[1] - om[1] * r[0]], vw = doSwiata(q, vp), nx = env.ziemia(px - 1, pz) - env.ziemia(px + 1, pz), nz = env.ziemia(px, pz - 1) - env.ziemia(px, pz + 1), nl = Math.hypot(nx, 2, nz), n = [nx / nl, 2 / nl, nz / nl], vn = dot(vw, n);
     if (!ks[k.n] && zdarz) zdarz.push([k.n, vn, k.kraksa ? 1 : 0, len(vw)]); ks[k.n] = 1; const N = clamp(k.k * h * (1 + 2.5 * h) - k.c * vn, 0, 4.2e4); if (!N) continue; naZiemi += gr;
-    const tw = [vw[0] - n[0] * vn, vw[1] - n[1] * vn, vw[2] - n[2] * vn], f = doSwiata(q, [1, 0, 0]), fp = dot(f, n), fx = [f[0] - n[0] * fp, f[1] - n[1] * fp, f[2] - n[2] * fp], fl = len(fx) || 1; for (let i = 0; i < 3; i++) fx[i] /= fl; const bx = cross(fx, n), v1 = dot(tw, fx), v2 = dot(tw, bx), sz = env.szorst ? env.szorst(px, pz) : 1, mu = k.mu * (gr && k.n !== 'ogon' ? sz : 1) + (k.ham || 0) * (c.kolo || 0), g = v => v / (.12 + Math.abs(v)); let a = -N * mu * g(v1), b = -N * k.bok * g(v2 * (gr ? 1.6 : 1)); const mm = Math.hypot(a, b), gx = N * Math.max(k.bok, mu); if (mm > gx) { a *= gx / mm; b *= gx / mm; } tar += Math.abs(a);
+    const tw = [vw[0] - n[0] * vn, vw[1] - n[1] * vn, vw[2] - n[2] * vn], f = doSwiata(q, [1, 0, 0]), fp = dot(f, n), fx = [f[0] - n[0] * fp, f[1] - n[1] * fp, f[2] - n[2] * fp], fl = len(fx) || 1; for (let i = 0; i < 3; i++) fx[i] /= fl; const bx = cross(fx, n), v1 = dot(tw, fx), v2 = dot(tw, bx), sz = env.szorst ? env.szorst(px, pz) : 1, mu = k.mu * (gr && k.n !== 'ogon' ? sz : 1) + (k.ham || 0) * (c.kolo || 0), g = v => v / (.12 + Math.abs(v)); if(gr) toczenie[k.n].v=v1; let a = -N * mu * g(v1), b = -N * k.bok * g(v2 * (gr ? 1.6 : 1)); const mm = Math.hypot(a, b), gx = N * Math.max(k.bok, mu); if (mm > gx) { a *= gx / mm; b *= gx / mm; } tar += Math.abs(a);
     dodaj(doKadluba(q, [n[0] * N + fx[0] * a + bx[0] * b, n[1] * N + fx[1] * a + bx[1] * b, n[2] * N + fx[2] * a + bx[2] * b]), r, k.n, 'P');
   }
   /* ---- całkowanie: najpierw prędkości, potem położenie (metoda półniejawna) ---- */

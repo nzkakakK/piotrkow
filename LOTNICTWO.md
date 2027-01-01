@@ -94,6 +94,12 @@ Klawiatura ma trzy tryby, przełącza je T:
 
 Układ: prawa ręka na strzałkach (drążek), lewa na A D (nogi), W S (hamulce), Z X (trymer), Q (zdejmij siłę z drążka), Spacja (ratunek, na ziemi hamulec koła), E (odczep linę), 1 i 2 (wyciągarka, hol), C kamera, N miejsca i odległości, V prądy, J objaśnienia, L kurs na lotnisko, O podejście, K panel, M menu i szkolenie, H klawisze. Panel pozwala przenieść drążek na WASD i odwrócić górę z dołem. Kafel „Stery” w pasku na dole pokazuje szybowiec od tyłu z ruchomymi powierzchniami. Na modelu wszystko, co się rusza, jest pomarańczowe, a płyty hamulców czerwone.
 
+### Obsługa kabiny Puchacza
+
+Na postoju bez liny **U** otwiera i zamyka osłonę. Start z ziemi **1** lub **2** czeka na zamknięcie i zaryglowanie. Podczas domykania **U** odwołuje start. Na linie i w locie osłona jest zablokowana.
+
+Wybierz kamerę pilota klawiszem **C**, skieruj wzrok na element i wciśnij **Tab**, żeby uwolnić kursor. Kliknij czerwoną klamkę (**U**), czarny suwak nawiewu (**I**), żółty wyczep (**E**) lub zielony trymer bieżącej prędkości (**Q**). Ponowne **Tab** przywraca rozglądanie. **H** przełącza widoki pomocy i przyrządów.
+
 ### Trymer i ratunek (`trymer.js`, `pilot.js`)
 
 - Zielony suwak po lewej stronie kabiny, połączony z klapką na sterze wysokości. Pilot nie nastawia prędkości: ustawia nos drążkiem, a potem przesuwa suwak, aż z drążka zejdzie siła. Z: na nos, X: na ogon, Q krótko: suwak jedzie tam, gdzie szybowiec sam utrzyma obecną prędkość, Q przytrzymane: neutralnie.
