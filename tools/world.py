@@ -741,7 +741,7 @@ def cell(ij):
     return ij, ns['SIZE'], time.time() - t, ns['INFO']
 if __name__ == '__main__':
     import multiprocessing as mpr
-    todo = [tuple(map(int, a.split(','))) for a in sys.argv[2:] if a != '--'] or [(i, j) for i in range(I0, I1 + 1) for j in range(J0, J1 + 1) if JEST(i, j)]
+    todo = [tuple(map(int, a.split(','))) for a in sys.argv[2:] if a != '--'] or [(i, j) for i in range(I0, I1 + 1) for j in range(J0, J1 + 1) if JEST(i, j) and not (REGION and -7 <= i <= 25 and -10 <= j <= 12)] # kafli miasta nie liczy się drugi raz
     with mpr.get_context('fork').Pool(int(os.environ.get('PROCESY', 4)), maxtasksperchild=12) as pool:
         res = []
         for r in pool.imap_unordered(cell, todo):
