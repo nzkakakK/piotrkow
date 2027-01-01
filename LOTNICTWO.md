@@ -199,7 +199,7 @@ Start jest z osi pasa, za znakami progu południowego.
 
 Naprawiony błąd: przelot nisko nad wyciągarką z napiętą liną dawał miliony km/h. Siła liny ma teraz granicę, a lina jest obcinana 95 m przed bębnem.
 
-**Ustawienia pilotażu** (`pilotaz.js`, `cfg.szas`): zakładka Pilotaż w menu gry i w menu M. Pakiety Pełna symulacja (domyślny, bez żadnej pomocy), Lekkie wsparcie, Uproszczone oraz osobne przełączniki: nogi z lotkami, prowadzenie na linie, samo odczepienie, trymer automatyczny, ratunek, zacięcia zaczepu, czułość drążka, WASD, odwrócona oś. `prowadzWyciag` i `prowadzHol` działają w grze tylko przy włączonym prowadzeniu.
+**Ustawienia pilotażu** (`pilotaz.js`, `cfg.szas`): zakładka Pilotaż w menu lotniczym, które otwiera M, a po Esc jest zakładką Lotnictwo w menu gry (`menu.js`, `osadz()`). Pakiety Pełna symulacja (domyślny, bez żadnej pomocy), Lekkie wsparcie, Uproszczone oraz osobne przełączniki: nogi z lotkami, prowadzenie na linie, samo odczepienie, trymer automatyczny, ratunek, zacięcia zaczepu, czułość drążka, WASD, odwrócona oś. `prowadzWyciag` i `prowadzHol` działają w grze tylko przy włączonym prowadzeniu.
 
 **Maszyna** (`wyciagarka.js`): wszystko rusza się z obliczeń z `lina.js`. Obroty i dym z gazu, bęben z prędkości liny, nawój z długości liny, układacz, głowica śledząca linę, taśma hamulca, gilotyna, dźwignie i wskaźniki, operator wsiadający do kabiny. Po starcie auto jedzie po koniec liny, podpina ją, ściąga na początek pasa (ok. 3 minuty) i parkuje. Nowy start przed końcem ustawia linę od razu. Widok „przy wyciągarce” jest ostatni pod klawiszem C.
 
