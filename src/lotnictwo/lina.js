@@ -52,7 +52,7 @@ export class StartZiemny {
   toSB(x, z) { const c = Math.cos(this.pas.yaw), n = Math.sin(this.pas.yaw), a = x - this.pas.o[0], b = z - this.pas.o[1]; return [a * c - b * n, a * n + b * c]; }
   get przypiety() { return this.stan === 'skrzydlo' || this.stan === 'luz' || this.stan === 'ciag'; }
   zacznij(typ, S) {
-    this.typ = typ; this.stan = 'skrzydlo'; this.t = 0; this.zd.length = 0; if (this.hol && !this.stoi) this.odstaw(); this.stan = 'skrzydlo'; this.sily.length = 0; this.nad = 0; this.Tm = 0; this.hm = 0; this.v = this.vs = 0; this.zly = 0; this.y0 = S.p[1]; this.puszcz = false; this.mach = 0; this.wTr = 0; this.zgl = 0; this.gaz = this.opV = this.opG = undefined; this.reg = 0; this.opA = 0; this.obc = this.wolny = false; this.pozno = this.ciezko = 0; this.tn = 0; this.ciagn = 0; this.zac = false; /* zaczep: kąt samoczynnego wyrzucenia [D: 80-90° w instrukcjach wyciągarek] i skłonność do zacięcia pod obciążeniem */ { const r = this.los ? this.los() : .5; this.prog = (80 + r * 8) / 57.3; this.krnabrny = (r * 97) % 1 < .3; } const e = this.env, zi = (x, z) => e.ziemia(x, z);
+    this.typ = typ; this.stan = 'skrzydlo'; this.t = 0; this.zd.length = 0; if (this.hol && !this.stoi) this.odstaw(); this.stan = 'skrzydlo'; this.sily.length = 0; this.nad = 0; this.Tm = 0; this.hm = 0; this.v = this.vs = 0; this.zly = 0; this.y0 = S.p[1]; this.puszcz = false; this.mach = 0; this.wTr = 0; this.zgl = 0; this.gaz = this.opV = this.opG = undefined; this.reg = 0; this.opA = 0; this.obc = this.wolny = false; this.pozno = this.ciezko = 0; this.tn = 0; this.ciagn = 0; this.zac = false; /* zaczep: kąt samoczynnego wyrzucenia [D: 80-90° w instrukcjach wyciągarek] i skłonność do zacięcia pod obciążeniem */ { const r = this.los ? this.los() : .5; this.prog = (80 + r * 8) / 57.3; this.krnabrny = this.awarie !== false && (r * 97) % 1 < .3; } const e = this.env, zi = (x, z) => e.ziemia(x, z);
     if (typ === 'wyciag') { this.t = -PODP; /* pomocnik podpina linę i przechodzi do skrzydła */ const [x, z] = this.pas.wyc; this.B = [x, zi(x, z) + WYC.wys, z]; this.k = ZACZEP.dolny; this.lina = new Lina(WYC, zaczep(S, this.D, this.k)[0], this.B, 1.0015); for (const q of this.lina.p.slice(1, -1)) q[1] = zi(q[0], q[2]) + .01; this.dl0 = this.lina.dl; }
     else { const [x, z] = this.pas.hol; this.taksja = null; this.hol = new Holownik(x, z, this.pas.yaw, zi(x, z)); this.stoi = false; this.plan = this.srodek = null; this.k = ZACZEP.przedni; this.lina = new Lina(HOL, zaczep(S, this.D, this.k)[0], this.hol.punkt(HOL.ogon)[0], 1.004); }
   }
@@ -105,7 +105,7 @@ export class StartZiemny {
   }
 }
 
-/* ---------- prawa prowadzenia: uproszczona klawiatura i próby automatyczne. Ruszają tylko sterami ---------- */
+/* ---------- prawa prowadzenia: wyłącznie dla sprawdzianów w tools/. W grze nikt nie prowadzi za gracza ---------- */
 /* kx, ky: życzenia gracza -1..1 */
 export function prowadzWyciag(S, wy, st, m, dt, kx = 0, ky = 0) {
   const k = katy(S.q), h = wy.wys - .75, V = wy.ias || 0, d = [st.B[0] - S.p[0], st.B[2] - S.p[2]], ek = wrap(Math.atan2(-d[1], d[0]) - k.yaw); if (m.p === undefined) { m.p = k.pitch; m.r = 0; }
