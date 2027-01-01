@@ -16,6 +16,18 @@ export function profil(typ, opis, n) {
     p = { cyl, d, kle: D ? D[1] : d ? w(.6, 1, 1) : 0, klf: D ? D[2] : w(1100, 2200, 2), f1: D ? D[3] : Math.max(62, (n === 'maluch' ? 260 : 205) - poj * 21 + w(-16, 16, 3)), chr: D ? D[4] : n === 'b4' ? .5 : n === 'evo' ? .42 : n === 'v8' ? .4 : n === 'maluch' ? .6 : w(.10, .32, 4), sw: D ? D[5] : n === 'evo' ? 2.4 : n === 'b4' && /Turbo/.test(opis) ? 1.9 : /[Tt]urbo|TSI|TFSI|TCe|GDI|THP/.test(opis) ? w(.6, 1.2, 5) : 0, swf: w(2100, 3400, 6), mn: (D ? D[6] : 1) * w(.955, 1.045, 7), b1: [w(210, 420, 13), w(-8, 8, 14)], b2: [w(520, 1100, 15), w(-8, 8, 16)], b3: [w(1500, 3200, 17), w(-9, 7, 18)], f2: w(380, 760, 8) * (d ? .8 : 1) * (n === 'b4' ? .72 : 1), q2: w(1.1, 2.6, 9), dolot: d ? .1 : w(.18, .4, 10) + sport * .35, dolf: w(700, 1500, 11), bf: w(.86, 1.16, 12), wyd: (d ? .34 : .5) + sport * .45, sport };
     /* strzały: 0 brak; turbo rajdowe najmocniej, wolnossące V8 bulgocze przy hamowaniu silnikiem */
     p.strz = n === 'evo' ? 1 : n === 'b4' && /Turbo/.test(opis) ? .9 : n === 'turbo' ? Math.min(.85, .25 + moc / 260) : n === 'r6' ? .75 : n === 'v8' ? /Biturbo/.test(opis) ? .7 : .55 : n === 'v12' ? .5 : n === 'klasyk' || n === 'maluch' ? .3 : 0; if (/ RS|ST,|STI|FQ/.test(opis)) p.strz = Math.max(p.strz, .8); }
-  { const G = GL[typ + '#' + opis]; p.gl = G ? G[0] / 100 : 1; p.gg = G ? G[1] / 100 : 1; } p.klucz = kl; PAM.set(kl, p); return p;
+  // Zostaw częstotliwość zapłonów i dobór nagrania faktycznej wersji.
+  if(typ==='wrxsti' && n==='b4'){
+    const s208=opis.includes('S208');
+    Object.assign(p,{f1:s208?132:107,f2:s208?416:335,q2:1.68,chr:.57,
+      sw:1.68,swf:s208?2670:2290,wyd:1.02,dolot:.74,dolf:894,
+      b1:[241,2.4],b2:[714,-2.5],b3:[2210,1.1],strz:.58});
+  }else if(typ==='mondeo5' && n!=='prad'){
+    Object.assign(p,{f1:p.d?146:162,f2:484,q2:1.2,chr:.19,kle:p.d?.46:0,
+      sw:.67,swf:2130,wyd:p.d?.29:.43,dolot:p.d?.12:.29,
+      b1:[306,1],b2:[940,-2.2],b3:[2600,-3],strz:0});
+  }
+  { const G = GL[typ + '#' + opis]; p.gl = G ? G[0] / 100 : 1; p.gg = G ? G[1] / 100 : 1; } if(typ==='wrxsti'){p.gl*=.81;p.gg*=.77;}
+  p.klucz = kl; PAM.set(kl, p); return p;
 }
 export { UKL };

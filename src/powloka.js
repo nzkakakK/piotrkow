@@ -14,6 +14,11 @@ export const POWLOKA = `
         float powloka=clamp(pG*(1.-sn),0.,1.);
         diffuseColor.rgb*=1.-powloka*(.035+.45*fresnel);
         szorstkosc=mix(.32,.20-.045*uWet,powloka);
+        if(uProfil>0.){
+          float pyl=detalLak.b*(1.-smoothstep(.22,.62,vDm.y));
+          szorstkosc=clamp(szorstkosc+(uProfil<1.5?.046:.022)+.11*pyl+.14*min(1.,vDm.w),.19,.58);
+          rc*=mix(vec3(1.),vIC+.15,uProfil<1.5?.075:.042);
+        }
         fr=mix(fr,.042+.958*fresnel,powloka);
         rc*=mix(vec3(1.),vec3(.91,.96,1.),lakS*(1.-kat)*.55);
       }
