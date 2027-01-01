@@ -1,6 +1,6 @@
 # Piotrków: jazda po mieście
 
-Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, samolot i śmigłowiec oraz spacer pieszo. Działa w przeglądarce na komputerze, na klawiaturze z myszą albo na padzie. Odwiedzone już części miasta działają także bez internetu.
+Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, szybowiec oraz spacer pieszo. Działa w przeglądarce na komputerze, na klawiaturze z myszą albo na padzie. Odwiedzone już części miasta działają także bez internetu.
 
 - **Punkt startu**: gotowe miejsca w menu albo dowolny punkt na mapie miasta (wyszukiwarka ulic, pinezka, „Start tutaj”)
 - **Dworzec i wieża ciśnień**: można wejść do hali, na perony i na szczyt wieży (zwiedzanie 17:00–21:00). W hali: kasy z czekaniem na pociąg, kiosk, automat, skrytki, zapowiedzi, a przed dworcem postój taksówek
@@ -16,7 +16,7 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - **Teren**: miasto ma prawdziwe wzniesienia i spadki
 - **Zniszczenia**: płoty, znaki, latarnie, sygnalizatory, hydranty, wiaty, murki i cieńsze drzewa łamią się zależnie od masy i prędkości auta; budynki i grube drzewa zostają
 - **Komenda policji (Szkolna 30/38)**: wejście przez niski budynek z dyżurką i salą odpraw, dalej wewnętrzne przejście do jedenastokondygnacyjnego biurowca ze schodami, windą i biurami. Układ pomieszczeń i wydziały na piętrach są umowne
-- **Kolej i lotnisko**: pociągi, przejazdy z rogatkami, lekki samolot i śmigłowiec
+- **Kolej i lotnisko**: pociągi, przejazdy z rogatkami, lotnisko z szybowcem
 
 - `src/`: kod gry, `tools/publikuj.sh` buduje `app.js` i wersję w `sw.js` (wymaga `npm install` w `tools/`)
 - `data/c/`: kafle miasta 400 × 400 m, doczytywane w czasie jazdy
@@ -48,8 +48,7 @@ Symulator całego Piotrkowa Trybunalskiego: samochody, autobusy MZK, pociągi, s
 - `src/nowe.js`: tabela nowych aut (klasa, masa, napęd, silniki, felgi), `src/strojenie.json`: wyniki kalibracji, `src/wymiary.json`: wymiary odczytane z siatek; `src/flota.js`: dowczytywanie i wymiana aut w trakcie gry; `src/katalog.js`: roczniki, sortowanie i filtry w menu; `src/klosze.js`: reflektory i lampy z głębią, światła dzienne zależne od auta, lampki tablicy; `src/funkcje.js`: ruchome elementy aut; `tools/auta2.py`: reguły konwersji nowych aut, `tools/widok.py`: naprawa ścian, prześwitów i lamp na podstawie promieni
 - `src/word.js`: menu, przebieg egzaminu, arkusz i wyniki WORD, `src/wordPlan.js`: układ placu, `src/wordBryly.js`: budynki i plac, `src/egzamin.js`: kategorie, zadania na placu, przyczepy, `src/miasto.js`: trasy, polecenia i ocena jazdy po mieście
 - `src/osrodek.js`: plac, menu i przebieg ćwiczeń, `src/szkola.js`: ćwiczenia i punktacja, `src/poligon.js`: teren i rampa, `src/instruktor.js`: kierowca do pokazów i testów, `src/laborat.js`: hala, powtórki i raport, `src/zderzenie.js`: model zderzenia, urazów i ryzyka, `src/dachowanie.js`: przewracanie auta. `src/arena.js` i `src/poligonZderzen.js`: scenariusze i obsługa poligonu zderzeń, `src/bryly.js`: ruch przedmiotów, `src/rekwizyty.js`: ich wygląd, `src/ruszone.js`: zderzenie dwóch aut i zaparkowane auta po uderzeniu. Testy: `sh tools/stery.sh szkola.mjs`, tak samo `arena`, `bryly`, `ruszone`, `zarosla` (krzaki, żywopłoty, kosze), `podjazdy`, `sciany`, `klatki` (ta sama jazda przy różnej liczbie klatek), `teren`, `dachowanie`, `zderzenia`, `ryzyko`, `uderzenie`, `napedy`
-- `src/lot.js`: fizyka samolotu i śmigłowca, sprawdzian `sh tools/lot.sh`; `sh tools/stery.sh`: osiągi i prowadzenie wszystkich pojazdów; `sh tools/stery.sh kalibruj.mjs`: dobór silników i wersji (tabele KAT i WER w `src/physics.js`)
-- `src/smigla.js`: dźwięk wirnika śmigłowca
+- `sh tools/stery.sh`: osiągi i prowadzenie wszystkich pojazdów; `sh tools/stery.sh kalibruj.mjs`: dobór silników i wersji (tabele KAT i WER w `src/physics.js`)
 - `src/tlo.js`, `assets/tlo`: dźwięki miasta (ptaki, świerszcze, tłum, dworzec, dzwony, psy) mieszane według miejsca, pory i pogody; `tools/dzwieki/tlo.py`
 - `sh tools/skrety.sh`: czy auta skręcają płynnie; `sh tools/stery.sh tempo.mjs` i `przeszkody.mjs`: rozpędzanie, wytracanie i zderzenia
 - `src/radiopanel.js`: radio na ekranie i panel stacji (O); `sh tools/ludzie.sh`: test, czy piesi trzymają się chodników
@@ -84,7 +83,7 @@ Obrysy budynków i układ ulic pochodzą z mapy. Elewacje, ogrodzenia i zieleń 
 
 - `tools/zdjecia.py <katalog>/kom` pobiera po jednym zdjęciu na kafel. `tools/kafel.py` sprawdza na nich zieleń, place utwardzone i rzędy miejsc postojowych wzdłuż dróg osiedlowych. Zdjęcia służą tylko do obliczeń i nie trafiają do gry.
 - Wysepki przy prawoskrętach powstają z łącznic w danych mapy, żaden płot nie przecina jezdni (`tools/czysc_jezdnie.py` pokazuje, co jeszcze na niej stoi).
-- Modele samolotu i śmigłowca: `src/samoloty.js`.
+- Model holownika: `src/samoloty.js`.
 - `tools/znaki.txt`: prawdziwe znaki pionowe (typ, miejsce, kierunek jazdy). `src/znaki.js` przypina je do ulic i ustala skutki: ograniczenia prędkości do najbliższego skrzyżowania, zakaz wyprzedzania, zakaz ciężarówek. Kierowcy w ruchu mają różny charakter (`charakter` w `src/traffic.js`), więc nie wszyscy się stosują.
 - `tools/elewacje.txt`: barwa ściany i liczba pięter budynków widocznych na zdjęciach ulicznych.
 

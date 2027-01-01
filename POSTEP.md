@@ -312,11 +312,12 @@ Po ponownym wygenerowaniu kafla uruchomić python3 tools/parking_osiedlowy.py. S
 ## Lotnictwo: szybowiec Puchacz
 
 - Plan etapów, decyzje, dane typu, uproszczenia i braki: [LOTNICTWO.md](LOTNICTWO.md). Decyzja właściciela: do akceptacji fundamentów rozwijamy tylko szybowiec.
-- Kod w `src/lotnictwo/`, zwykły samolot i śmigłowiec zostają na `src/lot.js`.
+- Kod w `src/lotnictwo/`, zwykły samolot i śmigłowiec usunięto.
 - Pas startowy jest wyróżniony na minimapie i mapie (`PAS` w `src/map.js`). Znaczniki miejsc z powietrza (`znaczniki.js`) są domyślnie ukryte, pokazuje je N albo L3.
 - Naprawiony starszy błąd: drugi start samolotem lub śmigłowcem z menu zawieszał się na ośrodku jazdy (`ja()` w `src/poligonZderzen.js`).
-- Kontrola: `sh tools/stery.sh` z `szybowiec.mjs`, `atmosfera.mjs`, `start.mjs`, `klawisze.mjs` oraz `sh tools/lot.sh`.
+- Kontrola: `sh tools/stery.sh` z `szybowiec.mjs`, `atmosfera.mjs`, `start.mjs`, `klawisze.mjs`.
 - Uwagi właściciela po pierwszej wersji (toporne, mało dynamiczne, niewidoczne stery, brak dźwięków, klawiatura): nowy model, ugięcie skrzydeł, kamera, dźwięki, trzy tryby klawiatury, ściąga na ekranie. Razem z nimi wyciągarka i hol. Czeka na ocenę.
 - Uwagi po drugiej wersji (brak odczucia szybowca, nabieranie i wytracanie prędkości, widok z kabiny, nitka): pomoc klawiatury nie trzyma już położenia nosa, tylko tłumi; drobne wiry, mniejszy statecznik, trymer na ok. 95 km/h, kamera na sprężynie, nitka liczona z opływu, nowe wnętrze kabiny. Pomiary: `lotnosc.mjs`, `powietrze.mjs`. Czeka na ocenę.
 - Uwagi po trzeciej wersji (za łatwe nabieranie wysokości, za trudne wytracanie prędkości, stery, prądy, piszczyk): noszenie praktycznie tylko w kominach, większy opór w ślizgu, trymer na ok. 92 km/h, pomarańczowe powierzchnie ruchome i schemat w ściądze, prądy pod V (`prady.js`), pasek i opis piszczyka pod J (`piszczyk.js`). Rachunek: `bilans.mjs`. Czeka na ocenę.
 - Uwagi po czwartej wersji (trymer robił beczki, HUD zasłaniał widok, słabo widoczne stery, przeskoki mapy): trymer jako prędkość, ratunek pod Spacją, pasek przyrządów na dole, mapa z kursem i podejście, sygnał przeciągnięcia w kamerze, większe lotki z żółtym spodem, mapa z powietrza ze zdjęcia satelitarnego bez podmiany kafli. Domyślny widok w aucie i szybowcu: oddalony z tyłu. Czeka na ocenę.
+- Etap domykania szybowca: audyt według instrukcji użytkowania (`tools/instrukcja.mjs`), prawdziwy trymer, warunki i rodzaje kominów, jednostki na przyrządach, menu lotnicze ze szkoleniem pod M, jednolita woda z powietrza. Dawny samolot i śmigłowiec usunięte (decyzja właściciela), `src/air.js` zostawia pas i holownik. Czeka na ocenę.

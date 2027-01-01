@@ -68,7 +68,7 @@ export function createWorld(D, Q) {
   /* podłoże w osobnych, małych materiałach: 0 asfalt i ziemia dróg, 1 bruk i chodniki, 2 piasek i woda, 3 trawa, pola i reszta; śnieg, brzeg, plaża i droga za miastem tylko tam, gdzie są.
      Na Windows karta liczy wszystkie gałęzie jednego dużego shadera naraz, dlatego podział jest wart więcej niż jakiekolwiek uproszczenie wyglądu */
   const GMO = {
-    key: 'ground', puddle: true, wet: 1, gloss: 'pd*.42+(vL>7.5&&vL<8.5?.9:0.)', uniforms: { tMap: { value: GT }, uWat: { value: watT }, tSat: { value: mapaT }, ...(PRO ? lakU() : {}) }, vhead: 'attribute vec4 aLay; flat varying float vL,vN; varying float vK,vBr;' + (PRO ? 'uniform vec4 uB;' + LAK : ''), vert: 'vL=aLay.x; vN=aLay.z; vBr=aLay.w/255.; vK=aLay.y/255.;' + (PRO ? LAKY : ''), vnormal: 'if(normal.y>.5){ vec2 rg=relG((modelMatrix*vec4(position,1.)).xz)*2.2; objectNormal=normalize(objectNormal-vec3(rg.x,0.,rg.y)); }', fhead: 'uniform mediump sampler2DArray tMap;\n#if KL==3\nuniform sampler2D tSat;\n#endif\nuniform sampler2D uWat;\n flat varying float vL,vN; varying float vK,vBr; vec3 wN=vec3(0.,1.,0.);' + (PRO ? LAK + SYPF : ''), normal: (PRO ? LAKG + BRUK + SYPKIE : '') + 'if(vL>7.5&&vL<8.5) normal=normalize((viewMatrix*vec4(wN,0.)).xyz);',
+    key: 'ground', puddle: true, wet: 1, gloss: 'pd*.42+(vL>7.5&&vL<8.5?.9*(1.-max(smoothstep(120.,380.,length(vW-uCam)),smoothstep(30.,75.,uCam.y-vW.y))):0.)', uniforms: { tMap: { value: GT }, uWat: { value: watT }, tSat: { value: mapaT }, ...(PRO ? lakU() : {}) }, vhead: 'attribute vec4 aLay; flat varying float vL,vN; varying float vK,vBr;' + (PRO ? 'uniform vec4 uB;' + LAK : ''), vert: 'vL=aLay.x; vN=aLay.z; vBr=aLay.w/255.; vK=aLay.y/255.;' + (PRO ? LAKY : ''), vnormal: 'if(normal.y>.5){ vec2 rg=relG((modelMatrix*vec4(position,1.)).xz)*2.2; objectNormal=normalize(objectNormal-vec3(rg.x,0.,rg.y)); }', fhead: 'uniform mediump sampler2DArray tMap;\n#if KL==3\nuniform sampler2D tSat;\n#endif\nuniform sampler2D uWat;\n flat varying float vL,vN; varying float vK,vBr; vec3 wN=vec3(0.,1.,0.);' + (PRO ? LAK + SYPF : ''), normal: (PRO ? LAKG + BRUK + SYPKIE : '') + 'if(vL>7.5&&vL<8.5) normal=normalize((viewMatrix*vec4(wN,0.)).xyz);',
     map: `int L=int(vL+.5); vec3 c1=texture(tMap,vec3(L==3?vec2(vW.x+vW.z,vW.y*2.+vW.x-vW.z)*.5:vW.xz*.25,vL)).rgb; float m1=fbm(vW.xz*.045), m2=fbm(vW.xz*.31+9.);
 
 #if KL==0
@@ -85,7 +85,7 @@ export function createWorld(D, Q) {
       if(L==8){ /* woda: płycizna i barwa dna przy brzegu, fale, piana na linii brzegowej */
         float t=uTime, w1=vn(vW.xz*.42+vec2(t*.22,t*.13)), w2=vn(vW.xz*1.15-vec2(t*.3,-t*.21)), sd=texture2D(uWat,(vW.xz-uB.xy)/uB.zw).r*9.+(w2-.5)*.7;
         wN=normalize(vec3((w1-.5)*.34+(w2-.5)*.22,1.,(vn(vW.zx*.47-t*.19)-.5)*.34+(w2-.5)*.2)); float sh=1.-smoothstep(.2,6.5,sd+(m2-.5)*2.); vec3 deep=vec3(.022,.07,.07)*(.85+.5*fbm(vW.xz*.05)); c1=mix(deep,mix(vec3(.10,.115,.07),vec3(.19,.165,.105),sh*sh),sh);
-        float fo=sd+.35*sin(t*.9+w1*7.); c1=mix(c1,vec3(.36,.38,.32),smoothstep(1.25,.95,fo)*smoothstep(.45,.75,fo)*(.08+.30*w1)); }
+        float fo=sd+.35*sin(t*.9+w1*7.); c1=mix(c1,vec3(.36,.38,.32),smoothstep(1.25,.95,fo)*smoothstep(.45,.75,fo)*(.08+.30*w1)); float dal=max(smoothstep(120.,380.,length(vW-uCam)),smoothstep(30.,75.,uCam.y-vW.y)); c1=mix(c1,vec3(.0285,.0685,.0685),dal); wN=normalize(mix(wN,vec3(0.,1.,0.),dal)); }
       else c1*=.9+.2*m2;
 #endif
       diffuseColor.rgb=c1*mix(.62,1.,vK);`,

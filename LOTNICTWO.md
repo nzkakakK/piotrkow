@@ -22,7 +22,7 @@ Zasada nadrzędna: najpierw jakość fundamentów, później ilość zawartości
 - Dźwięki są syntezowane, nie nagrane.
 - Zderzenie z przeszkodą kończy lot. Nie ma uszkodzeń częściowych.
 - Za granicą mapy (ok. 1,2 km) szybowiec wraca nad lotnisko.
-- Samolot i śmigłowiec nadal latają na dawnym, uproszczonym modelu (`src/lot.js`).
+- Dawny samolot i śmigłowiec zostały usunięte na życzenie właściciela. Nowe maszyny powstaną od podstaw na silniku `platowiec.js`.
 
 ## Analiza architektury i decyzje
 
@@ -40,6 +40,10 @@ Bryła sztywna o sześciu stopniach swobody. Skrzydło ma 20 pasów, każdy z w�
 ### Atmosfera (`atmosfera.js`)
 
 Jedno ciągłe pole w przestrzeni i czasie: ten sam punkt o tej samej chwili daje zawsze ten sam ruch powietrza. Wiatr rośnie z wysokością zależnie od szorstkości podłoża. Kominy powstają nad gruntem, który lepiej się nagrzewa (z mapy miasta), żyją ok. 19 minut, dryfują z wiatrem i mają wokół duszenia. Suma ruchu pionowego jest zerowa. Turbulencja jest polem nieruchomym względem powietrza, z wirami od 9 do 620 m: małe stukają, średnie kołyszą skrzydłami, duże unoszą i duszą. Mocniejsza jest w kominach i na ich brzegach, a wieczorem i pod chmurami cichnie. Chmury kłębiaste stoją nad prawdziwymi kominami.
+
+**Warunki:** kominy zaczynają się po rozgrzaniu ziemi (zwykle po 10), najmocniejsze są od 12 do 16. Każdy dzień gry ma własną stałość i wilgotność powietrza, stąd dni mocne, słabe i bezchmurne. Podstawa chmur to ok. 122 m na każdy stopień różnicy temperatury i punktu rosy. Gdy wymieszane powietrze tam nie sięga, kominy są bez chmur i słabną niżej. Powyżej ok. 5 m/s wiatru układają się w szlaki, a powyżej 6 m/s są rozrywane przy ziemi. Wieczorem słabo i szeroko noszą las, woda i miasto. Nagrzewanie pól zależy od ich barwy na zdjęciu satelitarnym: jasne i suche grzeją się mocniej.
+
+**Rodzaje:** zwykły, wąski i mocny (burzliwy brzeg), szeroki i spokojny, bąbel (nosi tylko na swojej wysokości). Wpływ na maszynę wynika z obciążenia skrzydła, promienia krążenia i rozpiętości, bo powietrze liczy się w czterech punktach płatowca.
 
 Komin ma równy rdzeń, wyraźny brzeg i szerokie, słabe duszenie dookoła (`profilK`). Słoneczne popołudnie daje w rdzeniu 2,5 do 3,8 m/s, więc krążąc zyskuje się ok. 1 do 2 m/s, na 200 m rzadko ponad 1. Duże wiry turbulencji są w pionie stłumione, żeby poza kominem nic długo nie niosło.
 
@@ -88,13 +92,14 @@ Klawiatura ma trzy tryby, przełącza je T:
 - **Pełne**: klawisze to wprost wychylenia sterów.
 - **Proste**: zadaje się przechył i prędkość.
 
-Układ: prawa ręka na strzałkach (drążek), lewa na A D (nogi), W S (hamulce), Z X (trymer), Q (trymuj tę prędkość), Spacja (ratunek, na ziemi hamulec koła), E (odczep linę), 1 i 2 (wyciągarka, hol), C kamera, N miejsca i odległości, V prądy, J objaśnienia, L kurs na lotnisko, O podejście, K panel, H klawisze. Panel pozwala przenieść drążek na WASD i odwrócić górę z dołem. Kafel „Stery” w pasku na dole pokazuje szybowiec od tyłu z ruchomymi powierzchniami. Na modelu wszystko, co się rusza, jest pomarańczowe, a płyty hamulców czerwone.
+Układ: prawa ręka na strzałkach (drążek), lewa na A D (nogi), W S (hamulce), Z X (trymer), Q (zdejmij siłę z drążka), Spacja (ratunek, na ziemi hamulec koła), E (odczep linę), 1 i 2 (wyciągarka, hol), C kamera, N miejsca i odległości, V prądy, J objaśnienia, L kurs na lotnisko, O podejście, K panel, M menu i szkolenie, H klawisze. Panel pozwala przenieść drążek na WASD i odwrócić górę z dołem. Kafel „Stery” w pasku na dole pokazuje szybowiec od tyłu z ruchomymi powierzchniami. Na modelu wszystko, co się rusza, jest pomarańczowe, a płyty hamulców czerwone.
 
 ### Trymer i ratunek (`trymer.js`, `pilot.js`)
 
-- Trymer to prędkość, którą szybowiec trzyma sam: Z szybciej, X wolniej, Q krótko zapamiętuje obecną, Q przytrzymane wraca na 92 km/h. Zakres 75 do 140 km/h. Tabela przelicza prędkość na położenie klapki zależnie od wyważenia.
-- Wcześniej Z i X przesuwały samą klapkę. Trzy sekundy trzymania dawały pełne wychylenie, pętlę w dół i 334 km/h, a drążek nie miał siły tego przełamać.
-- Spacja (pad: A powyżej 15 m) to ratunek: przerywa korkociąg, prostuje skrzydła i wraca do prędkości z trymera.
+- Zielony suwak po lewej stronie kabiny, połączony z klapką na sterze wysokości. Pilot nie nastawia prędkości: ustawia nos drążkiem, a potem przesuwa suwak, aż z drążka zejdzie siła. Z: na nos, X: na ogon, Q krótko: suwak jedzie tam, gdzie szybowiec sam utrzyma obecną prędkość, Q przytrzymane: neutralnie.
+- Zakres jest z instrukcji: lekki pilot solo 59 do 150 km/h, ciężka załoga 78 do 215 km/h. To samo położenie daje inną prędkość przy innym wyważeniu. Do startu: solo na nos, we dwoje neutralnie.
+- Suwak na oporze rozpędza albo zwalnia szybowiec, ale drążek zawsze to przełamuje (`klawisze.mjs`).
+- Spacja (pad: A powyżej 15 m) to ratunek: przerywa korkociąg, prostuje skrzydła i wraca do lotu.
 
 ### Ster wysokości z klawiatury (`oddaj` w `pilot.js`)
 
@@ -106,6 +111,34 @@ Układ: prawa ręka na strzałkach (drążek), lewa na A D (nogi), W S (hamulce)
 - Wszystko jest w jednym pasku na dole: mapa, podejście, stery, trymer, hamulce, trzy zegary, piszczyk. Ma być czytelny bez powiększania. Kliknięcie kafla albo J otwiera objaśnienie, H pokazuje klawisze.
 - Zbliżanie się do przeciągnięcia (`blisko` w `szybowce.js`): obraz pływa, potem drży, brzegi ciemnieją, a kafel sterów pisze „ZA WOLNO”. Prawdziwy Puchacz nie ma alarmu, więc nie ma też dźwięku.
 - L: kurs na lotnisko (albo własny cel z mapy B). O: podejście. `podejscie.js` dobiera kierunek do wiatru oraz wysokość i prędkość do osiągów szybowca, `tools/podejscie.mjs` sprawdza sześć lądowań.
+
+## Menu lotnicze i szkolenie (`menu.js`, `szkolenie.js`)
+
+- M w szybowcu (na padzie przez panel X). Gra staje w miejscu razem z ruchem, pogodą i dźwiękiem. Zakładki: szkolenie, skrót instrukcji, starty, powietrze dziś, ustawienia.
+- Jedenaście ćwiczeń: stery, trymer, zakręty, hamulce, przeciągnięcie, korkociąg, wyciągarka, hol, komin, lądowanie, lot sprawdzający. Każde ma kroki z warunkiem, czasem utrzymania i powodem niepowodzenia. Ocena od 1 do 3 gwiazdek zapisuje się w `cfg.szkol`.
+- `tools/szkolenie.mjs`: automat zalicza klawiszami sześć ćwiczeń, które nie wymagają lotniska.
+- Jednostki (`jednostki.js`): domyślnie km/h, m, m/s. Do wyboru węzły i stopy.
+
+## Audyt według instrukcji użytkowania w locie (wydanie 3, 1985)
+
+Źródło: [instrukcja SZD-50-3](https://www.soarcsa.org/uploads/file/aircraft/Puchacz%20Flight%20Manual.pdf), przeczytane rozdziały o masach, ograniczeniach i pilotażu. Liczby sprawdza `sh tools/stery.sh instrukcja.mjs`.
+
+| Punkt | Instrukcja | Gra |
+| --- | --- | --- |
+| opadanie przy 80, 100, 120, 140, 159, 180 km/h | 0,72 / 0,95 / 1,33 / 1,92 / 2,73 / 3,75 m/s | 0,73 / 0,91 / 1,29 / 1,85 / 2,63 / 3,71 |
+| przeciągnięcie solo, z hamulcami | 57, 65 km/h | 57, 64 |
+| przeciągnięcie ciężkiej załogi, z hamulcami | do 72, do 76 km/h | 64, 72 |
+| trymer solo, ciężka załoga | 59–150, 78–215 km/h | 60–148, 80–215 |
+| korkociąg solo | wskazanie 0–60 km/h, wyprowadzenie poniżej obrotu | tak |
+| niepełny drążek w korkociągu z ciężką załogą | rozpędza się powyżej 100 km/h i sam się kończy | 117 km/h |
+| dobieg bez hamulca koła i z hamulcem | 90–110 m, 60–80 m | ok. 108 m, ok. 59 m |
+| ślizg z pełną nogą, przechył 10–15° | leci prawie prosto, prędkościomierz zaniża | tak |
+
+Dostrojone po tym porównaniu: ramiona foteli i ciężarki w nosie, hamulce (zrywają opływ nad swoim odcinkiem skrzydła), usterzenie w oderwanych strugach, wskazanie prędkościomierza, opór trawy.
+
+Wyposażenie: jest drążek, pedały, hamulce, trymer, hamulec koła, zaczep liny, prędkościomierz, wysokościomierz, wariometr, zakrętomierz z kulką, busola. Nie ma: przewietrzania, regulacji pedałów w locie, awaryjnego zrzutu kabiny i skoku ze spadochronem, radia.
+
+Znane odchyłki: ciężka załoga przeciąga o kilka km/h wcześniej niż podaje górna granica. W korkociągu z ciężką załogą obrót po kilku sekundach słabnie, a instrukcja opisuje go jako ustalony. Przyspieszający korkociąg z bocznym obciążeniem nie był sprawdzany.
 
 ## Ziemia z powietrza (`src/mapaLotu.js`, `tools/lotnicza.py`, `tools/okolica.py`)
 
@@ -192,7 +225,7 @@ Start z dowolnej wysokości i prędkości, masy załogi, wiatr, turbulencja, nos
 - `sh tools/stery.sh powietrze.mjs`: ile ruchu powietrza czuć w locie i co pokazuje nitka.
 - `sh tools/stery.sh bilans.mjs`: skąd bierze się każdy metr wysokości, hamowanie, wyważenie.
 - `sh tools/stery.sh klawisze.mjs`: klawiatura, trymer, ratunek; `podejscie.mjs`: sześć lądowań według przyrządu.
-- `sh tools/lot.sh`: samolot i śmigłowiec na dawnym modelu.
+- `sh tools/stery.sh instrukcja.mjs`: zgodność z instrukcją Puchacza; `szkolenie.mjs`: ćwiczenia.
 
 ## Plan
 
@@ -213,6 +246,6 @@ Start z dowolnej wysokości i prędkości, masy załogi, wiatr, turbulencja, nos
 3. Przeloty z punktami zwrotnymi, lądowanie w polu i zwózka przyczepą. Szybowce innych pilotów krążące w tych samych kominach.
 
 ### Po akceptacji fundamentów
-Kolejno: samoloty tłokowe na nowym silniku lotu (zastąpienie `src/lot.js`), Skyvan i spadochrony, śmigłowce, wiatrakowce, samoloty dwusilnikowe i odrzutowe, loty nocne i według przyrządów, pełny ruch lotniczy z rezerwacją pasa i radiem.
+Kolejno: samoloty tłokowe na nowym silniku lotu (od podstaw), Skyvan i spadochrony, śmigłowce, wiatrakowce, samoloty dwusilnikowe i odrzutowe, loty nocne i według przyrządów, pełny ruch lotniczy z rezerwacją pasa i radiem.
 - `sh tools/stery.sh start.mjs`: wyciągarka i hol, wiatr, turbulencja, zerwanie liny, odczepienie.
 - `sh tools/stery.sh klawisze.mjs`: sterowanie wspomagane, pętla, przeciągnięcie, zadarty nos, ugięcie skrzydeł.

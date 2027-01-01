@@ -3,16 +3,16 @@
 const st = Math.PI / 180;
 export const PUCHACZ = {
   id: 'puchacz', n: 'SZD-50-3 Puchacz',
-  masa: { pusty: 368 /* [D] */, xs: .62 /* [D] 610–635 mm */, max: 570 /* [D] */, zal: [{ n: 'Przód', x: -1.2, y: -.12, max: 110 }, { n: 'Tył', x: -.1, y: -.05, max: 110 }] /* ramiona [S], dobrane tak, by typowe załadowania mieściły się w zakresie */, sc: [.092, .333] /* [D] 23,5–44% MAC */ },
+  masa: { pusty: 368 /* [D] */, xs: .62 /* [D] 610–635 mm */, max: 570 /* [D] */, zal: [{ n: 'Przód', x: -1.339, y: -.12, max: 110 }, { n: 'Tył', x: -.247, y: -.05, max: 110 }] /* ramiona [D] z instrukcji użytkowania */, ciezarki: { m: 12.6, x: -1.746, do: 70 } /* [D] dwa po 6,3 kg w nosie, obowiązkowe, gdy załoga waży do 70 kg */, sc: [.092, .333] /* [D] 23,5–44% MAC */ },
   /* momenty bezwładności pustego szybowca względem własnego środka masy: przechylanie, odchylanie, pochylanie [S] */
   I: [2750, 3500, 860],
   plat: { b: 16.67 /* [D] */, S: 18.16 /* [D] */, mac: 1.178 /* [D] */, cieciwy: [[0, 1.55], [.5, 1.1535], [1, .5]] /* [W] z rozpiętości, powierzchni i średniej cięciwy */, skos: -.0507 /* [W] krawędź natarcia biegnie lekko do przodu: 0% MAC leży 185 mm przed punktem bazowym */, wznios: 2.6 * st /* [S] */, klin: 3.0 * st /* [S] zaklinowanie u nasady */, skret: -1.6 * st /* [S] zwichrzenie końcówki */, y: .28 /* [S] wysokość nad osią kadłuba */,
     /* profil Wortmann [D]; współczynniki [S] dopasowane do prędkości przeciągnięcia i krzywej opadania */
-    prof: { a: 6.05, a0: -4.3 * st, max: 1.72, min: -.95, cd: .0073, k: .0050, clo: .55, cm: -.095, mie: 2.2 * st },
+    prof: { a: 6.05, a0: -4.3 * st, max: 1.69, min: -.95, cd: .0073, k: .0050, clo: .55, cm: -.095, mie: 2.2 * st },
     lotka: { od: .56, do: .97, tau: .47, gora: 30 * st, dol: 15 * st /* [S] */ },
-    hamulec: { od: .30, do: .50, cda: 1.75, dcl: .75 } /* [S] płyty nad i pod skrzydłem */ },
+    hamulec: { od: .30, do: .50, cda: 1.75, dcl: .6, zab: .85 } /* [S] płyty nad i pod skrzydłem */ },
   ugiecie: { k: 2650, m: 9.5, tl: .03, cz: .72 } /* [S] końcówka unosi się ok. 25 cm w locie prostym, własne drgania 2,7 Hz */,
-  poziomy: { b: 4.2 /* [D] */, S: 2.0 /* [S] skuteczna */, x: 5.42, y: .42 /* [S] usterzenie krzyżowe [D] */, klin: .9 * st, a: 4.7, strugi: 1.5 /* odchylenie strug za skrzydłem względem prędkości indukowanej na skrzydle */, max: 1.2, cd: .009, tau: .74, gora: 35 * st, dol: 20 * st },
+  poziomy: { b: 4.2 /* [D] */, S: 2.0 /* [S] skuteczna */, x: 5.42, y: .42 /* [S] usterzenie krzyżowe [D] */, klin: .9 * st, a: 4.7, oslona: .5 /* [S] jaką część ciśnienia zabierają usterzeniu oderwane strugi skrzydła w korkociągu */, wyj: .55 /* [S] kąt, powyżej którego ogon znów wychodzi ze strug: nie pozwala na płaski korkociąg */, kork: .3 /* [S] większa skuteczność ściągniętego steru, gdy skrzydło jest oderwane; dobrane do opisu korkociągu w instrukcji */, odd: 3 /* [S] skuteczność oddanego steru przy oderwanym opływie ogona */, odst: 1 /* [S] skuteczność steru wysokości po oderwaniu na usterzeniu */, strugi: 1.5 /* odchylenie strug za skrzydłem względem prędkości indukowanej na skrzydle */, max: 1.2, cd: .009, tau: .74, gora: 35 * st, dol: 20 * st },
   pionowy: { h: 1.5, S: 1.4 /* [S] pole i skuteczność steru dobrane do ślizgu: lotki bez nogi odchylają nos o kilkanaście stopni */, x: 5.55, y: .48, a: 2.9, max: 1.1, cd: .010, tau: .62, wych: 30 * st },
   kadlub: { cda: .060 /* [S] opór kadłuba i połączeń, dopasowany do krzywej opadania */, obj: 1.4, sl: 55 /* [S] przyrost oporu z kwadratem ślizgu: strugi odrywają się na boku kadłuba i przy skrzydle */, bok: [[-1.55, .9, .8], [.1, 1.45, 1], [2.6, .95, .62], [4.4, .7, .45]] /* [położenie, pole boczne, pole od dołu] [S] */, dl: 8.38 /* [D] */, nos: -2.32 },
   podwozie: { /* [S] położenia, sztywności i tłumienia */
