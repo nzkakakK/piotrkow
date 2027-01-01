@@ -4,13 +4,13 @@ import { qlerp, lerp, katy, clamp } from './wek.js';
 const CO = 8; /* zapis co ósmy krok, czyli 25 razy na sekundę */
 export class Lot {
   constructor(D, env) { this.D = D; this.geo = przygotuj(D); this.env = env; this.wy = { sily: [], pasy: [], zdarz: [] }; this.res = 0; this.nagr = []; this.lp = 0; this.pomoc = { noga: true, plynnie: true }; this.start({}); }
-  start(o) { this.S = nowyStan(this.geo, o); this.S.los = o.los || 0; if (o.trym !== undefined) this.S.st.trym = o.trym; if (o.G !== undefined) { for (let i = 0; i < this.geo.n; i++) this.S.G[i] = o.G; } this.p0 = [...this.S.p]; this.q0 = this.S.q; this.res = 0; this.nagr.length = 0; this.lp = 0; this.te = null; this.wario = this.warioN = this.netto = 0; this.wy.n = 1; this.wy.zdarz.length = 0; this.nMax = this.nMin = 1; this.kraksa = null; this.zatrz = false; this.dod = []; return this; }
+  start(o) { this.S = nowyStan(this.geo, o); this.S.los = o.los || 0; if (o.trym !== undefined) this.S.st.trym = o.trym; if (o.G !== undefined) { for (let i = 0; i < this.geo.n; i++) this.S.G[i] = o.G; } this.p0 = [...this.S.p]; this.q0 = this.S.q; this.res = 0; this.nagr.length = 0; this.lp = 0; this.te = null; this.teR = 0; this.wario = this.warioN = this.netto = 0; this.wy.n = 1; this.wy.zdarz.length = 0; this.nMax = this.nMin = 1; this.kraksa = null; this.zatrz = false; this.dod = []; return this; }
   zaladuj(zal) { this.S.zal = zal; this.S.wyw = wywaz(this.D, zal); }
   /* c: stery pilota. Zwraca listę zdarzeń z podwozia */
   licz(dt, c) {
     const S = this.S, wy = this.wy; wy.zdarz.length = 0; this.res += Math.min(dt, .12); while (this.res >= KROK) { this.res -= KROK; this.p0 = [S.p[0], S.p[1], S.p[2]]; this.q0 = S.q; this.env.plyn?.(KROK);
       let u = c; if (this.pomoc.noga && !c.noga) { /* nogi pilota: pracują razem z lotkami, ale spóźniają się i nie kasują całego ślizgu */ const n = wy.naZiemi ? 0 : clamp((wy.be || 0) * 2.2 + S.st.lotki * .34, -.8, .8); this.nog = (this.nog || 0) + (n - (this.nog || 0)) * KROK * 4.5; u = { ...c, kier: clamp((c.kier || 0) + this.nog, -1, 1) }; } krok(this.geo, S, u, this.env, KROK, wy);
-      const E = S.p[1] + wy.V * wy.V / 19.613; if (this.te !== null) { const w = (E - this.te) / KROK; this.wario += (w - this.wario) * KROK / 1.5; } this.te = E; /* wariometr energii całkowitej: nie reaguje na samo ściągnięcie drążka */ this.warioN += (S.v[1] - this.warioN) * KROK / .8; if (!wy.naZiemi) { this.nMax = Math.max(this.nMax, wy.n); this.nMin = Math.min(this.nMin, wy.n); }
+      const E = S.p[1] + wy.V * wy.V / 19.613; if (this.te !== null) { const w = (E - this.te) / KROK; this.wario += (w - this.wario) * KROK / 1.5; this.teR = (this.teR || 0) + (w - (this.teR || 0)) * KROK / .15; } this.te = E; /* wariometr energii całkowitej: nie reaguje na samo ściągnięcie drążka */ this.warioN += (S.v[1] - this.warioN) * KROK / .8; if (!wy.naZiemi) { this.nMax = Math.max(this.nMax, wy.n); this.nMin = Math.min(this.nMin, wy.n); }
       if (this.lp++ % CO === 0) this.zapisz(); if (!Number.isFinite(S.p[1] + S.q[0] + S.w[0])) { this.kraksa = 'Błąd obliczeń'; break; } }
     return wy.zdarz;
   }

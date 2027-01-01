@@ -111,6 +111,19 @@ Układ: prawa ręka na strzałkach (drążek), lewa na A D (nogi), W S (hamulce)
 - Każdy lot ma własne ziarno (`S.los`): minimalną nierówność skrzydeł i przebieg oderwania. Dlatego raz zwala się lewe skrzydło, raz prawe, a czasem tylko opada nos. Sprawdziany liczą z ziarnem zero.
 - Zacienienie usterzenia i mocniejszy ster z opisu korkociągu działają dopiero przy wirowaniu (`poziomy.obr`). Wcześniej działały też w prostym przeciągnięciu i szybowiec wisiał płasko zamiast zwalić się na nos.
 
+### Przyrządy i układy (`przyrzady.js`)
+
+Wzorce: Condor (osobne stałe czasowe wariometrów, średnia, QNH i QFE), MSFS (energia całkowita i netto), podręczniki. Sprawdzian: `przyrzady.mjs`.
+
+- **Prędkościomierz:** opóźnienie 0,2 s, zaniża w ślizgu i korkociągu, skacze przy oderwaniu. Niebieski znacznik to prędkość przeskoku według MacCready'ego i chwilowego ruchu powietrza.
+- **Wysokościomierz:** czyste ciśnienie, QFE albo QNH (lotnisko 206 m n.p.m.), pokrętło co 1 hPa. Ciśnienie dnia od 1001 do 1031 hPa. W ciepły dzień zaniża, zębatki mają ok. 2 m tarcia.
+- **Wariometr:** wskazówka z dyszą energii całkowitej, 2,5 s. Piszczyk jest elektryczny, 1,5 s. „śr.” to średnia z 20 s.
+- **Busola:** tarcza wisi w pozornym ciężarze i łapie pionową składową pola (nachylenie 67°). Stąd błędy w zakręcie i przy przyspieszaniu. Deklinacja pominięta.
+- **Zakrętomierz:** żyroskop z akumulatora, rozkręca się 12 s. Kulka ma bezwładność.
+- **Hamulce:** zaryglowane na zerze. Odryglowane powyżej ok. 130 km/h same wychodzą i ciężko je schować.
+- **Trymer:** wysunięte hamulce obniżają prędkość wyważenia (112 na 96 km/h przy pełnych), kafel to uwzględnia. W zakręcie 30° szybowiec puszczony leci ok. 17 km/h szybciej.
+- **Deszcz:** większy opór i mniejsza największa siła nośna skrzydła.
+
 ### Kamera (`wrazenia.js`, `szum.js`)
 
 - Drżenie i kołysanie to ciągły szum z losowym ziarnem, a nie powtarzalne sinusy. Siła bierze się z oderwania, prędkości, podmuchów i podłoża.

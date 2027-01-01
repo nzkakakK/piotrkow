@@ -67,7 +67,7 @@ export const GRUNT = { 0: [.95, .02, .55], 1: [.95, .02, .55], 2: [.95, .05, .6]
 export function pogodaNaNiebo(w, elew, godz, mokro = 0, snieg = 0, dzien = null) {
   const a = dzien === null ? .55 : hasz(dzien, 3, 7, 101), b = dzien === null ? .45 : hasz(dzien, 5, 9, 103), sl = Math.max(0, Math.sin(elew * Math.PI / 180)) / .86, op = clamp(1 - .92 * clamp(w.ov, 0, 1) - .35 * w.rain - w.snow, 0, 1), dz = sst(8.5, 13.5, godz) * (1 - .55 * sst(17, 20.5, godz)), T0 = (snieg > .3 ? -2 : 15 + 5 * b) + 8 * sl * op;
   const podstawa = lerp(350, lerp(1150, 1800, a), dz * lerp(.55, 1, op)), roznica = lerp(8.5, 15, b) - 4.5 * clamp(w.ov, 0, 1) - 3 * w.rain - 2.5 * mokro + 1.2 * sst(10, 15, godz); /* temperatura minus punkt rosy; każdy stopień to ok. 122 m do podstawy chmur */
-  return { slonce: clamp(sl * op * (1 - .55 * mokro) * (1 - .7 * snieg), 0, 1), podstawa, kond: Math.max(250, 122 * roznica), wiatr: 1.2 + w.wind * 2.6, /* wieczorem i pod pełnym zachmurzeniem powietrze się wygładza */ spokoj: lerp(.45, 1, sst(.04, .45, sl * op)), T0, wieczor: sst(17.2, 19.2, godz) * (1 - sst(20.8, 22.3, godz)) * op * (1 - snieg) };
+  return { p0: 1016 + (dzien === null ? 0 : (hasz(dzien, 7, 2, 107) - .5) * 30) - 8 * w.rain, slonce: clamp(sl * op * (1 - .55 * mokro) * (1 - .7 * snieg), 0, 1), podstawa, kond: Math.max(250, 122 * roznica), wiatr: 1.2 + w.wind * 2.6, /* wieczorem i pod pełnym zachmurzeniem powietrze się wygładza */ spokoj: lerp(.45, 1, sst(.04, .45, sl * op)), T0, wieczor: sst(17.2, 19.2, godz) * (1 - sst(20.8, 22.3, godz)) * op * (1 - snieg) };
 }
 /* opis dnia dla pilota */
 export function opisTermiki(A) {
