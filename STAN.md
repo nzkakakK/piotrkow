@@ -4,7 +4,8 @@ Tę stronę pisze `tools/blizniak.mjs`. Zasady: `WSPOLPRACA.md` na gałęzi main
 
 ## Teraz
 
-Nikt nic nie robi.
+- **drugi**: Usunięcie zapisu o Street View (02.01, 16:47)
+  - pliki: ZASADY.md, tools/paczki/README.md
 
 ## Do zrobienia
 

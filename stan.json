@@ -1,5 +1,14 @@
 {
- "zajete": {},
+ "zajete": {
+  "drugi": {
+   "co": "Usunięcie zapisu o Street View",
+   "pliki": [
+    "ZASADY.md",
+    "tools/paczki/README.md"
+   ],
+   "t": 1798904833380
+  }
+ },
  "kolejka": [
   {
    "nr": 1,
