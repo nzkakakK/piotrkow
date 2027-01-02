@@ -1,0 +1,21 @@
+{
+ "zajete": {
+  "drugi": {
+   "co": "Tablica współpracy dwóch sesji",
+   "pliki": [
+    "tools/blizniak.mjs",
+    "WSPOLPRACA.md",
+    "CLAUDE.md",
+    "AGENTS.md",
+    "ZASADY.md",
+    ".gitattributes"
+   ],
+   "t": 1798904483696
+  }
+ },
+ "kolejka": [],
+ "nr": 0,
+ "wiadomosci": [],
+ "czytane": {},
+ "dziennik": []
+}
