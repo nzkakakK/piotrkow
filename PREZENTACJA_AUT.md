@@ -1,8 +1,32 @@
-# Mondek MK5 i Impreska STI · pilotaż 673a30d0e4
+# Mondek MK5 i Impreska STI · prezentacja aut
 
 W garażu szukaj **Mondek MK5** (`mondeo5`) i **Impreska STI** (`wrxsti`). Starszy Mondek i Impreska WRX mają osobne identyfikatory. Przeróbki są autorską interpretacją przesłanych zdjęć. W projekcie nie ma kopii zdjęć z wyszukiwarki ani tekstur z innych gier.
 
-## Audyt wejściowy
+## Drugi etap · materiały i detal z bliska
+
+Wersja da7fdd138e. Pozostają licencjonowane bryły bazowe i dotychczasowe sterowanie. W garażu wybierz pierwszy wariant felg. Inny zapisany wzór pozostaje bez zmian.
+
+- `tools/atlas_aut.py` rozwija UV najbliższej siatki blach i wykończeń (materiały 0, 3, 4). Zacienienie liczy na bazowej geometrii przed dołożeniem osprzętu, po 32 promienie na próbkę. Drobna faktura normalnych jest proceduralna. Nie mamy skanu ani gęstszej siatki źródłowej.
+- Powtórzenie po zmianie modelu wymaga Pythona 3 oraz numpy, scipy, pillow, xatlas i embreex. Uruchom `python3 tools/atlas_aut.py mondeo5 wrxsti` z głównego katalogu. Zawsze wersjonuj plik UV razem z obiema teksturami dla danego auta. Rozmieszczenie wysp może być inne przy ponownym generowaniu.
+- `assets/auta/<id>.uv.gz` wiąże narożniki trójkątów z UV. Dwa bezstratne pliki WebP 2048 × 2048 mieszczą pięć map. W `-barwa.webp` RGB to kolor sRGB mnożony na lakierze przez wybrany odcień, A to metaliczność. W liniowym `-relief.webp` RG koduje składowe XY mikroreliefu, B zacienienie wnęk, A chropowatość. Alfa nie oznacza tu przezroczystości. Szyby, lampy, koła i kokpity zachowują własne materiały.
+- `src/auta.js`, `src/prezentacja/atlas.js`, `lakier.js`, `src/vehicles.js` i `src/powloka.js` łączą te mapy z oświetleniem. Warunek odczytu to px ≥ 1024. Kontrola indeksów poprzedza zmianę siatki. Przy błędzie gra zachowuje bazowy materiał. Filtrowanie anizotropowe do 8×, mipmapy i wygaszenie detalu z odległości ograniczają przeciekanie wysp. Panorama odbić jest przybliżeniem otoczenia. Nie renderuje ulicy po raz drugi.
+- `nadwozie.js`, `pakiet.js`, `src/klosze.js` i `src/funkcje.js` odpowiadają za osprzęt, wnęki, grille, znaki, lampy przeciwmgielne, końcówki wydechu i ruch szyb. Nowe części w buforze nadwozia korzystają z deformacji gry. Poprawiono również osie drzwi. `src/kola.js`, `src/nowe.js` i `src/widokKol.js` dodają osobne wzory obręczy, tarcze i zaciski. Zacisk skręca z kołem, obrót felgi jest kompensowany w shaderze.
+- `kokpit.js`, `deska.js` i `oznaczenia.js` dodają m.in. faktury skóry i metalu, oznaczenia, szwy i mieszek lewarka. Zewnętrzny widok przez szybę nadal ma uproszczone wnętrze. Brakuje rzeczywistego obrazu z lusterek i animacji rąk kierowcy.
+
+### Koszt i weryfikacja
+
+Łącznie około 8,5 MiB do pobrania. Po rozpakowaniu mapy RGBA8 z mipmapami zajmują teoretycznie około 42,7 MiB na auto, bez geometrii i kopii po stronie procesora. Na testowej scenie 1280 × 640 z domyślną felgą uzyskano następujące wyniki.
+
+| Kadr | MK5, wywołania / trójkąty | STI, wywołania / trójkąty |
+| --- | --- | --- |
+| Przód | 13 / 57 825 | 13 / 74 004 |
+| Kabina | 18 / 50 034 | 20 / 47 806 |
+| Otwarte panele | 28 / 82 210 | 28 / 109 090 |
+| Uszkodzenia | 15 / 117 832 | 15 / 145 316 |
+
+Dodatkowe kadry 13–16 obejmują grill, koło, wydech i bok. Do porównań zachowaj kolejność `KADRY=16,0,13,14,15,2,1,8,4,5 node tools/para_test.cjs /tmp/para` po utworzeniu katalogu. Próby odbić uruchamiaj przez `sh tools/cienie.sh lakier.mjs`, `materialy_obrazu.mjs` i `odbicia.mjs`. Sprawdź również `sh tools/stery.sh widokKol.mjs`. Wyniki wywołań z pojedynczego modelu nie mierzą płynności jazdy w mieście.
+
+## Audyt wejściowy sprzed pilotażu
 
 | Właściwość | Mondek MK5 | Impreska STI |
 | --- | --- | --- |
@@ -13,11 +37,11 @@ W garażu szukaj **Mondek MK5** (`mondeo5`) i **Impreska STI** (`wrxsti`). Stars
 
 Oba modele korzystały z uniwersalnej deski w src/kabina.js. Brak osobnego kompletnego rigu kabiny. Gra już obsługiwała obrót i skok kół, wycinanie paneli z siatki, wnęki w shaderze, strefy zgniotu, odłamki szkła, dym, pył, iskry, dźwięki zderzeń zależne od materiału i profile silników z próbkami. Pozostały ich dotychczasowe źródła i licencje. Geometria widoczna po otwarciu drzwi z zewnątrz jest uproszczona.
 
-## Pliki i decyzje
+## Pierwszy etap · 673a30d0e4
 
 - `src/prezentacja/model.js` wiąże pakiet z autem gracza lub ostatnio pozostawionym autem. `stan.js` udostępnia jeden odczyt na klatkę. `src/main.js` łączy go z kamerą, pogodą, światłami, audio i F4. Dla innych aut zostaje dotychczasowa kabina.
 - `kokpit.js` i `deska.js` tworzą zaokrąglone przekroje, wnęki, nawiewy, osobne obręcze, przyciski, zegary, ekran, siedzenia i tunel. Wskazówki reagują co klatkę, tekst na ekranach około 12 razy na sekundę oraz przy zmianie biegu. Lusterko wewnętrzne ma statyczny obraz. Przyciski radia i klimatyzacji są dekoracyjne.
-- `lakier.js`, `src/powloka.js`, `src/vehicles.js` i `src/traffic.js` integrują drobny relief, pył, ślady przetarć, ruch bocznych szyb i składanie lusterek z materiałami i instancjami. Lokalny detal i mipmapy pozwalają korzystać również z siatki bez pełnych UV. To uproszczony materiał gry. Pełny zestaw map PBR wymaga osobnego rozwinięcia UV i wypalenia map dla obu karoserii.
+- `lakier.js`, `src/powloka.js`, `src/vehicles.js` i `src/traffic.js` integrują drobny relief, pył, ślady przetarć, ruch bocznych szyb i składanie lusterek z materiałami i instancjami. Lokalny detal i mipmapy pozwalają korzystać również z siatki bez pełnych UV. To uproszczony materiał gry. Osobne UV i mapy dla obu karoserii dodano w drugim etapie.
 - `osprzet.js`, `src/klosze.js` i `src/funkcje.js` odpowiadają za lewy wlew bez tradycyjnego korka w MK5, prawy z korkiem w STI, zawiasy, otwieranie paneli, obrysy lamp i ich barwy. Profil zmienia klosze i barwę istniejącej wiązki. Cztery opcje są stylizacjami, bez gwarancji zgodności z katalogiem konkretnego rocznika. Skrzydło STI jest stałe względem klapy.
 - `pakiet.js` obsługuje wycieraczki, pęknięcia w polu widzenia, otarcia spodu i cztery odłączane elementy wykończenia. Po przekroczeniu progów przesuwają się od aktualnego punktu montażu po animowanym łuku. Nie mają kolizji. Główne blachy, dach i odkształcenia nadal korzystają z systemu szkód gry. Brak osobnego podziału panelu oznacza pozostanie przy deformacji siatki.
 - `brzmienie.js`, `src/audio.js` i `src/profile.js` różnicują dolot, wydech, turbo i tłumienie po zamknięciu kabiny. Sześć współdzielonych źródeł pakietu obsługuje przekładnię, hamowanie, nawierzchnię, wycieraczki, stuki i przekaźnik kierunkowskazów. Silnik i efekty wypadków mają własny dotychczasowy miks. Próbki odsłuchowe powstają w Web Audio na podstawie zadanej sekwencji parametrów jazdy.
@@ -47,7 +71,7 @@ Prezentacja czyta te dane i wykrywa zmianę biegu, kontakt spodu, domknięcie i 
 4. Przy włączonych uszkodzeniach sprawdź na poligonie lekkie otarcie, mocniejszy kontakt narożnikiem, bokiem i naprawę. Obejrzyj pęknięcia od środka, listwy z zewnątrz i posłuchaj uderzenia.
 5. Na Ultra przy 100% obrazu wykonaj porównywalne przejazdy dworzec – Słowackiego w stronę rynku, z takim samym ruchem, godziną i pogodą. W Esc → Testy porównaj czasy CPU, GPU, co 20. i co 100. klatki. F4 pokazuje koszt GPU i liczbę przydzielonych źródeł pakietu, a nie sumę wszystkich dźwięków. Przy włączonym audio oczekuj 6/6.
 
-## Próby techniczne i budżet
+## Próby techniczne i budżet pierwszego etapu
 
 ```sh
 sh tools/stery.sh para_stan.mjs

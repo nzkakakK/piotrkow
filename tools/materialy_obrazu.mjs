@@ -17,8 +17,8 @@ function sprawdz() {
   U.uSunC.value.setRGB(0,0,0);
   const szyba = { value: 0 };
   const m = std({color:0}, { key:'fleet', gloss:'pG', warstwa:POWLOKA,
-    uniforms:{ szyba }, fhead:'uniform float szyba;',
-    color:'float pG=1., vK=szyba, vPn=0., lakS=.5; vec3 em=vec3(0.);' });
+    uniforms:{ szyba,uNieboAuta:{value:kolor} }, fhead:'uniform float szyba;uniform sampler2D uNieboAuta;',
+    color:'vec4 relief=vec4(.5),detalLak=vec4(.5),vDm=vec4(0.);vec3 vIC=vec3(.2);float uProfil=0.,vTx=0.,metalLak=0.;float pG=1., vK=szyba, vPn=0., lakS=.5; vec3 em=vec3(0.);' });
   const ekran = new T.Mesh(new T.PlaneGeometry(10,10),m);
   scena.add(ekran);
   const piksel = new Uint8Array(4);

@@ -153,7 +153,14 @@ export function createFunkcje(scene, fleet, { toast, dzwiek }) {
   const begin = () => { for (const m of widoczne) m.visible = false; widoczne.clear(); }, pokaz = m => { m.visible = true; widoczne.add(m); };
   function draw(k, o, poz, col, kab, zajete) { // poz: x, y, z, yaw, pitch, roll – tak jak narysowana bryła auta
     const s = o.fn; if (!s || !fleet.ma(k)) return; E.set(poz.roll || 0, poz.yaw, poz.pitch || 0, 'YXZ'); A.compose(p0.set(poz.x, poz.y, poz.z), Q.setFromEuler(E), jeden); const nr = -1.37;
-    const klad = (r, f, ruch) => { r.ot.matrix.copy(A); r.ot.matrixWorldNeedsUpdate = true; r.uni.uInv.value.copy(A).invert(); r.uni.uTn2.value.z = kab; r.uni.uLak.value.copy(col); pokaz(r.ot); if (r.sp) { r.sp.uni.uLak.value.copy(col); r.sp.m.matrix.copy(A).multiply(ruch); r.sp.m.matrixWorldNeedsUpdate = true; pokaz(r.sp.m); } if (r.sk) { B.copy(A).multiply(ruch); r.sk.setMatrixAt(0, B); r.sk.instanceMatrix.needsUpdate = true; const a = r.sk.geometry.attributes.iCol; a.array.set([col.r, col.g, col.b, nr]); a.needsUpdate = true; const l = r.sk.geometry.attributes.iLt; if (s.lt) { l.array.set(s.lt); l.needsUpdate = true; } pokaz(r.sk); } };
+    const klad = (r, f, ruch) => { r.ot.matrix.copy(A); r.ot.matrixWorldNeedsUpdate = true; r.uni.uInv.value.copy(A).invert(); r.uni.uTn2.value.z = kab; r.uni.uLak.value.copy(col); pokaz(r.ot); if (r.sp) { r.sp.uni.uLak.value.copy(col); r.sp.m.matrix.copy(A).multiply(ruch); r.sp.m.matrixWorldNeedsUpdate = true; pokaz(r.sp.m); } if (r.sk) { B.copy(A).multiply(ruch); r.sk.setMatrixAt(0, B); r.sk.instanceMatrix.needsUpdate = true; const a = r.sk.geometry.attributes.iCol; a.array.set([col.r, col.g, col.b, nr]); a.needsUpdate = true; const l = r.sk.geometry.attributes.iLt; if (s.lt) l.array.set(s.lt); else l.array.fill(0);
+    if(pilotaz(k)){
+      // Górny bit odróżnia wycięte skrzydło. Opuszczona szyba otwiera widok
+      // przez nie, zamiast wyświetlać na otwartych drzwiach drugą kabinę.
+      const okno=s.v.szyby||0;
+      l.array[1]+=2048*(8+(s.optyka||0))+(okno>0?8*(1+Math.ceil(okno*128)):0);
+    }
+    l.needsUpdate=true; pokaz(r.sk); } };
     const obrot = (r, f) => { const h = r.os, z = r.o.rot, a = gladko(f) * r.o.kat; C.makeTranslation(h.x, h.y, h.z); if (z[1]) C.multiply(B.makeRotationY(a)); else C.multiply(B.makeRotationZ(a * z[2])); return C.multiply(B.makeTranslation(-h.x, -h.y, -h.z)).clone(); };
     for (const id of ['maska', 'bagaznik', 'burta']) { const f = s.v[id] || 0; if (f < .004) continue; const r = czesc(k, id); if (r) klad(r, f, obrot(r, f)); }
     { const f = s.v.tylne || 0; if (f > .004) for (const id of ['tylneL', 'tylneP']) { const r = czesc(k, id); if (r) klad(r, f, obrot(r, f)); } }

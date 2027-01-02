@@ -15,7 +15,7 @@ export const KLOSZE = `
     float ki=step(.1,vLt.z),kr=smoothstep(.70,.74,pd.x/L)*smoothstep(.93,.90,pd.x/L)*smoothstep(.22,.28,yy)*smoothstep(.78,.72,yy); b=mix(b,vec3(.125,.115,.105)*(.6+.7*pow(.5+.5*sin(pd.x*160.),2.)),kr*.7); lum+=vec3(1.,.27,.004)*ki*(kr*2.2+brew*step(.45,pl.x/L)*.25);
     diffuseColor.rgb=b*(smoothstep(0.,.005,br)*.9+.1); em=lum*(vPE.x>0.||ki>.05?1.:0.); pG=.50; }
   else if(prz){ int ty=int(uLa.x+.5),st=int(uLa.y+.5),ns=int(uLa.z+.5);
-    int opc=int(floor(vFl.z));
+    int opc=int(mod(floor(vFl.z),4.));
     if(uProfil>0.){
       if(opc>0){ty=opc==2?1:0;ns=2;}
       else if(uProfil<1.5){ns=2;st=7;}
@@ -47,7 +47,8 @@ export const KLOSZE = `
     if(ty==0||ty==1&&(st==5||st>8)) lum+=pil; if(!(ty==2&&zn>.5)){ /* osobny kierunkowskaz: komora przy zewnętrznym końcu, pomarańczowa żarówka */ vec2 q=(pd-vec2(L*.90,H*.52))/vec2(L*.085,H*.36); float ko=smoothstep(1.06,.94,max(abs(q.x),abs(q.y))); vec3 kk=(ty==0?vec3(.34,.16,.045):vec3(.10,.075,.055))*(.5+.9*pow(.5+.5*sin(q.x*3.+q.y*2.+g.x*4.),2.)); b=mix(b,kk,ko*.85); lum+=vec3(1.,.27,.004)*step(.1,ki)*ko*(.75+1.1*exp(-dot(q,q)*2.)); }
     if(uProfil>0.){
       if(ty==0&&ki<.1)lum*=mij;
-      lum=lum/(1.+.105*max(lum.r,max(lum.g,lum.b)));
+      // Zostaw czytelny pierścień i soczewkę, także przy pełnych mijania.
+      lum=lum/(1.+.215*max(lum.r,max(lum.g,lum.b)));
     }
     diffuseColor.rgb=b*(smoothstep(0.,.005,br)*.9+.1); em=lum*(vPE.x>0.||ki>.05?1.:0.); pG=.95; }
   else { float w=clamp(H*.11,.007,.015); vec2 pf=p+g*.016,pd=p+g*.062,pl=p+g*.008,pm=p+g*.040;
@@ -66,12 +67,17 @@ export const KLOSZE = `
     k*=mix(1.,.55,clamp(length(g)*.7,0.,1.)); if(uLa.w>2.5) k=cof||kie?(uLa.w>4.5?vec3(.20,.085,.085)*(.55+.9*smoothstep(.2,.5,abs(fract(pd.x*70.)-.5)))+vec3(.10)*blk:k*1.7+vec3(.07)):vec3(.34,.008,.010)*(.45+.75*mis*ras+.5*blk)*(1.-.45*smoothstep(.012,.002,gx)); diffuseColor.rgb=k*smoothstep(.0015,.007,br)+vec3(.004); float b2=smoothstep(.001,.006,br),dn=(1.-ile)*(.35+.65*mis*ras+1.4*dio);
     if(uProfil>0.){
       vec2 uv=pl/K;
-      float pion=abs(pl.x-.87*L);
+      // Prowadnica o łagodnym łuku i matryca oddzielnych, filtrowanych diod.
+      float pion=abs(pl.x-L*(.865-.085*pow(abs(uv.y-.5)*2.,2.)));
       float pas=min(abs(pl.y-.82*H),abs(pl.y-H*(.16+.1*smoothstep(.22,.62,uv.x))));
       float wzor=uProfil<1.5?min(pion,pas):min(max(pas,L*.2-pl.x),pion);
       rur=1.-smoothstep(w*.47,w*.68+aa,wzor);
       wal=.6+.4*rur;
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.023,.013),.7*rur);
+      vec2 punkty=uv*vec2(uProfil<1.5?25.:17.,6.);
+      float filtr=1.-smoothstep(.15,.55,length(fwidth(punkty)));
+      float led=1.-smoothstep(.14,.36,length(fract(punkty)-.5));
+      dn*=mix(.67,.34+.69*led,filtr);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.018,.008),.7*rur);
     }
     em=b2*(vec3(1.,.040,.016)*(poz*(.10*dn*float(!cof)+2.6*rur*(.35+.65*wal))+vLt.y*float(!cof&&!kie)*(3.2*dn+.35*ile)+vLt.y*.9*rur)+vec3(1.,.27,.004)*vLt.z*float(kie)*(2.2*dn+.3*ile)+vec3(1.,.97,.90)*vLt.w*float(cof)*(3.6*dn+.5*ile)); pG=uLa.w>2.5?.45:1.25; } }
 #endif

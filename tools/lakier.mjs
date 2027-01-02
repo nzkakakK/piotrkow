@@ -1,6 +1,7 @@
 // sh tools/cienie.sh lakier.mjs
 // Ten sam kąt podczas jazdy oraz zmiana kąta przy mijaniu zaparkowanego auta.
 import { T,U,std,ramka } from '../src/core.js';
+import { panorama } from '../src/prezentacja/lakier.js';
 import { POWLOKA,LAKIER } from '../src/powloka.js';
 function test(){
   const R=new T.WebGLRenderer(), gl=R.getContext(), scena=new T.Scene();
@@ -26,9 +27,11 @@ function test(){
     if(gl.getError()!==gl.NO_ERROR)throw Error('WebGL');
     return p[0];
   }
-  for(const key of ['fleet','lagpaintF']){
+  for(const [key,profil] of [['fleet',0],['lagpaintF',0],['fleet',1],['fleet',2]]){
     ekran.material=std({color:0x0013bf},{key,gloss:1,warstwa:key==='fleet'?POWLOKA:LAKIER,
-      color:'float pG=1.,vK=1.,vPn=0.,lakS=.9; vec3 em=vec3(0.); vec4 vDm=vec4(0.,1.,0.,0.);'});
+      uniforms:{uNieboAuta:{value:panorama()},uProfil:{value:profil}},
+      fhead:'uniform sampler2D uNieboAuta; uniform float uProfil;',
+      color:'vec3 vIC=vec3(.02,.08,.56);vec4 relief=vec4(.5,.5,1.,.24),detalLak=vec4(.5);float metalLak=.42,vTx=-1.;float pG=1.,vK=1.,vPn=0.,lakS=.9; vec3 em=vec3(0.); vec4 vDm=vec4(0.,1.,0.,0.);'});
     for(const mokro of [0,1]){
       U.uWet.value=mokro;
       const jazda=[],mijanie=[];
@@ -43,7 +46,7 @@ function test(){
       }
       const zakres=a=>Math.max(...a)-Math.min(...a);
       const skok=Math.max(...mijanie.slice(1).map((v,i)=>Math.abs(v-mijanie[i])));
-      wyniki.push({key,mokro,jazda:zakres(jazda),mijanie:zakres(mijanie),skok});
+      wyniki.push({key,profil,mokro,jazda:zakres(jazda),mijanie:zakres(mijanie),skok});
     }
   }
   if(wyniki.some(q=>q.jazda>1 || q.skok>6 || q.mijanie<8))throw Error(JSON.stringify(wyniki));

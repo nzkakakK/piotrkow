@@ -1,7 +1,7 @@
+import {spojler} from './nadwozie.js';
 import {T,build,colMat,mat4,clamp,sstep,canvas,tex,rng} from '../core.js';
 const pi=Math.PI, guma='#181d23',inox='#a1aab2';
 const box=(x,y,z,w,h,d,k,ry=0,rz=0)=>[new T.BoxGeometry(w,h,d),mat4(x,y,z,0,ry,rz),k];
-const rura=(x,y,z,r,h,k)=>[new T.CylinderGeometry(r,r,h,18),mat4(x,y,z,0,0,pi/2),k];
 const siatka=(g,l,m)=>{const a=new T.Mesh(build(l),m);g.add(a);return a;};
 function pekniecia(){
   const a=canvas(1024,512),p=a.getContext('2d'),n=rng(317);
@@ -24,7 +24,7 @@ function pekniecia(){
 export function pakiet(g,st,scene){
   const mat=colMat({roughness:.36},{key:'pakiet',rest:{wet:.32,snow:.08},emis:'totalEmissiveRadiance+=vCol.rgb*.024;'});
   const osprzet=new T.Group();g.add(osprzet);
-  const x=st?2.168:2.271,y=st?.236:.252,tyl=st?-2.17:-2.27;
+  const x=st?2.137:2.258,y=st?.251:.257,tyl=st?-2.17:-2.231;
   // Cztery wymienne listwy. Odpadnięcie używa animacji w układzie świata.
   const czesci=[];
   const ak=st?'#bc242e':inox;
@@ -32,23 +32,15 @@ export function pakiet(g,st,scene){
     const m=siatka(osprzet,l,mat);m.position.set(x,y,z);
     czesci.push({m,p:m.position.clone(),q:new T.Quaternion(),a:new T.Vector3(),b:new T.Vector3(),t:-1});
   }
-  const przod=[],tylne=[];
+  const przod=spojler(st),tylne=[];
   for(const a of [-1,1]){
-    przod.push(box(0,0,a*.26,.27,.043,.53,guma),
-      box(-.094,0,a*.664,.351,.045,.316,guma,-a*.36),
-      box(.135,.006,a*.245,.008,.01,.49,ak),
-      box(.078,.006,a*.63,.009,.01,.295,ak,-a*.36));
-    if(st)przod.push(box(-.075,.037,a*.806,.196,.09,.019,guma,-a*.27));
     const prog=[box(0,0,0,1.77,.063,.133,guma),box(.01,.014,a*.068,1.67,.011,.006,ak)];
     if(st)prog.push(box(-.827,.061,a*.032,.095,.134,.07,guma,0,.24));
     czesc(prog,.034,st?.238:.235,a*(st?.817:.821));
     tylne.push(box(0,.01,a*.223,.25,.068,.455,guma),box(-.121,.038,a*.217,.012,.014,.428,ak));
-    if(!st)for(const z of [.547]){
-      tylne.push(rura(-.054,-.031,a*z,.055,.199,inox),rura(-.066,-.031,a*z,.045,.184,'#0c0d0e'));
-    }
     if(st)for(const z of [.12,.34])tylne.push(box(.025,-.028,a*z,.267,.092,.012,'#232a33',0,.1));
   }
-  czesc(przod,x,y,0);czesc(tylne,tyl,st?.306:.315,0);
+  czesc(przod,x,y,0);czesc(tylne,tyl,st?.306:.365,0);
   const szyba=new T.Group();
   szyba.position.set(st?1.035:1.235,st?1.045:1.035,0);
   szyba.rotation.z=st?-.486:-.429;g.add(szyba);
@@ -68,6 +60,8 @@ export function pakiet(g,st,scene){
     const z=s.strefy, zmiana=ostatnie!==c.dmg;
     ostatnie=c.dmg;
     szyba.visible=tryb!==3&&blisko;
+    // Kamera kabiny ma własne podszybie i inną wysokość dolnej ramy.
+    szyba.position.y=(st?1.045:1.035)-(s.kab?(st?.045:.073):0);
     for(const r of ramiona)r.rotation.y=-.065-1.42*s.wycieranie;
     if(s.szklo>0&&s.kab&&!szklo){
       szklo=new T.Mesh(new T.PlaneGeometry(1.34,.73),new T.MeshBasicMaterial({map:pekniecia(),transparent:true,depthWrite:false,side:T.DoubleSide}));

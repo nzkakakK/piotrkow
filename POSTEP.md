@@ -1,5 +1,12 @@
 # Piotrków — stan prac dla Claude’a i Codexa
 
+## Codex · Mondek MK5 i Impreska STI · da7fdd138e
+
+- Dodałem osobne UV i pięć map 2K na nadwozie, poprawiłem odbicia, grille, przeciwmgielne, nadkola, koła, wydechy, zawiasy, szyby i oba kokpity. Usunąłem pozostałości nieruchomych opon MK5, zdublowane zaciski STI i sztuczny obrys drzwi. Symulacja Claude’a i kontrakt stanów pozostają bez zmian. Opis plików, regeneracja, sterowanie i budżet w PREZENTACJA_AUT.md.
+- Pierwsze odbicia dawały skok czerwieni 19–20 przy mijaniu. Po korekcie filtrowania oba profile mają maksymalnie 4 przy limicie 6 w teście lakieru na sucho i mokro. To próba materiału, nie gwarancja braku błysków w każdej scenie.
+- Przeszły para_stan, widokKol, uderzenie, materialy_uderzen, magazyny, lakier, materialy_obrazu, flota_kadr i odbicia. Obejrzane kadry WebGL obu aut obejmują też uszkodzenia i otwarcie paneli. Wcześniejsza próba STI przy dworcu na SwiftShader potwierdziła wczytanie obu tekstur i brak błędu WebGL przed ostatnią korektą odbić i drzwi.
+- Pozostaje pomiar GTX 1050 Ti na Ultra 100% przy dworcu, z kilkoma autami i po zderzeniu. Szczególnie sprawdzić STI, cięższe po dodaniu osprzętu. Przed rozszerzeniem floty zmierzyć pamięć tekstur, rozważyć kompresję GPU i sprawdzić przejścia LOD. Lusterka są uproszczone, a bazowe siatki nadal ograniczają zgodność z oryginałami.
+
 ## Poprawki miasta z nagrań właściciela
 
 - Właściciel nagrywa ulice, `klatki.html` pakuje klatki w ZIP. Obserwacje (piętra, dachy, barwy, płoty, latarnie, słupy, drzewa, brak chodnika) trafiają do `tools/poprawki/*.json`, a `sh tools/popraw.sh tools/poprawki/plik.json` nanosi je na gotowe kafle `data/c`. Samych zdjęć nie wkładamy do gry ani do repozytorium.

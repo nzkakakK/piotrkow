@@ -25,13 +25,14 @@ pod.rotation.x=-Math.PI/2;pod.position.y=-.01;scena.add(pod);
 const model=prezentacja(scena);
 window.test=async k=>{
  const sp=SPECS[k], data=await wczytajAuto(k);
+ if(!data.pbr||!data.lods[0].C.includes(-2))throw Error("Brak atlasu UV "+k);
  const f=createFleet({head:{types:{},wheel:[0,1,2,3]}},scena,{dist:1.4,shadowR:66,post:2},{[k]:data});
  const fn=createFunkcje(scena,f,{toast:()=>{}});
  const c={sp,y:0,x:0,z:0,heave:0,roll:0,pitch:0,yaw:0,steer:0,speed:30,rpm:3350,thr:.7,gear:4,dmg:new Damage(sp.hl,sp.hw,sp)};
  const col=new T.Color(k==='wrxsti'?0x164ab0:0x586776);
  console.log(k,sp.eye,sp.red);
  const L={head:.9,brake:.6,r:1};
- for(const i of [1,3,0,2,4,7,8,9,10,11,12,5,6]){
+ for(const i of (window.kadry||[13,14,15,16,1,3,0,2,4,7,8,9,10,11,12,5,6])){
    const kab=i===1||i===3||i===6||i===12, noc=i===3||i>=8&&i<12;
    sun.intensity=noc?.09:2.1;h.intensity=noc?.24:1.7;
    U.uNight.value=U.uLamp.value=+noc;
@@ -39,6 +40,11 @@ window.test=async k=>{
    cam.fov=kab?66:34;cam.updateProjectionMatrix();
    if(kab){cam.position.set(...sp.eye);cam.lookAt(sp.eye[0]+1,sp.eye[1]-.196,sp.eye[2]);}
    else{cam.position.set(i===2?-4:4,2.04,-4.4);cam.lookAt(0,.71,0);}
+   // Te same kadry do porównania optyki, nadkoli, osprzętu i spasowania paneli.
+   if(i===13){cam.position.set(4.33,.82,-.89);cam.lookAt(2.24,.555,0);}
+   if(i===14){cam.position.set(2.04,.539,-1.92);cam.lookAt(sp.hl*.60,.367,-.805);}
+   if(i===15){cam.position.set(-4.99,1.10,-2.14);cam.lookAt(-1.67,.66,0);}
+   if(i===16){cam.position.set(.66,1.03,-5.27);cam.lookAt(.02,.753,0);}
    if(i===7){
      const a=k==='wrxsti'?1:-1;
      cam.position.set(-2.057,1.05,1.48*a);cam.lookAt(-1.59,.841,.84*a);
@@ -63,7 +69,7 @@ window.test=async k=>{
    }
    f.begin(cam);fn.begin();
    if(!kab){
-     f.add(k,0,0,0,0,col,{...L,gracz:true,nr:.37,optyka:c.fn?.optyka,dm:c.dmg,opuszczenie:c.fn?.v.szyby,lustra:model.stan.lustra},cam.position);
+     f.add(k,0,0,0,0,col,{...L,pp:i===8?1:0,al:0,gracz:true,nr:.37,optyka:c.fn?.optyka,dm:c.dmg,opuszczenie:c.fn?.v.szyby,lustra:model.stan.lustra},cam.position);
      fn.draw(k,c,c,col,0,false);
    }
    f.end();R.render(scena,cam);
