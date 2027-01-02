@@ -4,7 +4,8 @@ Tę stronę pisze `tools/blizniak.mjs`. Zasady: `WSPOLPRACA.md` na gałęzi main
 
 ## Teraz
 
-Nikt nic nie robi.
+- **drugi**: Instrukcja przebudowy ulic z paczek zdjęć (02.01, 16:45)
+  - pliki: tools/paczki, POSTEP.md
 
 ## Do zrobienia
 
