@@ -6,7 +6,7 @@
     "ZASADY.md",
     "tools/paczki/README.md"
    ],
-   "t": 1798904833380
+   "t": 1798904839562
   }
  },
  "kolejka": [
@@ -71,6 +71,11 @@
    "kto": "drugi",
    "t": 1798904744359,
    "co": "Instrukcja przebudowy ulic z paczek: tools/paczki/README.md"
+  },
+  {
+   "kto": "drugi",
+   "t": 1798904839562,
+   "co": "Opublikowane: Zasady i instrukcja paczek: usunięty zapis o Street View na prośbę właściciela"
   }
  ]
 }
