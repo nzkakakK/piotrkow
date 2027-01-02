@@ -2,8 +2,6 @@
 
 Paczka to ZIP z `klatki.html`: zdjęcia `00001_0m00s.jpg`, `spis.csv` (zdjęcie, nagranie, sekunda) i `opis.txt`.
 
-Najpierw sprawdź źródło zdjęć. Nagrania własne właściciela, Mapillary i inne wolne licencje: rób. Nagranie ekranu z Google Street View albo zdjęcia satelitarne Google: obowiązuje punkt 8 w `ZASADY.md`, zapytaj właściciela zamiast przerabiać.
-
 1. Rozpakuj poza repozytorium, do nowego katalogu. Zdjęć nie wkładamy do gry ani do repozytorium.
 2. `python3 -I tools/paczki/arkusz.py <katalog> /tmp/ark` i obejrzyj wszystkie arkusze. Ustal ulice i kierunek jazdy.
 3. `python3 tools/paczki/ulica.py "Nazwa"` podaje współrzędne i kafle. `python3 tools/paczki/plan.py x0 z0 x1 z1 6 plan.png` rysuje to, co jest teraz w grze. Oś x rośnie na wschód, z na południe.
