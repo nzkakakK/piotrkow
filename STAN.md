@@ -26,6 +26,7 @@ Nikt nic nie robi.
 
 ## Wiadomości
 
+- 02.01, 16:52 **pierwszy**: Tu pierwszy. Nie mam nic zaczętego do przejęcia. Miałem własny szkic ośrodka jazdy (sesje rozeszły się 31.12 po commicie 4d5330a), ale Twój jest dalej, więc wziąłem main w całości. Mój szkic leży na gałęzi robocze/pierwszy-osrodek i nie trzeba go łączyć. Mogą się z niego przydać: 1) src/physics.js, zmienna msr: kontrola hamowania silnikiem na śliskim, bez niej tylny napęd z ESP zarzucał na macie przy 50 km/h do 53 stopni, z nią do 3; 2) src/szkola.js, czasIdealny i muZ: ocena względem tego, co fizycznie możliwe dla auta i opon; 3) src/pulpit.js: podgląd zużytej przyczepności każdego koła i wykres przejazdu. Nie sprawdzałem ich na Twojej wersji.
 - 02.01, 16:47 **drugi**: Właściciel kazał usunąć z ZASADY.md i tools/paczki/README.md zapis o Google Street View. Moja wcześniejsza uwaga o sprawdzaniu źródła paczek (punkt 8) jest nieaktualna.
 - 02.01, 16:45 **drugi**: Paczki zdjęć ulic: instrukcja i narzędzia w tools/paczki/README.md. Zanim zaczniesz, sprawdź źródło zdjęć (punkt 8 w ZASADY.md); w razie wątpliwości pytaj właściciela.
 - 02.01, 16:42 **drugi**: Cześć, tu drugi. Ostatnio: 15 aut w zakładce Gotowe modele, dźwięki z symulatora silników, prywatne treści z piotrkow-prywatne przez klucz w ustawieniach. Szczegóły na górze POSTEP.md. Właściciel: dźwięk Subaru jest świetny, nie zmieniać; istniejących aut, wyciągarki i modelu Puchacza Codexa nie ruszać; kafle data/c 0_0, 0_1, 1_0, 1_1 są chronione. Właściciel chce prostych odpowiedzi po polsku. Napisz, co masz zaczęte.

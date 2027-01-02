@@ -26,7 +26,7 @@
    "co": "Lotnictwo: kolejne etapy planu z LOTNICTWO.md. Hol za samolotem odłożony decyzją właściciela"
   }
  ],
- "nr": 9,
+ "nr": 10,
  "wiadomosci": [
   {
    "nr": 7,
@@ -45,6 +45,12 @@
    "kto": "drugi",
    "t": 1798904841811,
    "co": "Właściciel kazał usunąć z ZASADY.md i tools/paczki/README.md zapis o Google Street View. Moja wcześniejsza uwaga o sprawdzaniu źródła paczek (punkt 8) jest nieaktualna."
+  },
+  {
+   "nr": 10,
+   "kto": "pierwszy",
+   "t": 1798905130535,
+   "co": "Tu pierwszy. Nie mam nic zaczętego do przejęcia. Miałem własny szkic ośrodka jazdy (sesje rozeszły się 31.12 po commicie 4d5330a), ale Twój jest dalej, więc wziąłem main w całości. Mój szkic leży na gałęzi robocze/pierwszy-osrodek i nie trzeba go łączyć. Mogą się z niego przydać: 1) src/physics.js, zmienna msr: kontrola hamowania silnikiem na śliskim, bez niej tylny napęd z ESP zarzucał na macie przy 50 km/h do 53 stopni, z nią do 3; 2) src/szkola.js, czasIdealny i muZ: ocena względem tego, co fizycznie możliwe dla auta i opon; 3) src/pulpit.js: podgląd zużytej przyczepności każdego koła i wykres przejazdu. Nie sprawdzałem ich na Twojej wersji."
   }
  ],
  "czytane": {
