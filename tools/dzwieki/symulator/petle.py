@@ -21,3 +21,36 @@ def bank(src,g,wyj,nazwa,gi=None,gz=None):
             z=np.r_[x[-640:],x,x[:640]]; out.append(z); L.append([round(r),round((t+640)/32000,5),round(m/32000,5)]); t+=len(z)
         a=np.concatenate(out); wavfile.write(f'{wyj}/{nazwa}_{w}.wav',32000,(a*32767).astype('i2')); P[f'{nazwa}_{w}']=L; print(nazwa+'_'+w,len(L),'pętli',round(len(a)*2/1e6,2),'MB',[q[0] for q in L])
     return P
+def narost(src,wyj,nazwa,g,gi,gz,hf,resz=.45,sila=2.6,dolne=None,prog=0):
+    """Bank z naturalnym wkręcaniem: szum przy niskich obrotach ściszony do resz, udział góry (>1,8 kHz) według hf(obroty) w %, głośność rośnie z obrotami jak w symulatorze (podzielona przez sila),
+    pętle bez gazu w fazie pętli pod gazem. dolne: drugi eksport z gęstszym dołem do obrotów prog."""
+    Q=[]
+    for s,war in ((dolne,lambda r:r<=prog),(src,lambda r:r>prog)) if dolne else ((src,lambda r:1),):
+        d=glob.glob(f'{s}/*/')[0]
+        for q in json.load(open(d+'manifest.json'))['clips']:
+            r=q['rpm']['mean']; 
+            if q['name']=='idle': 
+                if s==src: Q.append((r,'i',d,q))
+            elif war(r): Q.append((r,'g' if q['name'].startswith('onload') else 'z',d,q))
+    def barwa(q,d,k,r):
+        lp=q['loop']; x=wcz(d+'wav/'+q['name']+'.wav')[lp['start']:lp['start']+lp['length']]; X=np.fft.rfft(x); f=np.fft.rfftfreq(len(x),1/SR); X*=10**(np.interp(f,O.fo,{'i':gi,'g':g,'z':gz}[k])/20); X[f<32]=0
+        if k!='i': # ton = wielokrotności pół obrotu, reszta to szum
+            n=int(round(len(x)/(120/r*SR))); m=np.full(len(X),resz); m[::max(n,1)]=1; X*=m
+        wy=f>1800; sh=1/(1+np.exp(-(np.log2(np.maximum(f,1)/1800))*3)); cel=hf(r)/100
+        if k!='z':
+            for _ in range(6): p=abs(X)**2; u=p[wy].sum()/p.sum(); z=np.sqrt(cel/(1-cel)*(1-u)/max(u,1e-9)); X*=1+(z-1)*sh
+        return np.fft.irfft(X,len(x))
+    I=[q for q in Q if q[1]=='i'][0]; G=sorted((q for q in Q if q[1]=='g'),key=lambda q:q[0]); Z={round(q[0]):q for q in Q if q[1]=='z'}; nat=np.array([q[3]['naturalLevelDb'] for q in G]); nat=np.maximum.accumulate(np.convolve(np.pad(nat,1,'edge'),[.25,.5,.25],'valid')); nat=(nat-nat[-1])/sila
+    def obr(x,r,por):
+        c=cykl(x,r)
+        if por is not None: s=int(np.argmax(np.fft.irfft(np.conj(np.fft.rfft(por))*np.fft.rfft(c)))); x=np.roll(x,-int(round(s/1024*120/r*SR))); c=cykl(x,r)
+        return x,c/np.linalg.norm(c)
+    xi,por=obr(barwa(I[3],I[2],'i',I[0]),I[0],None); W={'g':[(I[0],xi,nat[0])],'z':[(I[0],xi,0)]}
+    for q,n in zip(G,nat): x,por=obr(barwa(q[3],q[2],'g',q[0]),q[0],por); W['g'].append((q[0],x,n)); y=Z[round(q[0])]; x,_=obr(barwa(y[3],y[2],'z',y[0]),y[0],por); W['z'].append((y[0],x,0))
+    P={}
+    for w,l in W.items():
+        L=[];out=[];t=0
+        for r,x,n in l:
+            m=int(round(len(x)*32000/SR)); x=resample(x,m); x*=.155*10**(n/20)/np.sqrt((x*x).mean()); x=np.where(abs(x)>.8,np.sign(x)*(.8+.17*np.tanh((abs(x)-.8)/.17)),x); z=np.r_[x[-640:],x,x[:640]]; out.append(z); L.append([round(r),round((t+640)/32000,5),round(m/32000,5)]); t+=len(z)
+        a=np.concatenate(out); wavfile.write(f'{wyj}/{nazwa}_{w}.wav',32000,(a*32767).astype('i2')); P[f'{nazwa}_{w}']=L
+    print(nazwa,len(G)+1,'pętli, narastanie dB',nat.round(1)); return P

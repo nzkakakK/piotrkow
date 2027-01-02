@@ -1,18 +1,18 @@
-// Silniki Imprezy STI i Mondeo MK5 z pętli nagranych co 400-450 obrotów. Subaru z symulatora silników (tools/dzwieki/symulator), Mondeo z nagrań (tools/dzwieki/subaru_ford.py, Freesound CC0).
+// Silniki Imprezy STI i Mondeo MK5 z pętli nagranych co 400-450 obrotów. Źródło: symulator silników (tools/dzwieki/symulator).
 // Osobne pętle pod gazem i przy zdjętym gazie, mieszane według obrotów i obciążenia z fizyki.
 import { clamp, lerp, sstep } from '../core.js';
 import { prywatnySilnik, prywatnyBank } from '../prywatne.js';
 /* g: nagrania pod gazem, z: bez gazu, [bank, udział]; gora: bank powyżej zakresu głównego; for: przesunięcie barwy (rezonans rury); bas: rezonans tłumika [Hz, dB]; jasno: granica filtra na zewnątrz [cicho, pełny gaz];
-   kab: to samo w kabinie; tur: [gwizd Hz, poziom, próg obrotów, narastanie 1/s]; upust: [poziom, czas]; gl: [jałowy, pełny gaz] */
+   kab: to samo w kabinie; tur: [gwizd Hz, poziom, próg obrotów, narastanie 1/s]; upust: [poziom, czas]; gl: [jałowy, pełny gaz]; nar: jak bardzo dźwięk otwiera się dopiero z doładowaniem */
 const S = {
   ej25: { g: 'ej25_g', z: 'ej25_z', bas: [92, 3], sr: [420, 0], jasno: [5200, 13000], kab: [750, 2700], tur: [5200, .35, .34, 1.9], upust: [.07, .30], dol: 0, gl: [1.0, 1.95] },
   s208: { g: 's208_g', z: 's208_z', bas: [118, .5], sr: [760, 0], jasno: [6000, 14000], kab: [850, 3200], tur: [6100, .45, .38, 2.5], upust: [.09, .26], dol: 0, gl: [1.05, 2.0] },
   fa20: { g: 'fa20_g', z: 'fa20_z', bas: [104, .5], sr: [520, 0], jasno: [5000, 12000], kab: [700, 2500], tur: [5600, .35, .27, 2.6], upust: [.06, .24], dol: 0, gl: [1.05, 2.0] },
-  eb240: { g: 'ecob', gora: ['turbo', 4300], z: 'benzyna', bas: [108, 3], sr: [620, -1.5], jasno: [1100, 5200], kab: [340, 1000], tur: [6400, .42, .25, 2.9], upust: [.055, .2], dol: .2, gl: [0.78, 1.95] },
-  eb160: { g: 'ecob', gora: ['benzyna', 4300], z: 'benzyna', bas: [132, 2], sr: [700, -2.5], jasno: [950, 4300], kab: [310, 880], tur: [6900, .3, .22, 3.3], upust: [.035, .17], dol: .13, gl: [0.75, 1.75] },
-  td150: { g: 'hdi', gora: ['diesel', 2400], z: 'hdi', bas: [84, 3], sr: [1500, -1.5], jasno: [2300, 4400], kab: [400, 900], tur: [7600, .55, .3, 2.5], upust: [.018, .16], dol: .18, gl: [1.0, 1.45] },
-  td210: { g: 'hdi', gora: ['diesel', 2400], z: 'hdi', bas: [76, 4.2], sr: [1350, -1], jasno: [2400, 5000], kab: [420, 1000], tur: [6800, .75, .26, 3.1], upust: [.022, .18], dol: .24, gl: [1.0, 1.5] },
-  hev: { g: 'benzyna', z: 'benzyna', bas: [120, 1.5], sr: [800, -3], jasno: [850, 3400], kab: [290, 760], tur: null, upust: [0, .1], dol: .1, gl: [0.68, 1.35] },
+  eb240: { g: 'eb_b_g', z: 'eb_b_z', bas: [108, 1], sr: [620, 1.5], jasno: [4800, 12000], kab: [750, 2800], tur: [6400, .7, .22, 2.3], upust: [.07, .2], dol: 0, nar: .45, gl: [1.0, 2.1] },
+  eb160: { g: 'eb_b_g', z: 'eb_b_z', bas: [132, -1], sr: [760, -1], jasno: [4200, 9500], kab: [650, 2200], tur: [6900, .5, .2, 2.8], upust: [.04, .17], dol: 0, nar: .35, gl: [.95, 1.85] },
+  td150: { g: 'td_b_g', z: 'td_b_z', bas: [84, 0], sr: [1500, 0], jasno: [4200, 9000], kab: [800, 2400], tur: [7600, .8, .22, 2.0], upust: [.018, .16], dol: 0, nar: .5, gl: [1.15, 2.0] },
+  td210: { g: 'td_b_g', z: 'td_b_z', bas: [76, 2.5], sr: [900, 1.5], jasno: [4400, 10000], kab: [850, 2700], tur: [6800, 1.1, .2, 2.5], upust: [.024, .18], dol: 0, nar: .45, gl: [1.15, 2.1] },
+  hev: { g: 'eb_b_g', z: 'eb_b_z', bas: [120, -1.5], sr: [800, -3], jasno: [3400, 7500], kab: [520, 1700], tur: null, upust: [0, .1], dol: 0, gl: [.8, 1.5] },
 };
 const PUB = new Set(Object.values(S).flatMap(q => [q.g, q.z, q.g2?.[0], q.gora?.[0]])), bankiK = K => [...new Set([K.g, K.z, K.g2?.[0], K.gora?.[0]].filter(Boolean))];
 /* nastawy prywatne nadpisują publiczne tylko wtedy, gdy wszystkie ich nagrania są na miejscu */
@@ -33,7 +33,7 @@ export function nagranie(c, out, szum, id, n, P, sp, bank) {
   const o1 = c.createOscillator(), o2 = c.createOscillator(), g1 = zysk(0), g2 = zysk(0); o1.connect(g1).connect(dolny); o2.connect(g2).connect(dolny); for (const o of [o1, o2]) { o.start(t0); zr.push(o); }
   /* turbo: wąski szum i ledwo słyszalny ton; upust: krótki podmuch */
   const sz = c.createBufferSource(); sz.buffer = szum || (() => { const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })(); sz.loop = true; sz.start(t0); zr.push(sz); const tf = filtr('bandpass', 5000, 9), tg = zysk(0), to = c.createOscillator(), tog = zysk(0), uf = filtr('bandpass', 2400, .9), ug = zysk(0), df = filtr('bandpass', 700, .8), dg = zysk(0); sz.connect(tf).connect(tg).connect(gl); to.connect(tog).connect(gl); to.start(t0); zr.push(to); sz.connect(uf).connect(ug).connect(gl); sz.connect(df).connect(dg).connect(wej);
-  let boost = 0, sg = 0, szm = false, ob = 0, koniec = false, bylo = 0;
+  let boost = 0, nar = 1, sg = 0, szm = false, ob = 0, koniec = false, bylo = 0;
   return { n, P, id, nagranie: true,
     set(rpm, gaz0, glos, kab, v, odz, tc, o, dt) {
       const w = clamp(rpm / sp.red, 0, 1.08), zm = o.shift > .02, dost = 1.36 * km / 1.36 * .7355 * clamp(w * 1.35, .18, 1); /* obciążenie: połowa z pedału, połowa z mocy, którą silnik naprawdę oddaje */ const moc = Number.isFinite(o.nkw) && o.gear ? clamp(o.nkw / dost, 0, 1) : gaz0, cel = zm ? 0 : sp.hyb ? gaz0 : clamp(gaz0 * .55 + moc * .45, 0, 1); ob += (cel - ob) * (1 - Math.exp(-dt * (cel > ob ? 14 : 18)));
@@ -41,10 +41,10 @@ export function nagranie(c, out, szum, id, n, P, sp, bank) {
       graj(G, rpm, gz * (G2 ? 1 - K.g2[1] : 1), tc); if (G2) graj(G2, rpm, gz * K.g2[1], tc); graj(Z, rpm, zz * (.82 + .25 * ham), tc);
       const f0 = rpm / 30, niski = K.dol * (.25 + .75 * ob) * sstep(7200, 2200, rpm); set(o1.frequency, f0, tc); set(o2.frequency, f0 / 2, tc); set(g1.gain, niski * .12, .05); set(g2.gain, id === 'ej25' || id === 's208' ? niski * .055 : 0, .05);
       /* doładowanie rośnie z gazem i obrotami, wygasa po odpuszczeniu */
-      if (K.tur) { const [tfz, tl, pr, na] = K.tur, cb = ob * sstep(pr * .55, pr * 1.5, w); boost += (cb - boost) * (1 - Math.exp(-dt * (cb > boost ? na : 5))); set(tf.frequency, tfz * (.42 + .72 * boost), .06); set(tg.gain, tl * .05 * boost ** 1.5 * (kab ? .8 : 1), .05); set(to.frequency, tfz * (.44 + .75 * boost), .06); set(tog.gain, tl * .0035 * boost ** 2, .06);
+      if (K.tur) { const [tfz, tl, pr, na] = K.tur, cb = ob * sstep(pr * .55, pr * 1.5, w); boost += (cb - boost) * (1 - Math.exp(-dt * (cb > boost ? na : 5))); nar = K.nar ? 1 - K.nar * ob * (1 - clamp(boost / Math.max(ob, .05), 0, 1)) : 1; set(tf.frequency, tfz * (.42 + .72 * boost), .06); set(tg.gain, tl * .05 * boost ** 1.5 * (kab ? .8 : 1), .05); set(to.frequency, tfz * (.44 + .75 * boost), .06); set(tog.gain, tl * .0035 * boost ** 2, .06);
         if (glos && bylo > .42 && (sg - gaz0 > .3 || zm && !szm)) { const t = c.currentTime, s = K.upust[0] * bylo * (kab ? .6 : 1); ug.gain.cancelScheduledValues(t); ug.gain.setTargetAtTime(s, t, .008); ug.gain.setTargetAtTime(0, t + .05, K.upust[1] * .4); uf.frequency.setTargetAtTime(tfz * .62, t, .01); uf.frequency.setTargetAtTime(tfz * .26, t + .03, K.upust[1] * .6); } bylo = boost; }
       /* dolot pod pełnym obciążeniem */ set(df.frequency, 420 + 900 * w, .06); set(dg.gain, diesel ? .02 * ob * w : .05 * ob * ob * w, .05);
-      const J = kab ? K.kab : K.jasno, otw = kab ? o.prezentacja?.otwarcie || 0 : 0; set(jas.frequency, lerp(J[0], J[1], clamp(.25 * w + .8 * ob, 0, 1)) * (.8 + .5 * w) * (1 + otw * 2.5), .06); set(bas.gain, K.bas[1] + (kab ? 3.5 : 0) + 1.5 * ob, .08);
-      set(gl.gain, glos * lerp(K.gl[0], K.gl[1], ob) * (.5 + .34 * w + .36 * ob) * (kab ? 1.25 : 1), .035); sg = gaz0; szm = zm; },
+      const J = kab ? K.kab : K.jasno, otw = kab ? o.prezentacja?.otwarcie || 0 : 0; set(jas.frequency, lerp(J[0], J[1], clamp(.25 * w + .8 * ob, 0, 1)) * (.8 + .5 * w) * (1 + otw * 2.5) * nar, .06); set(bas.gain, K.bas[1] + (kab ? 3.5 : 0) + 1.5 * ob, .08);
+      set(gl.gain, glos * lerp(K.gl[0], K.gl[1], ob) * (.5 + .34 * w + .36 * ob) * (kab ? 1.25 : 1) * (.35 + .65 * nar), .035); sg = gaz0; szm = zm; },
     stop() { if (koniec) return; koniec = true; set(gl.gain, 0, .04); for (const s of zr) s.stop(c.currentTime + .4); setTimeout(() => gl.disconnect(), 700); } };
 }

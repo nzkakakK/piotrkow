@@ -8,4 +8,4 @@ Symulator: https://github.com/kadaxo/engine-sim-community-ultimate (MIT, AngeThe
 
 - `petle.py`: pętle pod grę (zgodna faza zapłonów, 32 kHz), `subaru.py`: banki Subaru, `fordy.py`: warianty Forda do oceny.
 
-Stan 2.01.2027: Subaru w grze, zaakceptowane przez właściciela. Ford w próbach.
+Stan 2.01.2027: Subaru w grze, zaakceptowane przez właściciela. Ford: wariant B w grze (`fordy_gra.py`), w ocenie. `hdi.wav` w `assets/dzwieki` służy już tylko jako wzorzec barwy.
