@@ -29,9 +29,13 @@
   {
    "nr": 4,
    "co": "Ruch uliczny poza miastem: sygnalizatory dla pieszych, przejścia pod torami i podziemne"
+  },
+  {
+   "nr": 5,
+   "co": "Mapa: nanieść kolejne paczki zdjęć ulic od właściciela (czekamy na paczki)"
   }
  ],
- "nr": 4,
+ "nr": 5,
  "wiadomosci": [],
  "czytane": {},
  "dziennik": [

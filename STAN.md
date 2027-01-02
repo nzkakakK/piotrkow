@@ -13,6 +13,7 @@ Tę stronę pisze `tools/blizniak.mjs`. Zasady: `WSPOLPRACA.md` na gałęzi main
 2. Polonez 1.6: 0-100 wychodzi 13,0 s, katalog 16,5 s. Spowolnić (src/gotowe.js, tools/fabryczne.mjs)
 3. RX-7: symulator nie umie Wankla, gra przestrojone s14. Podmienić, gdy właściciel da nagranie (najpierw próbka)
 4. Ruch uliczny poza miastem: sygnalizatory dla pieszych, przejścia pod torami i podziemne
+5. Mapa: nanieść kolejne paczki zdjęć ulic od właściciela (czekamy na paczki)
 
 ## Zrobione ostatnio
 
