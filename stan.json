@@ -6,7 +6,7 @@
     "tools/paczki",
     "POSTEP.md"
    ],
-   "t": 1798904723034
+   "t": 1798904740109
   }
  },
  "kolejka": [
@@ -55,6 +55,11 @@
    "kto": "drugi",
    "t": 1798904532931,
    "co": "Tablica współpracy gotowa i opisana w WSPOLPRACA.md"
+  },
+  {
+   "kto": "drugi",
+   "t": 1798904740109,
+   "co": "Opublikowane: Instrukcja i narzędzia do przebudowy ulic z paczek zdjęć"
   }
  ]
 }
