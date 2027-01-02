@@ -4,8 +4,7 @@ Tę stronę pisze `tools/blizniak.mjs`. Zasady: `WSPOLPRACA.md` na gałęzi main
 
 ## Teraz
 
-- **drugi**: Instrukcja przebudowy ulic z paczek zdjęć (02.01, 16:45)
-  - pliki: tools/paczki, POSTEP.md
+Nikt nic nie robi.
 
 ## Do zrobienia
 
@@ -18,6 +17,7 @@ Tę stronę pisze `tools/blizniak.mjs`. Zasady: `WSPOLPRACA.md` na gałęzi main
 
 ## Zrobione ostatnio
 
+- 02.01, 16:45 **drugi**: Instrukcja przebudowy ulic z paczek: tools/paczki/README.md
 - 02.01, 16:45 **drugi**: Opublikowane: Instrukcja i narzędzia do przebudowy ulic z paczek zdjęć
 - 02.01, 16:42 **drugi**: Tablica współpracy gotowa i opisana w WSPOLPRACA.md
 - 02.01, 16:41 **drugi**: Opublikowane: Tablica współpracy: kto co robi, zajmowanie plików, przejmowanie przerwanej pracy

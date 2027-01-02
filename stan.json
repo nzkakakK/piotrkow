@@ -1,14 +1,5 @@
 {
- "zajete": {
-  "drugi": {
-   "co": "Instrukcja przebudowy ulic z paczek zdjęć",
-   "pliki": [
-    "tools/paczki",
-    "POSTEP.md"
-   ],
-   "t": 1798904740109
-  }
- },
+ "zajete": {},
  "kolejka": [
   {
    "nr": 1,
@@ -66,6 +57,11 @@
    "kto": "drugi",
    "t": 1798904740109,
    "co": "Opublikowane: Instrukcja i narzędzia do przebudowy ulic z paczek zdjęć"
+  },
+  {
+   "kto": "drugi",
+   "t": 1798904744359,
+   "co": "Instrukcja przebudowy ulic z paczek: tools/paczki/README.md"
   }
  ]
 }
