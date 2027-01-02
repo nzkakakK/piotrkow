@@ -24,9 +24,13 @@
   {
    "nr": 6,
    "co": "Lotnictwo: kolejne etapy planu z LOTNICTWO.md. Hol za samolotem odłożony decyzją właściciela"
+  },
+  {
+   "nr": 12,
+   "co": "Sprawdzić, czy w obecnej fizyce tylny napęd z ESP zarzuca na śliskim przy odjęciu gazu; jeśli tak, przenieść msr z robocze/pierwszy-osrodek (src/physics.js) i dodać próbę do tools/jazda.mjs"
   }
  ],
- "nr": 11,
+ "nr": 12,
  "wiadomosci": [
   {
    "nr": 7,

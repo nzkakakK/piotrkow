@@ -14,6 +14,7 @@ Nikt nic nie robi.
 4. Ruch uliczny poza miastem: sygnalizatory dla pieszych, przejścia pod torami i podziemne
 5. Mapa: nanieść kolejne paczki zdjęć ulic od właściciela (czekamy na paczki)
 6. Lotnictwo: kolejne etapy planu z LOTNICTWO.md. Hol za samolotem odłożony decyzją właściciela
+12. Sprawdzić, czy w obecnej fizyce tylny napęd z ESP zarzuca na śliskim przy odjęciu gazu; jeśli tak, przenieść msr z robocze/pierwszy-osrodek (src/physics.js) i dodać próbę do tools/jazda.mjs
 
 ## Zrobione ostatnio
 
