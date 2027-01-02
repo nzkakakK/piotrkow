@@ -1,5 +1,6 @@
 // Wspólne narzędzia: wczytywanie plików, jakość, uniformy świata i łatka materiałów (latarnie, mokro, śnieg, cienie przy ścianach)
 import * as T from 'three';
+import {SOCZEWKI} from './prezentacja/reflektory.js';
 import { OTOCZENIE_AUT } from './odbicia.js';
 import { BLASK } from './powloka.js';
 export { T };
@@ -155,14 +156,22 @@ const bezRamki = s => s.replace(/uniform\s+((?:highp|mediump|lowp)\s+)?(float|ve
 /* światła: 0–3 dwa kierunkowe, 4–7 reflektor, 8–10 półsfera */
 const swiatla = s => { if (!s.includes('#include <lights_pars_begin>')) return s; const zam = q => q.replace(/directionalLights\[ i \]/g, 'swK( UNROLLED_LOOP_INDEX )').replace(/spotLights\[ i \]/g, 'swR( UNROLLED_LOOP_INDEX )').replace(/hemisphereLights\[ i \]/g, 'swP( UNROLLED_LOOP_INDEX )');
   const p = zam(T.ShaderChunk.lights_pars_begin).replace(/uniform DirectionalLight directionalLights\[ NUM_DIR_LIGHTS \];/, 'DirectionalLight swK(int k){ return DirectionalLight(uSw[k*2].xyz,uSw[k*2+1].xyz); }').replace(/uniform SpotLight spotLights\[ NUM_SPOT_LIGHTS \];/, 'SpotLight swR(int k){ return SpotLight(uSw[4].xyz,uSw[5].xyz,uSw[6].xyz,uSw[4].w,uSw[5].w,uSw[6].w,uSw[7].x); }').replace(/uniform HemisphereLight hemisphereLights\[ NUM_HEMI_LIGHTS \];/, 'HemisphereLight swP(int k){ return HemisphereLight(uSw[8].xyz,uSw[9].xyz,uSw[10].xyz); }');
-  return s.replace('#include <lights_pars_begin>', p).replace('#include <lights_fragment_begin>', 'float widokSlonca = 1.;\n' + zam(oswietlenie)); };
+  return s.replace('#include <lights_pars_begin>', p + SOCZEWKI).replace('#include <lights_fragment_begin>', 'float widokSlonca = 1.;\n' + zam(oswietlenie).replace('getSpotLightInfo( spotLight,', 'projekcja( spotLight,')); };
 const zRamka = s => { s.vertexShader = bezRamki(s.vertexShader).replace('#include <common>', '#include <common>' + RAMKA); s.fragmentShader = swiatla(bezRamki(s.fragmentShader)).replace('#include <common>', '#include <common>' + RAMKA); for (const n of RAMS) delete s.uniforms[n]; };
 /* wysyła bufor przed każdym rysowaniem, jeśli coś się zmieniło */
 export function ramka(R, swiatlaSceny) {
   const gl = R.getContext(), n = 40 + NSW * 4, A = new Float32Array(n), B = new Float32Array(n).fill(NaN), b = gl.createBuffer(), v = new T.Vector3(), w = new T.Vector3(), f = R.render; gl.bindBuffer(gl.UNIFORM_BUFFER, b); gl.bufferData(gl.UNIFORM_BUFFER, A.byteLength, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, b);
   const wpisz = (sc, cam) => { let i = 0; for (const [t, k] of RAM) { const q = U[k]?.value; if (t === 'float') A[i++] = q; else if (t === 'vec3') { if (q.isColor) { A[i++] = q.r; A[i++] = q.g; A[i++] = q.b; } else { A[i++] = q.x; A[i++] = q.y; A[i++] = q.z; } } else if (t === 'vec4') { A[i++] = q.x; A[i++] = q.y; A[i++] = q.z; A[i++] = q.w; } else { A[i++] = q ? q.x : 0; A[i++] = q ? q.y : 0; } }
     const S = swiatlaSceny(); if (!cam.isCamera || sc !== S.scena) return; /* przebiegi efektów nie mają świateł */ if (!cam.parent && cam.matrixWorldAutoUpdate) cam.updateMatrixWorld(); const V = cam.matrixWorldInverse, pol = (o, l, s = 1) => { A[o] = l.r * s; A[o + 1] = l.g * s; A[o + 2] = l.b * s; }, kier = (o, l) => { v.setFromMatrixPosition(l.matrixWorld).sub(w.setFromMatrixPosition(l.target.matrixWorld)).transformDirection(V); v.toArray(A, o); };
-    S.kier.forEach((l, k) => { l.updateMatrixWorld(); l.target.updateMatrixWorld(); kier(40 + k * 8, l); pol(44 + k * 8, l.color, l.intensity); }); const r = S.refl; if (r) { r.updateMatrixWorld(); r.target.updateMatrixWorld(); v.setFromMatrixPosition(r.matrixWorld).applyMatrix4(V).toArray(A, 56); A[59] = r.distance; kier(60, r); A[63] = r.decay; pol(64, r.color, r.intensity); A[67] = Math.cos(r.angle); A[68] = Math.cos(r.angle * (1 - r.penumbra)); }
+    S.kier.forEach((l, k) => { l.updateMatrixWorld(); l.target.updateMatrixWorld(); kier(40 + k * 8, l); pol(44 + k * 8, l.color, l.intensity); }); const r = S.refl; if (r) { r.updateMatrixWorld(); r.target.updateMatrixWorld(); v.setFromMatrixPosition(r.matrixWorld).applyMatrix4(V).toArray(A, 56); A[59] = r.distance; kier(60, r); A[63] = r.decay; pol(64, r.color, r.intensity); A[67] = Math.cos(r.angle); A[68] = Math.cos(r.angle * (1 - r.penumbra));
+      const para=r.userData.para;
+      if(para && r.userData.auto){
+        A[69]=para.lewa; A[70]=para.prawa; A[71]=para.drogowe;
+        const m=V.elements;
+        for(let j=0;j<3;j++) A[84+j]=m[j]*para.x+m[j+8]*para.z;
+        A[87]=para.mgla;
+      }else A.fill(0,84,88);
+     }
     const h = S.polsf; if (h) { h.updateMatrixWorld(); v.setFromMatrixPosition(h.matrixWorld).transformDirection(V).toArray(A, 72); pol(76, h.color, h.intensity); pol(80, h.groundColor, h.intensity); } };
   R.render = function (sc, cam) { if (sc.userData.bezRamki) return f.call(this, sc, cam); wpisz(sc, cam); for (let i = 0; i < n; i++) if (A[i] !== B[i]) { B.set(A); gl.bindBuffer(gl.UNIFORM_BUFFER, b); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, A); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, b); break; } return f.call(this, sc, cam); };
 }

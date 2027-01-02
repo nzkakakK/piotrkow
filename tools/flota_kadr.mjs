@@ -53,6 +53,20 @@ function test(){
     const b=a[k];
     if(!b.isInstancedBufferAttribute || b.count!==1 || b.meshPerAttribute<auto.count)throw Error(k);
   }
-  return JSON.stringify({plasko,wzgorze,grupa:auto.count});
+  const grupa=auto.count;
+  U.uNight.value=1;
+  cam.position.set(10,10,0);
+  cam.lookAt(10,0,-10);
+  for(const [L,P] of [[0,1],[1,0],[1,1],[0,0]]){
+    f.begin(cam);
+    f.pool(0,-10,0,0,{lamp:(przod,strona)=>strona?P:L});
+    f.end();
+    R.render(scena,cam);
+    const plama=scena.children.find(o=>o.geometry?.attributes.aCzynne);
+    const stan=plama.geometry.attributes.aCzynne;
+    if(plama.count!==(L||P)||gl.getError()!==gl.NO_ERROR||
+       (plama.count && (stan.getX(0)!==L||stan.getY(0)!==P)))throw Error('Światła floty '+[L,P]);
+  }
+  return JSON.stringify({plasko,wzgorze,grupa});
 }
 try{document.body.textContent='OK '+test();}catch(e){document.body.textContent=e.stack;}

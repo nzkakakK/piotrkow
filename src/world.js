@@ -1,5 +1,5 @@
 import { indeksDrzew } from './indeksDrzew.js';
-import { naTrasie, kafleTrasy, rozgrzejGeometrie, rozgrzejKafle } from './plynnaTrasa.js';
+import { naTrasie, kafleTrasy, wyslijPartie, rozgrzejGeometrie, rozgrzejKafle } from './plynnaTrasa.js';
 import { przewody } from './przewody.js';
 import { materialBudynkow } from './materialBudynkow.js';
 import { zdarz } from './przyciecia.js';
@@ -10,7 +10,7 @@ import { createFirmy, firma } from './firmy.js';
 import { LAK, LAKY, LAKG, SYPF, SYPKIE, BRUK, lakU, lakH, drzewa } from './rosliny.js';
 import { T, U, patch, std, build, colMat, mat4, canvas, tex, loadTile, clamp, lerp, rng, NOISE, POKOJ } from './core.js';
 import { drape, drapeK, relH, relU, grade } from './teren.js';
-import { groundTextures, facadeTextures } from './textures.js'; import { createMapaLotu } from './mapaLotu.js'; import { createOkolice, ZAKRES } from './okolice.js'; import { loadSwiat } from './kafelTlo.js'; import { nrSwiata } from './swiatDane.js'; import { createSiec } from './siec.js'; import { OBRYSY } from './lotniskoPlan.js';
+import { groundTextures, facadeTextures } from './textures.js'; import { createMapaLotu } from './mapaLotu.js'; import { createOkolice, ZAKRES } from './okolice.js'; import { loadSwiat, wyprzedzenie } from './kafelTlo.js'; import { nrSwiata } from './swiatDane.js'; import { createSiec } from './siec.js'; import { OBRYSY } from './lotniskoPlan.js';
 import { createRules } from './drogi.js';
 const V = (x, y, z) => new T.Vector3(x, y, z), box = (w, h, d) => new T.BoxGeometry(w, h, d), cyl = (a, b, h, n = 10, o) => new T.CylinderGeometry(a, b, h, n, 1, o);
 const attr = (bin, C, o, n, k, norm) => new T.BufferAttribute(new C(bin.buf, bin.at + o, n * k), k, norm);
@@ -428,7 +428,19 @@ export function createWorld(D, Q) {
     setMask(C.i, C.j, 110); /* prawdziwa nawierzchnia już stoi: daleki teren znika od razu, inaczej przebijałby przez jezdnię aż do wczytania reszty kafla */
     if (owned.length) { /* budynki z własnym modelem (galeria, McDonald's) znikają z kafla razem z drzwiami i szyldem */ if (W.buildings) W.buildings = W.buildings.filter(p => { const q = p.slice(0, -1), c = q.reduce((s, v) => [s[0] + v[0] / q.length, s[1] + v[1] / q.length], [0, 0]); return !mine(...c); }); for (const k of ['doors', 'balconies']) if (W[k]) W[k] = W[k].filter(b => k === 'doors' ? !mine(b[0], b[1], 1.5) : !mine(b[0], b[2], 1.5)); if (W.labels) W.labels = W.labels.filter(l => !mine(l[1], l[2])); W.mall = null; }
     if (h.b.n) {
-      const b = h.b, g = new T.BufferGeometry(), p = new Int16Array(bin.buf, bin.at + b.p, b.n * 4), a = new Float32Array(b.n * 3), q = new Int8Array(bin.buf, bin.at + b.q, b.n * 4), n = new Float32Array(b.n * 3); for (let i = 0; i < b.n; i++) { if (i % 8000 === 7999) yield; for (let k = 0; k < 3; k++) { a[i * 3 + k] = p[i * 4 + k] / 50; n[i * 3 + k] = q[i * 4 + k] / 127; } } yield;
+      const b=h.b,g=new T.BufferGeometry();
+      let a=C.bud?.a,n=C.bud?.n;
+      C.bud=null;
+      // Kafle podmiejskie i poprzedni wątek z pamięci aplikacji.
+      if(!a){
+        a=new Float32Array(b.n*3);n=new Float32Array(b.n*3);
+        const p=new Int16Array(bin.buf,bin.at+b.p,b.n*4),q=new Int8Array(bin.buf,bin.at+b.q,b.n*4);
+        for(let i=0;i<b.n;i++){
+          if(i%8000===7999)yield;
+          for(let k=0;k<3;k++){a[i*3+k]=p[i*4+k]/50;n[i*3+k]=q[i*4+k]/127;}
+        }
+      }
+      yield;
       g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setAttribute('normal', new T.BufferAttribute(n, 3)); g.setAttribute('aUv', attr(bin, Int16Array, b.u, b.n, 2)); g.setAttribute('aInf', attr(bin, Uint8Array, b.f, b.n, 4)); const ix = attr(bin, b.w ? Uint32Array : Uint16Array, b.i, b.c, 1), I = ix.array, X = C.x0 + CELL / 2, Z = C.z0 + CELL / 2; for (const p of owned) { const xs = p.map(q => q[0]), zs = p.map(q => q[1]), x0 = Math.min(...xs) - 1.2, x1 = Math.max(...xs) + 1.2, z0 = Math.min(...zs) - 1.2, z1 = Math.max(...zs) + 1.2; if (x1 < C.x0 || z1 < C.z0 || x0 > C.x0 + CELL || z0 > C.z0 + CELL) continue; for (let i = 0; i < I.length; i += 3) { let x = 0, z = 0; for (let k = 0; k < 3; k++) { x += a[I[i + k] * 3] / 3; z += a[I[i + k] * 3 + 2] / 3; } x += X; z += Z; if (x > x0 && x < x1 && z > z0 && z < z1 && mine(x, z, 1)) I[i + 1] = I[i + 2] = I[i]; } yield; } g.setIndex(ix); const m = new T.Mesh(g, bm); m.position.set(C.x0 + CELL / 2, 0, C.z0 + CELL / 2); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; own(C, m); yield;
     }
     if (h.d) { // charakterystyczne budynki: siatka z barwą w wierzchołkach; alfa 40–200 to szyba świecąca nocą, 255 lampa
@@ -472,13 +484,19 @@ export function createWorld(D, Q) {
   const tar = new Map(); floors.push((x, z, y) => { if (!tar.size) return; for (const l of tar.values()) for (const [mx, mz, nx, nz, a0, a1, g, w0, w1, e, H] of l) { const dx = x - mx, dz = z - mz, b = dx * nx + dz * nz; if (b < -.1 || b > e + .3) continue; const a = dx * nz - dz * nx; if (b < g && a > a0 && a < a1 || b < 1 && a >= a1 - .1 && a < w1) return H; if (a > w0 && a < w1) return Math.max(0, H * (1 - (b - .8) / (e - .8))); } }); // tarasy i schody szeregówek
   const hooks = [{ add: (C, W) => { if (W.tarasy) tar.set(C.k, W.tarasy); }, del: C => tar.delete(C.k) }], RL = Q.cellR, queue = []; let loading = 0;
   const brak = new Set((GW.brak || []).map(q => q.join())), inR = (i, j) => !wMasce(i, j) ? !D.laboratorium && !!nrSwiata(i, j) : !brak.has(i + ',' + j) && i >= GW.i0 && j >= GW.j0 && i < GW.i0 + GW.ni && j < GW.j0 + GW.nj, cd = (i, j, x, z) => Math.hypot(Math.max(i * CELL - x, 0, x - (i + 1) * CELL), Math.max(j * CELL - z, 0, z - (j + 1) * CELL));
-  async function fetchCell(C) { loading++; try { if (!wMasce(C.i, C.j) && siec) { await siec.wez(); siec.przy(C.x0 + 200, C.z0 + 200, 250); if (cells.get(C.k) !== C) return; } const b = await (wMasce(C.i, C.j) ? loadTile(`data/c/${C.i}_${C.j}.bin`, TS, CELL) : loadSwiat(C.i, C.j, TS)); if (cells.get(C.k) !== C) return; Object.assign(C, b); C.st = 1; C.gen = make(C); queue.push(C); } catch (e) { console.warn('kafel', C.i, C.j, e.message); C.fail = performance.now(); C.st = -1; } finally { loading--; } }
+  const pomiar={ile:0,najdluzej:0,blisko:0};
+  const stanKafli=()=>`Mapa od startu gry · ukończone kafle w ruchu ${pomiar.ile}, najdłużej ${Math.round(pomiar.najdluzej)} ms, dojazdy na mniej niż 100 m przed wczytaniem ${pomiar.blisko}. W kolejce ${loading} pobrań, ${queue.length} kafli, ${czeka.length} obiektów.`;
+  const zapas=wyprzedzenie((i,j)=>loadTile(`data/c/${i}_${j}.bin`,TS,CELL));
+  async function fetchCell(C) { C.poczatek=performance.now(); loading++; try { if (!wMasce(C.i, C.j) && siec) { await siec.wez(); siec.przy(C.x0 + 200, C.z0 + 200, 250); if (cells.get(C.k) !== C) return; } const b = await (wMasce(C.i, C.j) ? zapas.wez(C.k,C.i,C.j) : loadSwiat(C.i, C.j, TS)); if (cells.get(C.k) !== C) return; Object.assign(C, b); C.st = 1; C.gen = make(C); queue.push(C); } catch (e) { console.warn('kafel', C.i, C.j, e.message); C.fail = performance.now(); C.st = -1; } finally { loading--; } }
   /* kafel znika z obrazu od razu, ale zwalnianie jego pamięci idzie po trochu: naraz potrafiło zatrzymać grę na 100 ms przy szybkiej jeździe */
   const smieci = []; function* sprzatnij(C) { const l = []; C.g.traverse(o => { if (o.isInstancedMesh) l.push(o); }); yield; let n = 0; for (const o of l) { o.dispose(); if (++n % 12 === 0) yield; } for (const o of C.own) { o.dispose?.(); if (++n % 12 === 0) yield; } for (const k of C.keys) { const q = cgrid.get(k)?.filter(o => o.own !== C); if (q?.length) cgrid.set(k, q); else cgrid.delete(k); if (++n % 60 === 0) yield; } }
   function drop(C, powoli) { cells.delete(C.k); if (C.neon) { neony.delete(C.neon); C.neon = null; } const q = queue.indexOf(C); if (q >= 0) queue.splice(q, 1); setMask(C.i, C.j, 0); if (powoli && C.st === 2) { /* znika dopiero, gdy daleki teren już go zakrył */ C.zg = performance.now(); gasnace.push(C); } else { root.remove(C.g); const g = sprzatnij(C); if (powoli) smieci.push(g); else while (!g.next().done); } if (C.on) for (const f of hooks) f.del?.(C); treeSys.touch(); }
   function want(x, z, r = RL, predkosc = 0, kat = 0) {
     const trasa=D.laboratorium && naTrasie(x,z);
     for(const C of cells.values()) {
+      if(predkosc && !C.spozniony && C.st>=0 && C.st<2 && cd(C.i,C.j,x,z)<100){
+        C.spozniony=true;pomiar.blisko++;zdarz('niegotowy kafel poniżej 100 m');
+      }
       const zaDaleko=trasa ? !kafleTrasy(C.i,C.j) : cd(C.i,C.j,x,z)>r+110;
       if(zaDaleko || (C.st<0 && performance.now()-C.fail>5000)){drop(C,true);break;}
     }
@@ -494,6 +512,21 @@ export function createWorld(D, Q) {
       const d=cd(i,j,x,z);
       if(trasa?kafleTrasy(i,j):d<=r)l.push([d,i,j]);
       else if(dystans && cd(i,j,px,pz)<=r)l.push([d,i,j]);
+    }
+    zapas.usunStare();
+    if(!l.length && !loading && Math.abs(dystans)>18){
+      // Drugie okno tylko dla kierunku jazdy. Dekodowanie kończy się
+      // przed przesunięciem okna czterech kolumn tekstur.
+      const krok=clamp(predkosc*8,-380,380);
+      const fx=x+krok*Math.cos(kat),fz=z-krok*Math.sin(kat);
+      const dalej=[];
+      for(let i=Math.floor((fx-r)/CELL);i<=Math.floor((fx+r)/CELL);i++)
+        for(let j=Math.floor((fz-r)/CELL);j<=Math.floor((fz+r)/CELL);j++){
+          if(!wMasce(i,j)||!inR(i,j)||cells.has(ck(i,j))||cd(i,j,fx,fz)>r)continue;
+          dalej.push([cd(i,j,px,pz)+.35*cd(i,j,fx,fz),i,j]);
+        }
+      dalej.sort((a,b)=>a[0]-b[0]);
+      for(const [,i,j] of dalej.slice(0,2))zapas.zamow(ck(i,j),i,j);
     }
     l.sort((a,b)=>a[0]-b[0]);
     for (const [, i, j] of l) { if (loading > 3) break; const C = { i, j, k: ck(i, j), x0: i * CELL, z0: j * CELL, st: 0, g: new T.Group(), culled: [], own: [], keys: new Set() }; C.g.matrixAutoUpdate = false; root.add(C.g); cells.set(C.k, C); fetchCell(C); } return l.length;
@@ -513,14 +546,29 @@ export function createWorld(D, Q) {
   const zamroz = C => { const g = C.g; g.updateMatrixWorld(true); g.updateMatrixWorld = () => {}; const dd = g.add; g.add = function (...a) { dd.apply(g, a); for (const o of a) o.updateMatrixWorld?.(true); return g; }; };
   const pump = ms => { const t = performance.now(), pilne = ms > 1e6; let wys = 0; while (smieci.length) { if (smieci[0].next().done) smieci.shift(); if (!pilne && performance.now() - t > ms * .4) break; }
     if (!pilne && performance.now() - t >= ms) return true;
+    let odlozone=0;
     while (czeka.length) { const q = czeka[0]; if (cells.get(q.C.k) !== q.C) { czeka.shift(); continue; } if (pilne) { q.p.add(q.o); czeka.shift(); continue; }
       if (q.nowy) { q.nowy = false; { const rt = ren.getRenderTarget(); ren.setRenderTarget(cel); proba.children = [q.o]; ren.compile(proba, D.cam, scene); proba.children = []; ren.setRenderTarget(rt); } /* czeka na wszystkie materiały obiektu, także te, które przed chwilą zaczął kompilować ktoś inny */ q.pr = q.ms.flatMap(m => [...wlasc.get(m).programs?.values() || []]); q.od = t; }
       else if (q.tx.length) { const x = q.tx.pop(); if (wlasc.get(x).__webglTexture === undefined) ren.initTexture(x); }
-      else if (q.pr?.some(p => !p.isReady()) && t - q.od < 6000) { czeka.push(czeka.shift()); break; }
+      else if (q.pr?.some(p => !p.isReady()) && t - q.od < 6000) { czeka.push(czeka.shift()); if(++odlozone>=czeka.length)break; }
       else if (q.pr?.some(p => !p.uzyty)) { /* pierwsze użycie programu odczytuje z karty listę jego danych: po jednym, zanim obiekt się pokaże */ const p = q.pr.find(p => !p.uzyty); p.uzyty = 1; p.getUniforms(); p.getAttributes(); }
       else if (wys > 0 && wys + q.b > 1.1e6) break;
-      else { wys += q.b; if (q.b > 6e5) zdarz('siatka ' + (q.b / 1e6).toFixed(1) + ' MB'); naKarte(q.o); q.p.add(q.o); czeka.shift(); }
+      else {
+        // Kilka małych siatek na jedno przełączenie celu WebGL.
+        const partia=[];
+        do{
+          const a=czeka[partia.length];
+          if(!a || a.C!==q.C || a.nowy || a.tx.length || (a!==q && (a.pr || wys+a.b>1.1e6)))break;
+          wys+=a.b;
+          partia.push(a.o);
+        }while(partia.length<8);
+        if(q.b>6e5)zdarz('siatka '+(q.b/1e6).toFixed(1)+' MB');
+        if(partia.length===1)naKarte(q.o);
+        else wyslijPartie(ren,zas,mini,D.cam,partia.filter(o=>o.isMesh&&!o.geometry.attributes.position?.isInterleavedBufferAttribute));
+        for(let i=0;i<partia.length;i++){const a=czeka.shift();a.p.add(a.o);}
+      }
       if (performance.now() - t > ms) return true; }
+    if(!pilne && czeka.length>64)return true;
     while (queue.length) {
       const C=queue[0];
       // Nie usuwaj dalekiego terenu ani brył, dopóki siatki, które je
@@ -529,11 +577,16 @@ export function createWorld(D, Q) {
       const krok=C.gen.next();
       C.czekaMaska=krok.value==="maska";
       if (!pilne) przygotuj(C);
-      if (krok.done) { zamroz(C); zdarz('kafel gotowy'); C.gen = null; C.st = 2; if (queue[0] === C) queue.shift(); } if (performance.now() - t > ms) return true; } return czeka.length > 0; };
+      if (krok.done) {
+        if(!pilne){
+          pomiar.ile++;
+          pomiar.najdluzej=Math.max(pomiar.najdluzej,performance.now()-C.poczatek);
+        }
+        zamroz(C); zdarz('kafel gotowy'); C.gen = null; C.st = 2; if (queue[0] === C) queue.shift(); } if (performance.now() - t > ms) return true; } return czeka.length > 0; };
   /* Kafle wzorcowe: razem zawierają każdy rodzaj materiału, jaki jest w mieście. Za ekranem wczytywania powstają na chwilę, ich programy się kompilują i zostają, a same kafle znikają. W czasie jazdy nic się już nie kompiluje */
   const przypnij = () => { for (const p of ren.info.programs) if (!p.stale) { p.stale = 1; p.usedTimes++; } };
   async function wzorce(L, cb) {
-    let nr = 0; for (let k = 0; k < L.length; k += 4) { const G = L.slice(k, k + 4).map(([i, j]) => ({ i, j, k: ck(i, j), x0: i * CELL, z0: j * CELL, st: 0, g: new T.Group(), culled: [], own: [], keys: new Set() })).filter(C => !cells.has(C.k)); await Promise.all(G.map(async C => { try { Object.assign(C, await loadTile(`data/c/${C.i}_${C.j}.bin`, TS, CELL)); C.ok = 1; } catch { /* bez tego kafla: jego materiały powstaną w swoim czasie */ } }));
+    let nr = 0; for (let k = 0; k < L.length; k += 4) { const G = L.slice(k, k + 4).map(([i, j]) => ({ i, j, k: ck(i, j), x0: i * CELL, z0: j * CELL, st: 0, g: new T.Group(), culled: [], own: [], keys: new Set() })).filter(C => !cells.has(C.k)); await Promise.all(G.map(async C => { try { Object.assign(C, await zapas.wez(C.k,C.i,C.j)); C.ok = 1; } catch { /* bez tego kafla: jego materiały powstaną w swoim czasie */ } }));
       for (const C of G) { if (!C.ok) continue; cells.set(C.k, C); try { const g = make(C); while (!g.next().done); const l = []; C.g.traverse(o => { if (o.material) for (const m of [o.material].flat()) if (nowaOdm(o, m)) l.push(o); }); if (l.length) { const rt = ren.getRenderTarget(); ren.setRenderTarget(cel); proba.children = [...new Set(l)].map(o => { const q = o.isInstancedMesh ? new T.InstancedMesh(o.geometry, o.material, 1) : o.isPoints ? new T.Points(o.geometry, o.material) : o.isLine ? new T.LineSegments(o.geometry, o.material) : new T.Mesh(o.geometry, o.material); if (o.instanceColor) q.instanceColor = o.instanceColor; q.receiveShadow = o.receiveShadow; return q; }); ren.compile(proba, D.cam, scene); proba.children = []; ren.setRenderTarget(rt); } przypnij(); } catch (e) { console.warn('wzorzec', C.i, C.j, e); } drop(C); cb?.(++nr, L.length); await new Promise(q => setTimeout(q, 0)); } }
   }
   async function ensure(x, z, r, cb) { for (;;) { const n = want(x, z, r); pump(1e9); if (!n && !loading && !queue.length) break; maska(9); cb?.(); await new Promise(q => setTimeout(q, 15)); } }
@@ -657,6 +710,6 @@ export function createWorld(D, Q) {
   const zgaszony=new T.Color(0);
 
   const wzor = (...g) => { for (const q of g) lamable.add(q); }; wzor(GB.l9, GB.l6, GB.l7, GB.l45, GB.l4, GB.post, GB.sgn, GB.stop, GB.stopSz, GB.bench, GB.bin);
-  return { mapaT, przed: this_.przed, elew, relief: relH, set cel(t) { cel = t; }, neony, wzor, takeTree: treeSys.take, polozTree: treeSys.poloz, smash: null, root, glob, woda, watT, cells, edges, adj, nodes: GW.nodes, at, near, surface, krawedzie: [], naKarte, grzejTrase: () => rozgrzejKafle(ren, zas, mini, D.cam, cells), grzejSiatki, nowaOdm, wzorce, przypnij, miekko: (x, z) => { const C = cellAt(x, z); if (!C?.lak) return 1; return C.lak[(clamp((z - C.z0) * 1.28 | 0, 0, 511) * 512 + clamp((x - C.x0) * 1.28 | 0, 0, 511)) * 2] > 152 ? 1 : .2; }, height, floors, decks, owned, floorAt, query, ray, segs, post, rules, hour: 12, marks: labels, bounds: GW.bounds, zakres: ZAKRES, wMiescie, get siec() { return siec; }, /* najbliższa droga wśród wczytanych kafli za miastem */ drogaObok: (x, z) => { let b = null, bd = 1e9; for (const C of cells.values()) for (const [k, w, f, p] of C.W?.drogi || []) for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], vx = p[i][0] - ax, vz = p[i][1] - az, l = vx * vx + vz * vz; if (l < 9) continue; const t = clamp(((x - ax) * vx + (z - az) * vz) / l, 0, 1), d = Math.hypot(ax + vx * t - x, az + vz * t - z); if (d < bd) { const q = Math.sqrt(l); bd = d; b = { x: ax + vx * t, z: az + vz * t, dx: vx / q, dz: vz / q, w, k, ow: f & 16, d }; } } return b; }, GW, inPoly, halo, inst, mesh, sign, sweep, metal, cm, szybaW, conc: null, set details(d) { det = d; }, hooks, want, pump, ensure, cellAt, grade, relH, cor: (x, z, y) => cor(x, z, y) ? CO : null, raster,
+  return { stanKafli, mapaT, przed: this_.przed, elew, relief: relH, set cel(t) { cel = t; }, neony, wzor, takeTree: treeSys.take, polozTree: treeSys.poloz, smash: null, root, glob, woda, watT, cells, edges, adj, nodes: GW.nodes, at, near, surface, krawedzie: [], naKarte, grzejTrase: () => rozgrzejKafle(ren, zas, mini, D.cam, cells), grzejSiatki, nowaOdm, wzorce, przypnij, miekko: (x, z) => { const C = cellAt(x, z); if (!C?.lak) return 1; return C.lak[(clamp((z - C.z0) * 1.28 | 0, 0, 511) * 512 + clamp((x - C.x0) * 1.28 | 0, 0, 511)) * 2] > 152 ? 1 : .2; }, height, floors, decks, owned, floorAt, query, ray, segs, post, rules, hour: 12, marks: labels, bounds: GW.bounds, zakres: ZAKRES, wMiescie, get siec() { return siec; }, /* najbliższa droga wśród wczytanych kafli za miastem */ drogaObok: (x, z) => { let b = null, bd = 1e9; for (const C of cells.values()) for (const [k, w, f, p] of C.W?.drogi || []) for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], vx = p[i][0] - ax, vz = p[i][1] - az, l = vx * vx + vz * vz; if (l < 9) continue; const t = clamp(((x - ax) * vx + (z - az) * vz) / l, 0, 1), d = Math.hypot(ax + vx * t - x, az + vz * t - z); if (d < bd) { const q = Math.sqrt(l); bd = d; b = { x: ax + vx * t, z: az + vz * t, dx: vx / q, dz: vz / q, w, k, ow: f & 16, d }; } } return b; }, GW, inPoly, halo, inst, mesh, sign, sweep, metal, cm, szybaW, conc: null, set details(d) { det = d; }, hooks, want, pump, ensure, cellAt, grade, relH, cor: (x, z, y) => cor(x, z, y) ? CO : null, raster,
     update(cam, t, force) { { const dt = clamp(t - (this.tM ?? t), 0, .1); this.tM = t; maska(force ? 9 : dt); ostra.krok(dt, cam); okolice.krok(dt, cam, cam.position.y > 60 || !wMiescie(cam.position.x, cam.position.z), cam.far); /* źdźbła i listki wokół gracza z lotu wyglądałyby jak ziarno pod szybowcem */ const wy = cam.position.y > (this.wyK ? 75 : 90); if (wy !== !!this.wyK) { this.wyK = wy; scene.traverse(o => { if (/^(listki|laka\d|grass|probs)/.test(o.material?.userData?.klucz || '')) { if (wy) { o.userData.wid = o.visible; o.visible = false; } else o.visible = o.userData.wid ?? o.visible; } }); } } U.uCam.value.copy(cam.position); poraRoku(U.uSnow.value); treeSys.update(cam, force || treeSys.stale); rules.update(t, this.hour); lampsUp(t); const L = haloM.opacity > .001; const px = cam.position.x, pz = cam.position.z, up = cam.position.y > 40 ? cam.position.y * .8 : 0, cl = l => { for (const [m, c, r, rc] of l) { const dx = c.x - px, dz = c.z - pz, q = r - up, d2 = dx * dx + dz * dz; m.visible = q > 0 && d2 < q * q; if (rc) m.castShadow = d2 < rc * rc; } }; /* zasięg widoczności co trzecią klatkę: w 50 ms nic nie zdąży się zbliżyć */ if (force || !(klc = (klc + 1) % 3)) { cl(glob.culled); for (const C of cells.values()) { cl(C.culled); if (C.pts) C.pts.visible = L; } } } };
 }

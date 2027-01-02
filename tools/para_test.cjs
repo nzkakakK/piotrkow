@@ -20,8 +20,11 @@ const js=require('esbuild').buildSync({entryPoints:[__dirname+(audio?'/para_audi
  if(process.env.KADRY)await p.evaluate(ids=>window.kadry=ids,process.env.KADRY.split(',').map(Number));
  await p.addScriptTag({content:js});
  if(audio){
-   const pcm=await p.evaluate(k=>window.probaAudio(k),k);
-   if(process.argv[2]!=='--audio')fs.writeFileSync(path.join(process.argv[2],k+'.pcm'),Buffer.from(pcm,'base64'));
+   const n=process.argv.includes('--gama')?(k==='mondeo5'?5:3):1;
+   for(let i=0;i<n;i++){
+   const pcm=await p.evaluate(([k,i])=>window.probaAudio(k,i),[k,i]);
+   if(process.argv[2]!=='--audio')fs.writeFileSync(path.join(process.argv[2],k+(i?'-'+i:'')+'.pcm'),Buffer.from(pcm,'base64'));
+   }
  }else await p.evaluate(k=>window.test(k),k);
  await p.close();
  }

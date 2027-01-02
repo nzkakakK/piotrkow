@@ -30,6 +30,16 @@ async function obraz(blob, n) {
   }
 }
 
+// Rozpakowanie pozycji i normalnych przenosimy do wątku kafli.
+function budynki({buf,at,head:{b}}){
+  if(!b?.n)return null;
+  const p=new Int16Array(buf,at+b.p,b.n*4),q=new Int8Array(buf,at+b.q,b.n*4);
+  const a=new Float32Array(b.n*3),n=new Float32Array(b.n*3);
+  for(let i=0;i<b.n;i++)for(let j=0;j<3;j++){
+    a[3*i+j]=p[4*i+j]/50;n[3*i+j]=q[4*i+j]/127;
+  }
+  return {a,n};
+}
 export async function daneKafla(url, n, bok) {
   const buf = await gz(url);
   const rozmiar = new DataView(buf).getUint32(0,true);
@@ -45,5 +55,5 @@ export async function daneKafla(url, n, bok) {
     lak[i*2]=q[i];
     lak[i*2+1]=q[m+i];
   }
-  return {bin,ids,light,lak,brzeg:shore(ids,n,bok),grunt:head.g.map(g=>geometria(bin,g))};
+  return {bin,ids,light,lak,bud:budynki(bin),brzeg:shore(ids,n,bok),grunt:head.g.map(g=>geometria(bin,g))};
 }

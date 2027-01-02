@@ -3,6 +3,7 @@ const {chromium}=require('playwright');
 const {createServer}=require('node:http');
 const {readFile}=require('node:fs/promises');
 const {join}=require('node:path');
+const pakiet=require('esbuild').buildSync({entryPoints:[join(__dirname,'../src/kafelTlo.js')],bundle:true,format:'esm',write:false,nodePaths:[join(__dirname,'node_modules')]}).outputFiles[0].text;
 const server=createServer(async(req,res)=>{
   if(req.url==='/'){res.setHeader('Content-Type','text/html');return res.end('<body></body>');}
   if(!/^\/(watek\.js|src\/kafel(Tlo|Dane)\.js|data\/c\/-?\d+_-?\d+\.bin)$/.test(req.url)){
@@ -10,6 +11,7 @@ const server=createServer(async(req,res)=>{
   }
   try{
     res.setHeader('Content-Type',req.url.endsWith('.js')?'application/javascript':'application/octet-stream');
+    if(req.url==='/src/kafelTlo.js')return res.end(pakiet);
     res.end(await readFile(join(__dirname,'..',req.url)));
   }catch{res.writeHead(404);res.end();}
 });
@@ -41,7 +43,7 @@ const server=createServer(async(req,res)=>{
       }
     }
     console.log(await p.evaluate(async()=>{
-      const {loadTile}=await import('/src/kafelTlo.js');
+      const {loadTile,wyprzedzenie}=await import('/src/kafelTlo.js');
       const {daneKafla}=await import('/src/kafelDane.js');
       const fetch0=window.fetch;
       let lokalne=0;
@@ -58,11 +60,16 @@ const server=createServer(async(req,res)=>{
         const a=wyniki[i],b=await daneKafla(pliki[i],512,400);
         for(const k of ['ids','light','lak','brzeg'])porownaj(a[k],b[k],k);
         if(JSON.stringify(a.bin.head)!==JSON.stringify(b.bin.head))throw Error('nagłówek');
+        for(const k of ['a','n'])porownaj(a.bud?.[k],b.bud?.[k],'bud.'+k);
         b.grunt.forEach((g,j)=>{
           for(const k of ['a','n','ix','la'])porownaj(a.grunt[j][k],g[k],k);
           if(a.grunt[j].ix.buffer!==a.bin.buf)throw Error('kopia indeksów');
         });
       }
+      let pobrano=0;
+      const kolejka=wyprzedzenie(async(i,j)=>{pobrano++;return i+j;});
+      kolejka.zamow(1,2,3);kolejka.zamow(1,2,3);kolejka.zamow(2,3,4);kolejka.zamow(3,5,6);
+      if(pobrano!==2||await kolejka.wez(1,2,3)!==5||pobrano!==2)throw Error('Limit lub powtórne wczytanie');
       window.Worker=undefined;
       const awaryjny=await import('/src/kafelTlo.js#bez');
       porownaj((await awaryjny.loadTile(pliki[0],512,400)).light,wyniki[0].light,'bez Worker');

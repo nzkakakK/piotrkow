@@ -2,6 +2,15 @@
 
 W garażu szukaj **Mondek MK5** (`mondeo5`) i **Impreska STI** (`wrxsti`). Starszy Mondek i Impreska WRX mają osobne identyfikatory. Przeróbki są autorską interpretacją przesłanych zdjęć. W projekcie nie ma kopii zdjęć z wyszukiwarki ani tekstur z innych gier.
 
+## Trzeci etap · osiem napędów i dwie lampy
+
+Wersja a2a5db8962. W garażu wybierz silnik i „Posłuchaj silnika”. Odsłuch odtwarza krótki przebieg obrotów bez jazdy. Podczas jazdy stan napędu pochodzi z symulacji.
+
+- `src/prezentacja/napedAudio.js` generuje własny rytm zapłonów, dolot, wydech, mechanikę i doładowanie. To synteza Web Audio. MK5 ma TDCi 150, Biturbo 210, EcoBoost 160 i 240 oraz hybrydę 187. Impreska ma boksery 300, S208 329 i WRX 268. Szczegółowe źródła działają przy pojeździe gracza. Ruch korzysta ze wspólnych próbek.
+- `src/main.js`, `src/audio.js` i `src/silniki.js` przekazują typ pojazdu, dane specyfikacji (w tym sp.d, idle, red), obroty, gaz, moc car.nkw w kW, bieg, zmianę biegu, stan napędu i kabiny. Gdy brakuje mocy, obciążenie wynika z gazu. Przy dodawaniu wariantu sprawdź dopasowanie w odmiana() i opis w odsluch.js. Symulacja pozostaje po stronie Claude’a.
+- `src/prezentacja/reflektory.js` i `src/core.js` wyliczają dwa rozkłady światła w jednym przebiegu, ze wspólną odpowiedzią materiału. Wejścia obejmują yaw, tryb lamp, długie, przeciwmgielne oraz dmg.lamp(1,0) dla lewej i dmg.lamp(1,1) dla prawej. W ruchu i przy uproszczonej projekcji src/vehicles.js używa dwóch kanałów jednej tekstury. Po ciemku sprawdź uszkodzenia najpierw pod ścianą, następnie na drodze.
+- `node tools/para_test.cjs /tmp/naped --audio --gama` zapisuje próby z przyspieszaniem, odpuszczeniem gazu i przejściem do kabiny. `sh tools/cienie.sh reflektory.mjs` sprawdza obraz WebGL przy dwóch orientacjach. `sh tools/cienie.sh flota_kadr.mjs` sprawdza też maski uszkodzeń floty.
+
 ## Drugi etap · materiały i detal z bliska
 
 Wersja da7fdd138e. Pozostają licencjonowane bryły bazowe i dotychczasowe sterowanie. W garażu wybierz pierwszy wariant felg. Inny zapisany wzór pozostaje bez zmian.
@@ -44,7 +53,7 @@ Oba modele korzystały z uniwersalnej deski w src/kabina.js. Brak osobnego kompl
 - `lakier.js`, `src/powloka.js`, `src/vehicles.js` i `src/traffic.js` integrują drobny relief, pył, ślady przetarć, ruch bocznych szyb i składanie lusterek z materiałami i instancjami. Lokalny detal i mipmapy pozwalają korzystać również z siatki bez pełnych UV. To uproszczony materiał gry. Osobne UV i mapy dla obu karoserii dodano w drugim etapie.
 - `osprzet.js`, `src/klosze.js` i `src/funkcje.js` odpowiadają za lewy wlew bez tradycyjnego korka w MK5, prawy z korkiem w STI, zawiasy, otwieranie paneli, obrysy lamp i ich barwy. Profil zmienia klosze i barwę istniejącej wiązki. Cztery opcje są stylizacjami, bez gwarancji zgodności z katalogiem konkretnego rocznika. Skrzydło STI jest stałe względem klapy.
 - `pakiet.js` obsługuje wycieraczki, pęknięcia w polu widzenia, otarcia spodu i cztery odłączane elementy wykończenia. Po przekroczeniu progów przesuwają się od aktualnego punktu montażu po animowanym łuku. Nie mają kolizji. Główne blachy, dach i odkształcenia nadal korzystają z systemu szkód gry. Brak osobnego podziału panelu oznacza pozostanie przy deformacji siatki.
-- `brzmienie.js`, `src/audio.js` i `src/profile.js` różnicują dolot, wydech, turbo i tłumienie po zamknięciu kabiny. Sześć współdzielonych źródeł pakietu obsługuje przekładnię, hamowanie, nawierzchnię, wycieraczki, stuki i przekaźnik kierunkowskazów. Silnik i efekty wypadków mają własny dotychczasowy miks. Próbki odsłuchowe powstają w Web Audio na podstawie zadanej sekwencji parametrów jazdy.
+- `brzmienie.js`, `src/audio.js` i `src/profile.js` różnicują dolot, wydech, turbo i tłumienie po zamknięciu kabiny. Sześć współdzielonych źródeł pakietu obsługuje przekładnię, hamowanie, nawierzchnię, wycieraczki, stuki i przekaźnik kierunkowskazów. Od trzeciego etapu silniki obu aut korzystają z modułu napedAudio.js.
 - `tools/para_*` odtwarzają sceny i audio. Do publikacji służą wynikowe app.js i sw.js.
 
 ## Kontrakt dla Claude’a

@@ -1,7 +1,7 @@
 // Ostra mapa z góry: kafle 800 m (0,78 m na piksel) doczytywane wokół lecącego i wtapiane w ogólną mapę miasta. Obie powstają z tych samych danych w tools/lotnicza.py, więc barwy są identyczne i zmienia się tylko ostrość.
 import { T, tex, damp } from './core.js';
 export function createMapaLotu(ren, Q, X0, Z0) {
-  const P = [], D = 800, R = Q.cellR >= 260 ? 2500 : Q.cellR >= 200 ? 1900 : 1300, pusta = new T.DataTexture(new Uint8Array([109, 122, 66, 255]), 1, 1); pusta.colorSpace = T.SRGBColorSpace; pusta.needsUpdate = true; let w = 0, lot = false;
+  const P = [], D = 800, R = Q.cellR >= 260 ? 2500 : Q.cellR >= 200 ? 1900 : 1300, pusta = new T.DataTexture(new Uint8Array([109, 122, 66, 255]), 1, 1); pusta.colorSpace = T.SRGBColorSpace; pusta.needsUpdate = true; let w = 0, lot = false, wygaszanie = false;
   const gotowe = [], kier = new T.Vector3();
   return { R, P,
     /* pole terenu i, j dostaje własną kopię materiału; program jest wspólny */
@@ -9,6 +9,8 @@ export function createMapaLotu(ren, Q, X0, Z0) {
     krok(dt, cam) {
       const {x,y,z} = cam.position;
       lot = y > (lot ? 48 : 65);
+      if(!lot&&!w&&!wygaszanie)return;
+      wygaszanie=false;
       cam.getWorldDirection(kier);
       let naj = null, nd = Infinity;
       const teraz = performance.now();
@@ -18,6 +20,7 @@ export function createMapaLotu(ren, Q, X0, Z0) {
         // Priorytet najbliższego pola, potem zdjęcia przed kamerą.
         p.potrzebne = lot && d < R+400;
         if (p.st === 2) {
+          wygaszanie=true;
           const cel = p.potrzebne ? Math.min(1,Math.max(0,(R+350-d)/570)) : 0;
           p.u.uOs.value = damp(p.u.uOs.value,cel,3,dt);
           if (!p.potrzebne && p.u.uOs.value < .01) {

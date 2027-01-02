@@ -23,7 +23,11 @@ export function createOkolice(o) {
   return { P, zakres: ZAKRES,
     /* wid: jak daleko sięga kamera */
     krok(dt, cam, lot, wid) { const { x, z } = cam.position, t = performance.now(); let naj = null, nd = 1e9; brak.length = 0;
-      for (const p of P) { const d = Math.hypot(Math.max(0, Math.abs(p.x - x) - TS / 2), Math.max(0, Math.abs(p.z - z) - TS / 2)), widac = d < wid; const bl = d < DOM + 200; if (widac && !(bl ? p.b : p.m)) brak.push([d, p, bl]); if (p.m) p.m.visible = widac && !(bl && p.b); if (p.b) p.b.visible = widac && (bl || !p.m); if (p.b && d > DOM + 6000) { root.remove(p.b); p.b.geometry.dispose(); p.b = null; } if (p.d) p.d.visible = d < DOM; p.potrz = lot && d < OST + 900;
+      for (const p of P) {
+        // Dalekie, nigdy niewczytane pola nie wymagają obliczania dystansu.
+        if(!p.st&&!p.b&&!p.m&&
+          (Math.abs(p.x-x)>Math.max(wid,OST)+TS/2||Math.abs(p.z-z)>Math.max(wid,OST)+TS/2))continue;
+        const d = Math.hypot(Math.max(0, Math.abs(p.x - x) - TS / 2), Math.max(0, Math.abs(p.z - z) - TS / 2)), widac = d < wid; const bl = d < DOM + 200; if (widac && !(bl ? p.b : p.m)) brak.push([d, p, bl]); if (p.m) p.m.visible = widac && !(bl && p.b); if (p.b) p.b.visible = widac && (bl || !p.m); if (p.b && d > DOM + 6000) { root.remove(p.b); p.b.geometry.dispose(); p.b = null; } if (p.d) p.d.visible = d < DOM; p.potrz = lot && d < OST + 900;
         if (p.st === 2) { p.u.uOs.value = damp(p.u.uOs.value, p.potrz ? Math.min(1, Math.max(0, (OST + 700 - d) / 900)) : 0, 2.6, dt); if (!p.potrz && p.u.uOs.value < .01) { p.u.uOs.value = 0; const q = p.u.tOs.value; p.u.tOs.value = pusta; q.dispose(); q.image.close?.(); if (p.d) { root.remove(p.d); p.d.geometry.dispose(); p.d = null; } p.st = 0; } }
         else if (!p.st && lot && d < OST && t > p.blad && d < nd) { naj = p; nd = d; } }
       /* teren: od najbliższego, najwyżej 3 ms na klatkę; pod samym szybowcem zawsze */ if (brak.length) { brak.sort((a, b) => a[0] - b[0]); for (const [d, p, bl] of brak) { if (d > (p.m ? 1 : 2500) && performance.now() - t > 3) break; siatka(p, bl ? G0 : G1); if (bl && p.m) p.m.visible = false; } }
