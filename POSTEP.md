@@ -32,6 +32,11 @@ Zasady ustalone z właścicielem, w tym podział na treści publiczne i prywatne
 - Zrobione: Lipowa 12-22, Źródlana 3-26; Rysia, Górna, Częstochowska 8-12 i początek Złotej; Aleje 3 Maja 1-13 i Pasaż Rudowskiego 1-7.
 - Plik poprawek zna też: `barwy` (sama barwa bloku), `typ` domu (block, kam, office), `nowe` (mały obiekt spoza mapy), `rodzajLatarni`, trawę po jednej stronie ulicy (`strona`). Płoty: 11 mur z kamienia, 12 mur z białych bloczków.
 
+## Treści prywatne (2.01.2027)
+
+- `src/prywatne.js`: klucz GitHuba z ustawień (osobny wpis `piotrkow-klucz`, nie trafia do zapisu gry) pobiera `dzwieki/` z prywatnego repozytorium `piotrkow-prywatne`. Opis plików jest w jego `README.md`. Bez klucza albo przy błędzie grają treści publiczne.
+- Test z udawanym GitHubem: `node tools/prywatne.cjs`.
+
 ## Subaru Impreza STI i Mondeo MK5: dźwięk z nagrań, dane fabryczne (2.01.2027)
 
 - Na prośbę właściciela synteza (`napedAudio.js`, `rzedowyMK5.js`) zastąpiona nagraniami prawdziwych aut: `tools/dzwieki/subaru_ford.py` wycina pętle z nagrań CC0, `src/prezentacja/nagrania.js` miesza je według obrotów i obciążenia (osobno pod gazem i bez gazu). Nie wracać do syntezy bez zgody właściciela.

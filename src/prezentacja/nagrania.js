@@ -1,6 +1,7 @@
 // Silniki Imprezy STI i Mondeo MK5 z nagrań prawdziwych aut (tools/dzwieki/subaru_ford.py, Freesound CC0). Osobne pętle pod gazem i przy zdjętym gazie,
 // mieszane według obrotów i obciążenia z fizyki; z generatora pochodzą tylko doładowanie, upust i cichy dół wydechu.
 import { clamp, lerp, sstep } from '../core.js';
+import { prywatnySilnik, prywatnyBank } from '../prywatne.js';
 /* g: nagrania pod gazem, z: bez gazu, [bank, udział]; gora: bank powyżej zakresu głównego; for: przesunięcie barwy (rezonans rury); bas: rezonans tłumika [Hz, dB]; jasno: granica filtra na zewnątrz [cicho, pełny gaz];
    kab: to samo w kabinie; tur: [gwizd Hz, poziom, próg obrotów, narastanie 1/s]; upust: [poziom, czas]; gl: [jałowy, pełny gaz] */
 const S = {
@@ -13,11 +14,14 @@ const S = {
   td210: { g: 'hdi', gora: ['diesel', 2400], z: 'hdi', bas: [76, 4.2], sr: [1350, -1], jasno: [2400, 5000], kab: [420, 1000], tur: [6800, .75, .26, 3.1], upust: [.022, .18], dol: .24, gl: [1.0, 1.5] },
   hev: { g: 'benzyna', z: 'benzyna', bas: [120, 1.5], sr: [800, -3], jasno: [850, 3400], kab: [290, 760], tur: null, upust: [0, .1], dol: .1, gl: [0.68, 1.35] },
 };
-export const BANKI = id => S[id] && [...new Set([S[id].g, S[id].z, S[id].g2?.[0], S[id].gora?.[0]].filter(Boolean))];
+const PUB = new Set(Object.values(S).flatMap(q => [q.g, q.z, q.g2?.[0], q.gora?.[0]])), bankiK = K => [...new Set([K.g, K.z, K.g2?.[0], K.gora?.[0]].filter(Boolean))];
+/* nastawy prywatne nadpisują publiczne tylko wtedy, gdy wszystkie ich nagrania są na miejscu */
+const nastawyS = id => { const p = prywatnySilnik(id); if (!p || !S[id]) return S[id]; const K = { ...S[id], ...p }; return bankiK(K).every(n => prywatnyBank(n) || PUB.has(n)) ? K : S[id]; };
+export const BANKI = id => S[id] && bankiK(nastawyS(id));
 export function odmiana(typ, opis) { if (typ === 'mondeo5') return /hybryda/.test(opis) ? 'hev' : /Biturbo/i.test(opis) ? 'td210' : /TDCi/.test(opis) ? 'td150' : /1\.5/.test(opis) ? 'eb160' : 'eb240'; if (typ === 'wrxsti') return /S208/.test(opis) ? 's208' : /2\.5/.test(opis) ? 'ej25' : 'fa20'; }
 /* bank(n) -> { buf, l: [[obroty, początek, długość]] } albo null, dopóki plik się nie wczyta; wtedy wynik też jest null */
 export function nagranie(c, out, szum, id, n, P, sp, bank) {
-  const K = S[id]; if (!K || BANKI(id).map(bank).some(b => !b)) return null; const zr = [], t0 = c.currentTime + .03, set = (p, v, t = .035) => p.setTargetAtTime(v, c.currentTime, t), zysk = (v = 0) => { const g = c.createGain(); g.gain.value = v; return g; }, filtr = (typ, f, q = .7, g = 0) => { const b = c.createBiquadFilter(); b.type = typ; b.frequency.value = f; b.Q.value = q; b.gain.value = g; return b; };
+  const K = nastawyS(id); if (!K || BANKI(id).map(bank).some(b => !b)) return null; const zr = [], t0 = c.currentTime + .03, set = (p, v, t = .035) => p.setTargetAtTime(v, c.currentTime, t), zysk = (v = 0) => { const g = c.createGain(); g.gain.value = v; return g; }, filtr = (typ, f, q = .7, g = 0) => { const b = c.createBiquadFilter(); b.type = typ; b.frequency.value = f; b.Q.value = q; b.gain.value = g; return b; };
   const km = sp.km || +(/(\d+) KM/.exec(sp.d || '') || [])[1] || 150, diesel = id.startsWith('td');
   /* łańcuch: nagrania -> rezonans tłumika -> barwa -> filtr kabiny lub odległości -> wyjście */
   const wej = zysk(1), bas = filtr('peaking', K.bas[0], 1.1, K.bas[1]), sr = filtr('peaking', K.sr[0], .9, K.sr[1]), dolny = filtr('highpass', 34, .6), jas = filtr('lowpass', 2000, .55), gl = zysk(0); wej.connect(bas).connect(sr).connect(dolny).connect(jas).connect(gl).connect(out);

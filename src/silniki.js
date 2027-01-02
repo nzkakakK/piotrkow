@@ -1,3 +1,4 @@
+import { prywatnyBank, naZmiane } from './prywatne.js';
 import { nagranie, odmiana } from './prezentacja/nagrania.js';
 // Silniki z nagrań: pętle dla kolejnych obrotów mieszane na bieżąco, turbo, strzały z wydechu, elektryk, przejeżdżające auta i opony
 import { clamp, damp, lerp, sstep } from './core.js';
@@ -12,8 +13,9 @@ const POZ = { b4: 1.1, evo: 1.1, v8: 1.2, v12: .85, r6: 1.1, v6: .95, v6d: 1, r3
 const PASY = [14, 30, 50, 72, 100, 140, 220]; // km/h, przy których auto w ruchu zmienia bieg
 export function createSilniki(c, wyj) {
   let spis = null; const banki = {}, S = {}, set = (p, v, t = .05) => p.setTargetAtTime(v, c.currentTime, t);
-  const wczytaj = async n => { spis ||= fetch('assets/dzwieki/spis.json').then(r => r.json()); const [q, b] = await Promise.all([spis, fetch(`assets/dzwieki/${n}.wav`).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b))]); return { buf: b, l: q[n] }; };
+  const wczytaj = async n => { const pr = prywatnyBank(n); if (pr) return { buf: await c.decodeAudioData(pr.b.slice(0)), l: pr.l }; spis ||= fetch('assets/dzwieki/spis.json').then(r => r.json()); const [q, b] = await Promise.all([spis, fetch(`assets/dzwieki/${n}.wav`).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b))]); return { buf: b, l: q[n] }; };
   const bank = n => { const b = banki[n]; if (b) return b.d; const q = banki[n] = { d: null }; q.p = wczytaj(n).then(d => { q.d = d; }).catch(() => { setTimeout(() => { delete banki[n]; }, 15000); }); return null; };
+  /* po połączeniu z prywatnym repozytorium (albo po usunięciu klucza) silnik gracza buduje się od nowa */ naZmiane(q => { if (q.s === 'czeka') return; for (const n in banki) delete banki[n]; odNowa = true; }); let odNowa = false;
   const wez = g => c.createGain ? Object.assign(c.createGain(), {}) : g, filtr = (t, f, q = .7) => { const b = c.createBiquadFilter(); b.type = t; b.frequency.value = f; b.Q.value = q; return b; }, zysk = v => { const g = wez(); g.gain.value = v; return g; };
   const petla = (buf, t0, d) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = t0; s.loopEnd = t0 + d; return s; };
   const szum = (() => { const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; })();
@@ -87,6 +89,7 @@ export function createSilniki(c, wyj) {
   return { blysk, bum, profil, nowy, raz, ciag, gotowe: czekaj, bank, stan: () => ({ me: me?.n || null, barwa:me?.id, ef: !!ef, ruch: M.filter(m => m.e).map(m => m.e.n) }),
     update(o, dt) {
       const sp = o.sp, n = sp ? rodzina(o.typ, sp.snd) : '', op = sp?.d || '', k = n && o.typ + n + op; if (k !== klucz) { klucz = k; me?.stop(); me = null; gra = false; pobud = 0; prR = null; odp = 0; szg=prG=wyp=bsh=pt=0;puscil=true;odt=0;ods=false; }
+      if (odNowa) { odNowa = false; me?.stop(); me = null; }
       if (sp && !me) {
         const id=odmiana(o.typ,op),P=profil(o.typ,op,n);
         me=id?nagranie(c,wyj,szum,id,n,P,sp,bank):nowy(n,wyj,P);

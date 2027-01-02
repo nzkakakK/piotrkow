@@ -13,7 +13,8 @@ Gra i repozytoria `piotrkow` oraz `piotrkow-mapa-N` są publiczne. Każdy plik, 
 5. W publicznym kodzie nie ma prywatnych plików ani ich fragmentów, także przerobionych. Prywatne repozytorium nie dostaje współpracowników i nie jest udostępniane dalej.
 6. Przy każdym pliku prywatnym zapisujemy w `ZRODLA.md` prywatnego repozytorium: skąd jest, czyje jest i od kogo przyszło.
 7. Nie pobieramy sami z serwisów, które tego zabraniają (np. YouTube). Najpierw szukamy źródeł z licencją. Gdy ich nie ma, podajemy właścicielowi linki, a on dostarcza plik na własny użytek.
-8. Prywatne miejsce nie jest na rzeczy, których nie wolno mieć w ogóle, ani na dane osobowe obcych osób.
+8. Google Street View i zdjęcia satelitarne Google: nie pobieramy ich i nie odtwarzamy z nich mapy, także prywatnie, bo zakazuje tego regulamin. Ulice robimy z nagrań właściciela, Mapillary i innych zdjęć na wolnej licencji oraz z danych GUGiK i OSM.
+9. Prywatne miejsce nie jest na rzeczy, których nie wolno mieć w ogóle, ani na dane osobowe obcych osób.
 
 ## Dźwięki silników
 
