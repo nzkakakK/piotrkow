@@ -1,14 +1,5 @@
 {
- "zajete": {
-  "drugi": {
-   "co": "Usunięcie zapisu o Street View",
-   "pliki": [
-    "ZASADY.md",
-    "tools/paczki/README.md"
-   ],
-   "t": 1798904839562
-  }
- },
+ "zajete": {},
  "kolejka": [
   {
    "nr": 1,
@@ -82,6 +73,11 @@
    "kto": "drugi",
    "t": 1798904839562,
    "co": "Opublikowane: Zasady i instrukcja paczek: usunięty zapis o Street View na prośbę właściciela"
+  },
+  {
+   "kto": "drugi",
+   "t": 1798904843852,
+   "co": "Usunięty zapis o Street View"
   }
  ]
 }

@@ -4,8 +4,7 @@ Tę stronę pisze `tools/blizniak.mjs`. Zasady: `WSPOLPRACA.md` na gałęzi main
 
 ## Teraz
 
-- **drugi**: Usunięcie zapisu o Street View (02.01, 16:47)
-  - pliki: ZASADY.md, tools/paczki/README.md
+Nikt nic nie robi.
 
 ## Do zrobienia
 
@@ -18,6 +17,7 @@ Tę stronę pisze `tools/blizniak.mjs`. Zasady: `WSPOLPRACA.md` na gałęzi main
 
 ## Zrobione ostatnio
 
+- 02.01, 16:47 **drugi**: Usunięty zapis o Street View
 - 02.01, 16:47 **drugi**: Opublikowane: Zasady i instrukcja paczek: usunięty zapis o Street View na prośbę właściciela
 - 02.01, 16:45 **drugi**: Instrukcja przebudowy ulic z paczek: tools/paczki/README.md
 - 02.01, 16:45 **drugi**: Opublikowane: Instrukcja i narzędzia do przebudowy ulic z paczek zdjęć
