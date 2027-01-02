@@ -34,6 +34,7 @@ Zasady ustalone z właścicielem, w tym podział na treści publiczne i prywatne
 
 ## Poprawki miasta z nagrań właściciela
 
+- Instrukcja krok po kroku i narzędzia: `tools/paczki/README.md`.
 - Właściciel nagrywa ulice, `klatki.html` pakuje klatki w ZIP. Obserwacje (piętra, dachy, barwy, płoty, latarnie, słupy, drzewa, brak chodnika) trafiają do `tools/poprawki/*.json`, a `sh tools/popraw.sh tools/poprawki/plik.json` nanosi je na gotowe kafle `data/c`. Samych zdjęć nie wkładamy do gry ani do repozytorium.
 - Nanoszenie jest jednorazowe (ślad `W.popr`). Po ponownym policzeniu kafla przez `kafel.py` trzeba je powtórzyć. Kafle 0_0, 0_1, 1_0 i 1_1 są chronione.
 - Nowe rodzaje płotów w `src/world.js`: 8 betonowe przęsła, 9 murowane słupki z pełnymi przęsłami, 10 ceglany mur. Szósta liczba płotu wybiera barwę.
