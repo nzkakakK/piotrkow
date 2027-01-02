@@ -13,7 +13,7 @@
     "tools/prywatne.cjs",
     "ZASADY.md"
    ],
-   "t": 1798905729990,
+   "t": 1798906136706,
    "notatka": "Warstwa map ze zdjęć: kod, narzędzia i test gotowe, zostaje sprawdzenie i publikacja"
   }
  },
@@ -119,6 +119,11 @@
    "kto": "drugi",
    "t": 1798904843852,
    "co": "Usunięty zapis o Street View"
+  },
+  {
+   "kto": "pierwszy",
+   "t": 1798906136706,
+   "co": "Opublikowane: Mapa ze zdjęć właściciela tylko z prywatnego repozytorium, publiczna bez tych poprawek"
   }
  ]
 }
