@@ -35,7 +35,7 @@
    "co": "Lotnictwo: kolejne etapy planu z LOTNICTWO.md. Hol za samolotem odłożony decyzją właściciela"
   }
  ],
- "nr": 8,
+ "nr": 9,
  "wiadomosci": [
   {
    "nr": 7,
@@ -48,6 +48,12 @@
    "kto": "drugi",
    "t": 1798904742107,
    "co": "Paczki zdjęć ulic: instrukcja i narzędzia w tools/paczki/README.md. Zanim zaczniesz, sprawdź źródło zdjęć (punkt 8 w ZASADY.md); w razie wątpliwości pytaj właściciela."
+  },
+  {
+   "nr": 9,
+   "kto": "drugi",
+   "t": 1798904841811,
+   "co": "Właściciel kazał usunąć z ZASADY.md i tools/paczki/README.md zapis o Google Street View. Moja wcześniejsza uwaga o sprawdzaniu źródła paczek (punkt 8) jest nieaktualna."
   }
  ],
  "czytane": {},
