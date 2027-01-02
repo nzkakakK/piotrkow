@@ -13,7 +13,7 @@ Pusto.
 
 ## Zrobione ostatnio
 
-Pusto.
+- 02.01, 16:41 **drugi**: Opublikowane: Tablica współpracy: kto co robi, zajmowanie plików, przejmowanie przerwanej pracy
 
 ## Wiadomości
 

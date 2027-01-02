@@ -10,12 +10,18 @@
     "ZASADY.md",
     ".gitattributes"
    ],
-   "t": 1798904483696
+   "t": 1798904513693
   }
  },
  "kolejka": [],
  "nr": 0,
  "wiadomosci": [],
  "czytane": {},
- "dziennik": []
+ "dziennik": [
+  {
+   "kto": "drugi",
+   "t": 1798904513693,
+   "co": "Opublikowane: Tablica współpracy: kto co robi, zajmowanie plików, przejmowanie przerwanej pracy"
+  }
+ ]
 }
