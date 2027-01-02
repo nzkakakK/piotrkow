@@ -1,0 +1,2 @@
+// Każdy odcinek sieci musi mieć tyle odległości, ile punktów: SKRYPT=dlugosci.mjs sh tools/audyt.sh. Gdy się nie zgadzają, start, ruch i nawigacja dostają puste pozycje
+import { edges, at } from './audyt_siec.mjs'; const z = edges.filter(e => e.s.length !== e.p.length || e.y && e.y.length !== e.p.length || !Number.isFinite(at(e, e.L * .7).x)); console.log('odcinków', edges.length, 'z błędną długością', z.length, 'km', (z.reduce((s, e) => s + (e.L || 0), 0) / 1000).toFixed(0)); process.exitCode = z.length ? 1 : 0;

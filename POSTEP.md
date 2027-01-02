@@ -41,6 +41,13 @@ Zasady ustalone z właścicielem, w tym podział na treści publiczne i prywatne
 - Nowe rodzaje płotów w `src/world.js`: 8 betonowe przęsła, 9 murowane słupki z pełnymi przęsłami, 10 ceglany mur. Szósta liczba płotu wybiera barwę.
 - Plik poprawek zna też: `barwy` (sama barwa bloku), `typ` domu (block, kam, office), `nowe` (mały obiekt spoza mapy), `rodzajLatarni`, trawę po jednej stronie ulicy (`strona`). Płoty: 11 mur z kamienia, 12 mur z białych bloczków.
 
+## Narzędzia do A1 i błąd długości dróg (2.01.2027)
+
+- **Naprawione:** 759 odcinków poza miastem (382 km), obok których przebiega wiadukt, miało zagęszczone punkty, a stare odległości. Start, przeniesienie, ruch i nawigacja dostawały tam puste pozycje. Poprawka w `src/siec.js`, kontrola: `SKRYPT=dlugosci.mjs sh tools/audyt.sh` (ma być 0).
+- Prywatne kafle działają też za miastem, a `mapa/zmiany.json` może usuwać i dodawać wiadukty (`nalozWiadukty` w `src/prywatne.js`).
+- Praca ze zdjęciami autostrady: `tools/paczki/README.md`, część o A1. Mapy A1 jeszcze nie poprawiano, właściciel dostarczy zdjęcia obu kierunków.
+- Znane już miejsca do sprawdzenia ze zdjęciami: km 334,24 (A1 powinna iść górą, w grze idzie dołem, a skarpa stoi na pasie), km 376,0 (stromy uskok w stronę Katowic), ok. 20 miejsc z przeszkodą na pasie i ok. 20 dróg poprzecznych, których nie ma w sieci.
+
 ## Zakładka „Gotowe modele” (2.01.2027)
 
 - Właściciel chce osobnej listy aut z modeli zewnętrznych autorów. Obecnych aut nie ruszać, nawet jeśli to ten sam model. Pierwsze dwa: `m3e46` i `supra80` (Lexyc16, CC BY-NC). Zbiór `GOTOWE` w `src/nowe.js`: osobna zakładka w menu, brak w ruchu ulicznym i w losowym doczytywaniu (`src/flota.js`).

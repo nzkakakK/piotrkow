@@ -36,8 +36,8 @@ export function loadTile(url,n,bok=400) {
 }
 /* kafel za miastem: budowany w wątku z danych wektorowych (swiatKafel.js) */
 let spis; const gotowyAdres = async (i, j) => { spis ??= fetch('data/w/gotowe.json').then(r => r.ok ? r.json() : null).catch(() => null); const s = await spis, a = Math.floor((i * 400 + 60000) / 3200), b = Math.floor((j * 400 + 28000) / 3200), k = s?.k[a + '_' + b]; return k === undefined ? null : new URL(`${s.baza[k]}${a}_${b}/${i}_${j}.bin`, document.baseURI).href; };
-export async function loadSwiat(i, j, n) {
-  const baza = new URL('data/', document.baseURI).href, gotowe = await gotowyAdres(i, j); if (w === undefined) w = uruchom(); if (!w) return daneSwiata(i, j, n, baza, gotowe);
+/* adres: kafel podany z góry, np. poprawiony ze zdjęć z prywatnego repozytorium */ export async function loadSwiat(i, j, n, adres) {
+  const baza = new URL('data/', document.baseURI).href, gotowe = adres || await gotowyAdres(i, j); if (w === undefined) w = uruchom(); if (!w) return daneSwiata(i, j, n, baza, gotowe);
   return new Promise((ok, zle) => { const k = ++nr; zadania.set(k, { ok, rezerwa: b => b && b !== 'wątek' ? zle(new Error(b)) : daneSwiata(i, j, n, baza, gotowe).then(ok, zle) }); try { w.postMessage({ i: k, swiat: { i, j, n, baza, gotowe } }); } catch { awaria(); } });
 }
 
