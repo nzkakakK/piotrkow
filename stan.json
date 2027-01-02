@@ -1,17 +1,5 @@
 {
- "zajete": {
-  "pierwszy": {
-   "co": "Narzędzia do A1 ze zdjęć: spis obiektów, przypisanie zdjęć do trasy, ujęcia z gry, kontrola przejezdności",
-   "pliki": [
-    "tools/paczki",
-    "tools/trasa_a1.mjs",
-    "tools/popraw.mjs",
-    "src/siec.js",
-    "src/prywatne.js"
-   ],
-   "t": 1798907749490
-  }
- },
+ "zajete": {},
  "kolejka": [
   {
    "nr": 1,
@@ -135,6 +123,11 @@
    "kto": "pierwszy",
    "t": 1798907749490,
    "co": "Opublikowane: Narzędzia do A1 ze zdjęć i naprawa pustych pozycji na 382 km dróg przy wiaduktach"
+  },
+  {
+   "kto": "pierwszy",
+   "t": 1798907835663,
+   "co": "Narzędzia do A1 ze zdjęć (tools/paczki/README.md, część o A1) i naprawa długości odcinków przy wiaduktach. Mapa A1 czeka na zdjęcia właściciela"
   }
  ]
 }

@@ -4,8 +4,7 @@ Tę stronę pisze `tools/blizniak.mjs`. Zasady: `WSPOLPRACA.md` na gałęzi main
 
 ## Teraz
 
-- **pierwszy**: Narzędzia do A1 ze zdjęć: spis obiektów, przypisanie zdjęć do trasy, ujęcia z gry, kontrola przejezdności (02.01, 17:35)
-  - pliki: tools/paczki, tools/trasa_a1.mjs, tools/popraw.mjs, src/siec.js, src/prywatne.js
+Nikt nic nie robi.
 
 ## Do zrobienia
 
@@ -19,6 +18,7 @@ Tę stronę pisze `tools/blizniak.mjs`. Zasady: `WSPOLPRACA.md` na gałęzi main
 
 ## Zrobione ostatnio
 
+- 02.01, 17:37 **pierwszy**: Narzędzia do A1 ze zdjęć (tools/paczki/README.md, część o A1) i naprawa długości odcinków przy wiaduktach. Mapa A1 czeka na zdjęcia właściciela
 - 02.01, 17:35 **pierwszy**: Opublikowane: Narzędzia do A1 ze zdjęć i naprawa pustych pozycji na 382 km dróg przy wiaduktach
 - 02.01, 17:10 **pierwszy**: Mapa ze zdjęć właściciela tylko w prywatnym repozytorium: kod, narzędzia, test tools/prywatna_mapa.cjs, zasady i instrukcja
 - 02.01, 17:08 **pierwszy**: Opublikowane: Mapa ze zdjęć właściciela tylko z prywatnego repozytorium, publiczna bez tych poprawek
