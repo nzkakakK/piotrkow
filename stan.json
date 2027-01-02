@@ -21,9 +21,13 @@
   {
    "nr": 2,
    "co": "Polonez 1.6: 0-100 wychodzi 13,0 s, katalog 16,5 s. Spowolnić (src/gotowe.js, tools/fabryczne.mjs)"
+  },
+  {
+   "nr": 3,
+   "co": "RX-7: symulator nie umie Wankla, gra przestrojone s14. Podmienić, gdy właściciel da nagranie (najpierw próbka)"
   }
  ],
- "nr": 2,
+ "nr": 3,
  "wiadomosci": [],
  "czytane": {},
  "dziennik": [
