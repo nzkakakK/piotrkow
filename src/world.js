@@ -8,6 +8,7 @@ import { nasyp } from './nasyp.js';
 import { createElewacje } from './elewacje.js';
 import { createFirmy, firma } from './firmy.js';
 import { LAK, LAKY, LAKG, SYPF, SYPKIE, BRUK, lakU, lakH, drzewa } from './rosliny.js';
+import { zPrywatnegoKafla } from './prywatne.js';
 import { T, U, patch, std, build, colMat, mat4, canvas, tex, loadTile, clamp, lerp, rng, NOISE, POKOJ } from './core.js';
 import { drape, drapeK, relH, relU, grade } from './teren.js';
 import { groundTextures, facadeTextures } from './textures.js'; import { createMapaLotu } from './mapaLotu.js'; import { createOkolice, ZAKRES } from './okolice.js'; import { loadSwiat, wyprzedzenie } from './kafelTlo.js'; import { nrSwiata } from './swiatDane.js'; import { createSiec } from './siec.js'; import { OBRYSY } from './lotniskoPlan.js';
@@ -486,7 +487,7 @@ export function createWorld(D, Q) {
   const brak = new Set((GW.brak || []).map(q => q.join())), zMiasta = (i, j) => wMasce(i, j) && !brak.has(i + ',' + j), /* narożne kafle prostokąta miasta pochodzą z mapy okolicy */ inR = (i, j) => !zMiasta(i, j) ? !D.laboratorium && !!nrSwiata(i, j) : i >= GW.i0 && j >= GW.j0 && i < GW.i0 + GW.ni && j < GW.j0 + GW.nj, cd = (i, j, x, z) => Math.hypot(Math.max(i * CELL - x, 0, x - (i + 1) * CELL), Math.max(j * CELL - z, 0, z - (j + 1) * CELL));
   const pomiar={ile:0,najdluzej:0,blisko:0};
   const stanKafli=()=>`Mapa od startu gry · ukończone kafle w ruchu ${pomiar.ile}, najdłużej ${Math.round(pomiar.najdluzej)} ms, dojazdy na mniej niż 100 m przed wczytaniem ${pomiar.blisko}. W kolejce ${loading} pobrań, ${queue.length} kafli, ${czeka.length} obiektów.`;
-  const zapas=wyprzedzenie((i,j)=>loadTile(`data/c/${i}_${j}.bin`,TS,CELL));
+  /* kafel poprawiony ze zdjęć właściciela (prywatne repozytorium) ma pierwszeństwo */ const zapas=wyprzedzenie(async (i,j)=>await zPrywatnegoKafla(i,j,u=>loadTile(u,TS,CELL)) || loadTile(`data/c/${i}_${j}.bin`,TS,CELL));
   async function fetchCell(C) { C.poczatek=performance.now(); loading++; try { if (!wMasce(C.i, C.j) && siec) { await siec.wez(); siec.przy(C.x0 + 200, C.z0 + 200, 250); if (cells.get(C.k) !== C) return; } const b = await (zMiasta(C.i, C.j) ? zapas.wez(C.k,C.i,C.j) : loadSwiat(C.i, C.j, TS)); if (cells.get(C.k) !== C) return; Object.assign(C, b); C.st = 1; C.gen = make(C); queue.push(C); } catch (e) { console.warn('kafel', C.i, C.j, e.message); C.fail = performance.now(); C.st = -1; } finally { loading--; } }
   /* kafel znika z obrazu od razu, ale zwalnianie jego pamięci idzie po trochu: naraz potrafiło zatrzymać grę na 100 ms przy szybkiej jeździe */
   const smieci = []; function* sprzatnij(C) { const l = []; C.g.traverse(o => { if (o.isInstancedMesh) l.push(o); }); yield; let n = 0; for (const o of l) { o.dispose(); if (++n % 12 === 0) yield; } for (const o of C.own) { o.dispose?.(); if (++n % 12 === 0) yield; } for (const k of C.keys) { const q = cgrid.get(k)?.filter(o => o.own !== C); if (q?.length) cgrid.set(k, q); else cgrid.delete(k); if (++n % 60 === 0) yield; } }

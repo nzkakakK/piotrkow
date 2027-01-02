@@ -14,7 +14,8 @@ Gra i repozytoria `piotrkow` oraz `piotrkow-mapa-N` są publiczne. Każdy plik, 
 6. Przy każdym pliku prywatnym zapisujemy w `ZRODLA.md` prywatnego repozytorium: skąd jest, czyje jest i od kogo przyszło.
 7. Nie pobieramy sami z serwisów, które tego zabraniają (np. YouTube). Najpierw szukamy źródeł z licencją. Gdy ich nie ma, podajemy właścicielowi linki, a on dostarcza plik na własny użytek.
 8. Ulice robimy z nagrań właściciela, Mapillary i innych zdjęć na wolnej licencji oraz z danych GUGiK i OSM.
-9. Prywatne miejsce nie jest na rzeczy, których nie wolno mieć w ogóle, ani na dane osobowe obcych osób.
+9. Mapa poprawiona na podstawie zdjęć i nagrań właściciela jest tylko w `piotrkow-prywatne` (`mapa/`): gotowe kafle i opisy poprawek. Publiczne `data/c` i `data/miasto.json.gz` zostają bez tych poprawek (decyzja właściciela, 2.01.2027).
+10. Prywatne miejsce nie jest na rzeczy, których nie wolno mieć w ogóle, ani na dane osobowe obcych osób.
 
 ## Dźwięki silników
 
