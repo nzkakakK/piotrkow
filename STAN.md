@@ -10,6 +10,7 @@ Tę stronę pisze `tools/blizniak.mjs`. Zasady: `WSPOLPRACA.md` na gałęzi main
 ## Do zrobienia
 
 1. Ocena właściciela: brzmienie 15 nowych aut (jeszcze nie słyszał). Poprawki po jego uwagach
+2. Polonez 1.6: 0-100 wychodzi 13,0 s, katalog 16,5 s. Spowolnić (src/gotowe.js, tools/fabryczne.mjs)
 
 ## Zrobione ostatnio
 

@@ -17,9 +17,13 @@
   {
    "nr": 1,
    "co": "Ocena właściciela: brzmienie 15 nowych aut (jeszcze nie słyszał). Poprawki po jego uwagach"
+  },
+  {
+   "nr": 2,
+   "co": "Polonez 1.6: 0-100 wychodzi 13,0 s, katalog 16,5 s. Spowolnić (src/gotowe.js, tools/fabryczne.mjs)"
   }
  ],
- "nr": 1,
+ "nr": 2,
  "wiadomosci": [],
  "czytane": {},
  "dziennik": [
