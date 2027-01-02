@@ -227,7 +227,7 @@ export class Car {
   bieg(h, wr, thr, brk, buks) {
     const S = this.sp, B = S.gears, g = this.gear, tj = S.tryby ? this.tryb : 1, b = this.bg ||= { gaz: 0, t: 9, kier: 0, przy: 0, nie: 0, ile: 0 };
     b.gaz = damp(b.gaz, thr, thr > b.gaz ? 6 : .9, h); b.t += h; if (b.ile > 0) b.ile -= h;
-    const q = b.gaz, up = lerp(S.red * [.38, .46, .62][tj], S.red * [.84, .93, .97][tj], q ** 1.3), dn = lerp(S.idle * (tj === 2 ? 2.1 : 1.45), S.red * (tj === 2 ? .58 : .5), q ** 2), kres = wr > S.red * Math.max(.95, [.84, .93, .97][tj]);
+    const q = b.gaz, up = Math.min(S.zmB || 1e9, lerp(S.red * [.38, .46, .62][tj], S.red * [.84, .93, .97][tj], q ** 1.3)), dn = lerp(S.idle * (tj === 2 ? 2.1 : 1.45), S.red * (tj === 2 ? .58 : S.zmB ? .42 : .5), q ** 2), kres = S.zmB && wr > S.zmB || wr > S.red * Math.max(.95, [.84, .93, .97][tj]);
     if (g < B.length && !(buks > .2) && wr > up && (kres || b.t > (b.kier < 0 ? 1.6 : .35) && wr * B[g] / B[g - 1] > dn * 1.12 && !(b.ile > 0 && g + 1 >= b.nie))) { this.gear++; this.shift = S.wolny; b.kier = 1; b.t = 0; b.przy = q; }
     else if (g > 1 && wr < dn && wr * B[g - 2] / B[g - 1] < up * .92) {
       const dlawi = wr < S.idle * 1.1, wdepniety = q - b.przy > .3; if (!(b.t > (b.kier > 0 ? 1.8 : .3) || dlawi || brk > .3 || wdepniety && b.t > .7)) return;

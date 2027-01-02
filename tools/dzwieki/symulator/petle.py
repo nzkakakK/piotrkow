@@ -21,7 +21,24 @@ def bank(src,g,wyj,nazwa,gi=None,gz=None):
             z=np.r_[x[-640:],x,x[:640]]; out.append(z); L.append([round(r),round((t+640)/32000,5),round(m/32000,5)]); t+=len(z)
         a=np.concatenate(out); wavfile.write(f'{wyj}/{nazwa}_{w}.wav',32000,(a*32767).astype('i2')); P[f'{nazwa}_{w}']=L; print(nazwa+'_'+w,len(L),'pętli',round(len(a)*2/1e6,2),'MB',[q[0] for q in L])
     return P
-def narost(src,wyj,nazwa,g,gi,gz,hf,resz=.45,sila=2.6,dolne=None,prog=0):
+PAS=np.array([20,150,300,1000,2000,5000,16000.])
+def uloz(X,r,n,pasma,maks,dwa,nier,rng):
+    # rozkłada energię: udziały pasm jak w pasma (%), pojedynczy rząd nie więcej niż maks, rząd 2 (zapłony) nie słabszy od 4 i mocniejszych, nierówność cylindrów nier
+    f=np.fft.rfftfreq(2*(len(X)-1),1/SR); cel=np.array(pasma)/100; sr=np.sqrt(PAS[1:]*PAS[:-1]); N=len(X)-1; o=np.arange(1,N//n)
+    if nier: # różnice między cylindrami: wstęgi co pół rzędu wokół mocnych rzędów
+        B=X.copy()
+        for d,w in ((1,nier),(2,nier*.7),(3,nier*.5)):
+            fi=rng.uniform(0,6.28); X[d*n:]+=w*B[:-d*n]*np.exp(1j*fi); X[:-d*n]+=w*B[d*n:]*np.exp(-1j*fi)
+    def rz(k): return slice(max(0,int((2*k-.25)*n)),int((2*k+.25)*n)+1)
+    for _ in range(14):
+        p=abs(X)**2; T=p.sum(); u=np.array([p[(f>=a)&(f<b)].sum() for a,b in zip(PAS,PAS[1:])])/T; d=np.clip(cel/np.maximum(u,1e-7),.02,50)**.25; X=X*np.exp(np.interp(np.log(np.maximum(f,1)),np.log(sr),np.log(d)))
+        p=abs(X)**2; T=p.sum(); e2=p[rz(2)].sum()
+        for k in range(1,41):
+            e=p[rz(k)].sum(); m=(dwa if k==2 else maks)*T
+            if k==4: m=min(m,max(e2*.55,.01*T))
+            if e>m: X[rz(k)]*=np.sqrt(m/e)
+    return X
+def narost(src,wyj,nazwa,g,gi,gz,hf,resz=.45,sila=2.6,dolne=None,prog=0,uk=None):
     """Bank z naturalnym wkręcaniem: szum przy niskich obrotach ściszony do resz, udział góry (>1,8 kHz) według hf(obroty) w %, głośność rośnie z obrotami jak w symulatorze (podzielona przez sila),
     pętle bez gazu w fazie pętli pod gazem. dolne: drugi eksport z gęstszym dołem do obrotów prog."""
     Q=[]
@@ -36,6 +53,8 @@ def narost(src,wyj,nazwa,g,gi,gz,hf,resz=.45,sila=2.6,dolne=None,prog=0):
         lp=q['loop']; x=wcz(d+'wav/'+q['name']+'.wav')[lp['start']:lp['start']+lp['length']]; X=np.fft.rfft(x); f=np.fft.rfftfreq(len(x),1/SR); X*=10**(np.interp(f,O.fo,{'i':gi,'g':g,'z':gz}[k])/20); X[f<32]=0
         if k!='i': # ton = wielokrotności pół obrotu, reszta to szum
             n=int(round(len(x)/(120/r*SR))); m=np.full(len(X),resz); m[::max(n,1)]=1; X*=m
+        if uk:
+            n=int(round(len(x)/(120/r*SR))); return np.fft.irfft(uloz(X,r,n,uk['pasma'](k,r),uk['maks'],uk['dwa'],0 if k=='i' else uk['nier'],np.random.default_rng(5)),len(x))
         wy=f>1800; sh=1/(1+np.exp(-(np.log2(np.maximum(f,1)/1800))*3)); cel=hf(r)/100
         if k!='z':
             for _ in range(6): p=abs(X)**2; u=p[wy].sum()/p.sum(); z=np.sqrt(cel/(1-cel)*(1-u)/max(u,1e-9)); X*=1+(z-1)*sh
@@ -51,6 +70,6 @@ def narost(src,wyj,nazwa,g,gi,gz,hf,resz=.45,sila=2.6,dolne=None,prog=0):
     for w,l in W.items():
         L=[];out=[];t=0
         for r,x,n in l:
-            m=int(round(len(x)*32000/SR)); x=resample(x,m); x*=.155*10**(n/20)/np.sqrt((x*x).mean()); x=np.where(abs(x)>.8,np.sign(x)*(.8+.17*np.tanh((abs(x)-.8)/.17)),x); z=np.r_[x[-640:],x,x[:640]]; out.append(z); L.append([round(r),round((t+640)/32000,5),round(m/32000,5)]); t+=len(z)
+            m=int(round(len(x)*32000/SR)); x=resample(x,m); x*=.155*10**(n/20)/np.sqrt((x*x).mean()); x=.42*np.tanh(x/.42); x*=.155*10**(n/20)/np.sqrt((x*x).mean()); z=np.r_[x[-640:],x,x[:640]]; out.append(z); L.append([round(r),round((t+640)/32000,5),round(m/32000,5)]); t+=len(z)
         a=np.concatenate(out); wavfile.write(f'{wyj}/{nazwa}_{w}.wav',32000,(a*32767).astype('i2')); P[f'{nazwa}_{w}']=L
     print(nazwa,len(G)+1,'pętli, narastanie dB',nat.round(1)); return P
