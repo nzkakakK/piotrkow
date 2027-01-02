@@ -122,6 +122,13 @@ for r in water: # rowy i strumyki idą pod węzłem przepustem
     if r['g'].geom_type.endswith('LineString') and r['g'].intersects(WEZLY): r['g'] = r['g'].difference(WEZLY.buffer(12))
 water = [r for r in water if not r['g'].is_empty]
 use = [r for r in use if not r['g'].is_empty]; land = [r for r in land if not r['g'].is_empty]; MJ.PUSTE.append(WEZLY.buffer(-1)) if isinstance(MJ.PUSTE, list) else setattr(MJ, 'PUSTE', list(MJ.PUSTE) + [WEZLY.buffer(-1)])
+# ośrodek doskonalenia jazdy za WORD-em: teren bez pól, krzaków i ścieżek, dojazd od Glinianej
+import osrodek as OSR
+for l_ in (use, land):
+    for r in l_:
+        if r['g'].intersects(OSR.OBSZAR): r['g'] = r['g'].buffer(0).difference(OSR.OBSZAR)
+use = [r for r in use if not r['g'].is_empty]; land = [r for r in land if not r['g'].is_empty]; MJ.PUSTE.append(OSR.OBSZAR.buffer(1)); foots = [e for e in foots if not e['g'].intersects(OSR.TEREN)]; edges = [e for e in edges if e['cl'] not in ('service', 'track') or not e['g'].intersects(OSR.TEREN)]
+edges.append(dict(a=node('osr0', Point(OSR.O['dojazd'][0])), b=node('osr1', Point(OSR.O['dojazd'][-1])), cl='service', sub=None, w=6.4, ow=False, n=None, g=OSR.DOJAZD, rb=False, deny=False, sid='osr', lim=20, surf=[], tun=False))
 # place magazynów: przejazdy szerokie na ciągnik z naczepą, bez domków z błędnych danych na placach
 MAGJ = json.load(open(os.path.join(HERE, '..', 'src', 'magazyny.json'))); MAGL = unary_union([LineString(t['p']) for t in MAGJ['tory'].values()]); MAGB = [(p[1], p[2]) for p in MAGJ['bramy']]
 MAGP = unary_union([MAGL.buffer(6)] + [Polygon([d['a'], d['b'], (d['b'][0] + 24 * nx_, d['b'][1] + 24 * nz_), (d['a'][0] + 24 * nx_, d['a'][1] + 24 * nz_)]) for d in MAGJ['docki'] for L_ in [math.dist(d['a'], d['b'])] for nx_, nz_ in [(-(d['b'][1] - d['a'][1]) / L_, (d['b'][0] - d['a'][0]) / L_)]])

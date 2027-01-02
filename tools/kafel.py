@@ -327,6 +327,12 @@ RYN_ = lambda c: math.hypot(c.x - 2364, c.y - 975) < 270 # stare miasto ma włas
 bk_ = [(e, 1 if e['n'] == 'Liściasta' else 3) for e in drive + serv if 'paving_stones' in e['surf'] or e['n'] == 'Liściasta']; bk_ = [(e, k) for e, k in bk_ if e['g'].intersects(BIG) and not RYN_(e['g'].centroid)]
 BRJ = {k: unary_union([e['g'].buffer(e['w'] / 2 + .6, cap_style='flat') for e, q in bk_ if q == k] or [Polygon()]) for k in (1, 3)}; BRJ[3] = BRJ[3].difference(BRJ[1])
 cho_ = lambda e: 2 if e['n'] == 'Liściasta' else (2, 4, 0, 4, 2)[sum(map(ord, e['n'] or 'x')) % 5]
+import osrodek as OSR
+if OSR.TEREN.intersects(BIG): # plac i tor ośrodka jazdy: jednolity asfalt, reszta terenu to krótka trawa
+    A_ = OSR.ASFALT.intersection(DOM)
+    for n_ in list(layers):
+        if not layers[n_].is_empty and layers[n_].intersects(OSR.TEREN): layers[n_] = pg(layers[n_].difference(OSR.TEREN if n_ not in ('asphalt', 'svc') else A_))
+    layers['svc'] = pg(unary_union([layers['svc'], A_])); layers['grass'] = pg(unary_union([layers['grass'], OSR.TEREN.intersection(DOM).difference(unary_union([layers['svc'], layers['asphalt']]))]))
 BRC = {k: unary_union([e['g'].buffer(11 if e['n'] == 'Liściasta' else e['w'] / 2 + 5, cap_style='flat') for e in drive if e['cl'] in ('residential', 'living_street', 'unclassified') and e['g'].intersects(BIG) and not RYN_(e['g'].centroid) and cho_(e) == k] or [Polygon()]) for k in (2, 4)}; BRC[4] = BRC[4].difference(BRC[2])
 def brukuj(n, g):
     B_ = BRJ if n in ('asphalt', 'svc') else BRC if n == 'paving' else {}; o = []

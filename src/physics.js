@@ -3,7 +3,7 @@ import { clamp, lerp, sstep, damp, wrap } from './core.js';
 import { Damage, BR } from './szkody.js';
 import { NOWE, KLASA, WYMIARY } from './nowe.js';
 import { JAZDA, TRYBY, NAW, OPONY, krzywa, przyczepnosc, grzej, tarcza } from './opony.js';
-export { JAZDA, OPONY };
+export { JAZDA, OPONY, NAW };
 const G = 9.81;
 // moment [Nm] w funkcji obrotów
 const curve = pts => r => { if (r <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (r < pts[i][0]) return lerp(pts[i - 1][1], pts[i][1], (r - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0])); return 0; };
@@ -239,7 +239,8 @@ export class Car {
     /* kontrola trakcji: zmniejsza moment silnika, gdy koła napędzane uciekają */
     { let mx = 0; for (const i of drv) mx = Math.max(mx, (Math.abs(W[i].om) * R - Math.hypot(this.u - this.w * W[i].y, this.v + this.w * W[i].x)) / Math.max(v, 2.5) / W[i].kp); const cel = sport ? 1.9 : 1.15; if (this.bezEsp || thr < .03) this.tc = Math.min(1, this.tc + h * 5); else this.tc = clamp(this.tc + (mx > cel ? -(mx - cel) * 7 : (cel - mx) * 2.4) * h, .06, 1); }
     /* napęd: zwykły mechanizm daje obu kołom tyle samo, więc koło na lodzie zabiera siłę drugiemu; szpera i sprzęgło napędu 4×4 przekazują część tam, gdzie jest oparcie */
-    const Tc = Tw * (Te > 0 ? this.tc * gaz : 1), IeW = this.shift > 0 || this.gear === 0 || hb ? 0 : (S.elek ? .035 : S.big ? 1.1 : .1) * ratio * ratio / nD * (1 - .75 * Math.min(1, brk)), sr = om, wsp = (S.szp ? 90 : 9) * (S.big ? 6 : 1), gr = (S.szp ? .42 : .05) * Math.abs(Tc * nD) + (S.szp ? 60 : 12);
+    /* hamowanie silnikiem na śliskim potrafi zerwać oś napędzaną: system dodaje wtedy odrobinę gazu */ { let mn = 0; for (const i of drv) mn = Math.min(mn, (Math.abs(W[i].om) * R - Math.hypot(this.u - this.w * W[i].y, this.v + this.w * W[i].x)) / Math.max(v, 2.5) / W[i].kp); this.msr = this.bezEsp || S.bezAbs || Te >= 0 ? 1 : clamp((this.msr ?? 1) + (mn < -.45 ? (mn + .45) * 14 : 2) * h, .02, 1); }
+    const Tc = Tw * (Te > 0 ? this.tc * gaz : this.msr), IeW = this.shift > 0 || this.gear === 0 || hb ? 0 : (S.elek ? .035 : S.big ? 1.1 : .1) * ratio * ratio / nD * (1 - .75 * Math.min(1, brk)), sr = om, wsp = (S.szp ? 90 : 9) * (S.big ? 6 : 1), gr = (S.szp ? .42 : .05) * Math.abs(Tc * nD) + (S.szp ? 60 : 12);
     const szok = this.szok = Math.max(0, (this.szok || 0) - h), Hm = S.m * G * (S.big ? .95 : S.bezAbs ? 1.12 : 1.38), tl = this.tlo ?? 18, absOn = !this.bezAbs && !hb; let tylMin = 1; if (absOn) { tylMin = Math.min(W[2].pb, W[3].pb); }
     for (let i = 0; i < 4; i++) {
       const w = W[i], nap = drv.includes(i), ui = this.u - this.w * w.y, vi = this.v + this.w * w.x, c = w.front ? cs : cs2, s = w.front ? sn : sn2, uw = ui * c + vi * s, vw = -ui * s + vi * c, au = Math.abs(uw), ref = Math.max(au, 1.6);
