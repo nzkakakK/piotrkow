@@ -1,5 +1,17 @@
 {
- "zajete": {},
+ "zajete": {
+  "pierwszy": {
+   "co": "Narzędzia do A1 ze zdjęć: spis obiektów, przypisanie zdjęć do trasy, ujęcia z gry, kontrola przejezdności",
+   "pliki": [
+    "tools/paczki",
+    "tools/trasa_a1.mjs",
+    "tools/popraw.mjs",
+    "src/siec.js",
+    "src/prywatne.js"
+   ],
+   "t": 1798906397761
+  }
+ },
  "kolejka": [
   {
    "nr": 1,

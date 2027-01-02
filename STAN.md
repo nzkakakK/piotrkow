@@ -4,7 +4,8 @@ Tę stronę pisze `tools/blizniak.mjs`. Zasady: `WSPOLPRACA.md` na gałęzi main
 
 ## Teraz
 
-Nikt nic nie robi.
+- **pierwszy**: Narzędzia do A1 ze zdjęć: spis obiektów, przypisanie zdjęć do trasy, ujęcia z gry, kontrola przejezdności (02.01, 17:13)
+  - pliki: tools/paczki, tools/trasa_a1.mjs, tools/popraw.mjs, src/siec.js, src/prywatne.js
 
 ## Do zrobienia
 
