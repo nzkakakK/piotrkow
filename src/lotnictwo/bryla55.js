@@ -53,13 +53,39 @@ export function kadlub(g, grupa, siatka, szk) {
     ind = dol.index.array,
     p = dol.attributes.position,
     I = [];
-  for (let i = 0; i < ind.length; i += 3) {
-    const j = ind[i];
-    const x = (p.getX(j) + p.getX(ind[i + 1]) + p.getX(ind[i + 2])) / 3;
-    const z = (p.getZ(j) + p.getZ(ind[i + 1]) + p.getZ(ind[i + 2])) / 3;
-    if (x > -0.402 && x < 0.149 && p.getY(j) < -0.275 && Math.abs(z) < 0.106) continue;
-    I.push(ind[i], ind[i + 1], ind[i + 2]);
+  // Dno ma 48 segmentów na półobwodzie i 6 rzędów między przekrojami.
+  // Wydzielamy kompletne czworokąty i zachowujemy wspólne normalne na brzegach.
+  const od = 42,
+    doRzedu = 51,
+    pol = 6;
+  for (let i = 0; i < ind.length; i += 6) {
+    const r = Math.floor(i / (6 * 48)),
+      j = (i / 6) % 48;
+    if (r >= od && r < doRzedu && j >= 24 - pol && j < 24 + pol) continue;
+    for (let k = 0; k < 6; k++) I.push(ind[i + k]);
   }
+  const pokrywy = [-1, 1].map((s) => {
+    const indeks = (i, j) => (od + i) * 49 + 24 + (s < 0 ? -pol : 0) + j;
+    const punkt = (i, j) => new T.Vector3().fromBufferAttribute(p, indeks(i, j));
+    const zawias = s < 0 ? 0 : pol,
+      n = doRzedu - od;
+    const a = punkt(0, zawias),
+      os = a.clone().sub(punkt(n, zawias)).normalize();
+    const powierzchnia = siatkaUV(
+      n,
+      pol,
+      (u, v) =>
+        punkt(Math.round(u * n), Math.round(v * pol))
+          .sub(a)
+          .toArray(),
+      true,
+    );
+    for (let i = 0; i <= n; i++)
+      for (let j = 0; j <= pol; j++) {
+        powierzchnia.attributes.normal.copyAt(i * (pol + 1) + j, dol.attributes.normal, indeks(i, j));
+      }
+    return { powierzchnia, a, os };
+  });
   dol.setIndex(I);
   const L = [dol, bryla(0, przod, 0, PI), bryla(tyl, 16, 0, PI)].map((o) => [o, null, bialy, 1]);
   L.push(
@@ -189,10 +215,10 @@ export function kadlub(g, grupa, siatka, szk) {
       ctx.fillText('SZD–55–1', 512, 130);
     },
   );
-  return { osl, oslG: os, ok, szyber };
+  return { osl, oslG: os, ok, szyber, pokrywy };
 }
 
-export function podwozie(g, grupa, siatka) {
+export function podwozie(g, grupa, siatka, pokrywy) {
   const [KG, KO] = D.podwozie.kola,
     rk = 0.19,
     ro = 0.085,
@@ -224,7 +250,7 @@ export function podwozie(g, grupa, siatka) {
     siatka(L, q, 'Opona i piasta');
   }
   const wid = [],
-    stale = [[box(0.54, 0.02, 0.204), M(-0.123, -0.266, 0), granat]];
+    stale = [[box(0.51, 0.02, 0.193), M(-0.115, -0.234, 0), granat]];
   const klap = [-1, 1].map((s) => {
     wid.push(
       [
@@ -241,31 +267,22 @@ export function podwozie(g, grupa, siatka) {
       ],
       [cyl(0.025, 0.038), M(0.3, -0.365, s * 0.085, PI / 2), stal],
     );
-    stale.push(
-      [
-        rura(
-          [
-            [-4.35, 0.122, s * 0.038],
-            [-4.45, -0.06, s * 0.04],
-            [-4.45, -0.155, s * 0.034],
-          ],
-          0.013,
-        ),
-        null,
-        stal,
-      ],
-      [box(0.52, 0.066, 0.012), M(-0.112, -0.291, s * 0.106), granat],
-    );
-    const q = grupa(g, 'Klapka', -0.117, -0.328, s * 0.116);
-    siatka(
-      [
-        [box(0.557, 0.012, 0.115), M(0, -0.013, -s * 0.0575, -s * 0.19), bialy, 1.5],
-        [box(0.41, 0.008, 0.075), M(0, -0.002, -s * 0.0575, -s * 0.19), stal],
-      ],
-      q,
-      'Osłona koła',
-    );
-    return [q, s];
+    stale.push([
+      rura(
+        [
+          [-4.35, 0.122, s * 0.038],
+          [-4.45, -0.06, s * 0.04],
+          [-4.45, -0.155, s * 0.034],
+        ],
+        0.013,
+      ),
+      null,
+      stal,
+    ]);
+    const { powierzchnia, a, os } = pokrywy[s > 0 ? 1 : 0];
+    const q = grupa(g, 'Klapka', a.x, a.y, a.z);
+    siatka([[powierzchnia, null, bialy, 1.5]], q, 'Osłona koła');
+    return [q, s, os];
   });
   siatka(stale, g, 'Komora i płoza');
   siatka(wid, gol, 'Widelec');

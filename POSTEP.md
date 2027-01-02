@@ -2,7 +2,9 @@
 
 Zasady ustalone z właścicielem, w tym podział na treści publiczne i prywatne: `ZASADY.md`.
 
-## Codex · model SZD-55-1 · 4ba0586019
+## Codex · model SZD-55-1 · 914044a680
+
+- W końcowym zbliżeniu widać było szczelinę po schowaniu koła. Obie klapki powstają teraz z fragmentów poszycia. Test po zamknięciu porównuje każdy ich wierzchołek z siatką kadłuba. Ponowny render od spodu potwierdził domknięcie.
 
 - Zastąpiłem model roboczy. Nowe są przekroje kadłuba i osłony, usterzenie T, skrzydła z ugięciem wzdłuż rozpiętości i lotkami obracanymi w przekrojach, hamulce, wnęka podwozia, piasty i zaczepy. Pokrywy otwierają się przed wysunięciem koła. Dodałem własne malowanie i oznaczenia zgodne z numerem z gry.
 - W kabinie są osadzone tarcze z dotychczasowymi wskazaniami, drążek, dźwignie, pilot z ruchomymi ramionami i głową, przesuwny nawiew i nitka korzystająca z istniejącego modelu. Zrzut balastu steruje widocznością i ruchem smug. Interfejs pozostaje w LOTNICTWO.md. Nie zmieniałem fizyki, sterowania ani audio.

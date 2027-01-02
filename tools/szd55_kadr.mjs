@@ -91,6 +91,18 @@ function test() {
     ost = h;
   }
   spr(ost > -0.33 && ob('Hamulec').visible, 'Mechanizacja');
+  // Zamknięte klapy korzystają z tych samych brzegów co laminat.
+  const brzuch = ob('Kadłub').geometry.attributes.position;
+  const klapy = m.children.filter((q) => q.name === 'Klapka');
+  spr(klapy.length === 2, 'Brak klapek');
+  for (const q of klapy) {
+    const p = q.children[0].geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const v = new T.Vector3().fromBufferAttribute(p, i).applyQuaternion(q.quaternion).add(q.position);
+      const n = (42 + Math.floor(i / 7)) * 49 + (q.position.z < 0 ? 18 : 24) + (i % 7);
+      spr(v.distanceTo(new T.Vector3().fromBufferAttribute(brzuch, n)) < 1e-6, 'Szczelina po schowaniu koła');
+    }
+  }
   u.uszkodz([1, 0]);
   spr(!ob('Lotka lewa').visible && ob('Lotka prawa').visible, 'Uszkodzenie');
   u.uszkodz(null);

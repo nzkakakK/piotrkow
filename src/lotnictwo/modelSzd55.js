@@ -41,8 +41,8 @@ export function modelSzd55() {
       par.add(q);
       return q;
     };
-  const { osl, oslG, ok, szyber } = kadlub(g, grupa, siatka, szk);
-  const { gol, kg, ko, rk, ro, klap, zaczep, hak, nos } = podwozie(g, grupa, siatka);
+  const { osl, oslG, ok, szyber, pokrywy } = kadlub(g, grupa, siatka, szk);
+  const { gol, kg, ko, rk, ro, klap, zaczep, hak, nos } = podwozie(g, grupa, siatka, pokrywy);
   const skr = [-1, 1].map((s) => platy(g, siatka, s)),
     { sw, sk } = ogon(g, grupa, siatka);
   const siedzenie = [],
@@ -473,7 +473,7 @@ export function modelSzd55() {
       sw.rotation.z = e * (e > 0 ? D.poziomy.dol : D.poziomy.gora) + drg * 0.03 * Math.sin(t * 37);
       sk.rotation.y = st.kier * D.pionowy.wych;
       gol.rotation.z = 1.03 * (1 - glad((podw - 0.18) / 0.82));
-      for (const [q, s] of klap) q.rotation.x = -s * glad(podw / 0.22) * 1.37;
+      for (const [q, s, os] of klap) q.quaternion.setFromAxisAngle(os, -s * glad(podw / 0.22) * 1.37);
       // Zaczep przy kole znika we wnęce przed domknięciem klapek.
       zaczep.position.y = -0.335 + 0.216 * (1 - glad((podw - 0.2) / 0.63));
       hak.position.y = zaczep.position.y + D.zaczep.dolny[1] + 0.335;
