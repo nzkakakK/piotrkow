@@ -1,5 +1,21 @@
 {
- "zajete": {},
+ "zajete": {
+  "pierwszy": {
+   "co": "Warstwa map ze zdjęć właściciela tylko w prywatnym repozytorium (przejęte po drugim, decyzja właściciela)",
+   "pliki": [
+    "src/prywatne.js",
+    "src/kafelTlo.js",
+    "src/world.js",
+    "tools/popraw.mjs",
+    "tools/popraw.sh",
+    "tools/paczki",
+    "tools/poprawki",
+    "tools/prywatne.cjs",
+    "ZASADY.md"
+   ],
+   "t": 1798905471424
+  }
+ },
  "kolejka": [
   {
    "nr": 1,
