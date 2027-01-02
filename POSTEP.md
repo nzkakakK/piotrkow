@@ -44,7 +44,11 @@ Zasady ustalone z właścicielem, w tym podział na treści publiczne i prywatne
 
 - Właściciel chce osobnej listy aut z modeli zewnętrznych autorów. Obecnych aut nie ruszać, nawet jeśli to ten sam model. Pierwsze dwa: `m3e46` i `supra80` (Lexyc16, CC BY-NC). Zbiór `GOTOWE` w `src/nowe.js`: osobna zakładka w menu, brak w ruchu ulicznym i w losowym doczytywaniu (`src/flota.js`).
 - Dodanie auta: `tools/gotowe/blend_glb.py` (tylko .blend) → `tools/auta.py <katalog> <id>` z opisem w `tools/auta2.py` → wpisy w `nowe.js`, `katalog.js`, `budowa.js`, `klosze.js`, `zderzenie.js`, `physics.js` (skrzynia, szpera), dane silników w `fabryczne.js`, kolory w `auta.js`, miniatura `assets/menu/a_<id>.webp` 400 × 250, dźwięk w `prezentacja/nagrania.js` (`tools/dzwieki/symulator/szostki.py`).
-- Do zrobienia: pozostałe 16 aut z listy właściciela. Modele z licencją „Free Standard” (Passat B5, Polonez, BMW E34) i Laguna III tylko przez `piotrkow-prywatne`, wczytywanie modeli stamtąd trzeba dopisać. Z listy odpadły: Twingo, Master, Clio rajdowe, Megane (pobieranie wyłączone, płatne albo nieznany autor).
+- Zrobione 15 kolejnych aut. Jedno źródło danych: `src/gotowe.js` (nazwa, kolory, skrzynia, silniki, dźwięk). Siatki: `tools/gotowe/standard.py` → `tools/auta.py`, opór powietrza dobiera `tools/gotowe/stroj.mjs` do `src/gotowe.json`.
+- Publiczne: m3e30, p911, mx5, a45amg, rx7, r8v10, broadway, tesla3, w212e, astrag. Prywatne (`PRYW`, pliki `auta/<id>.bin.gz` i `.webp` w `piotrkow-prywatne`): passatb5, polonez, e34, r5alpine, laguna3ph. Bez klucza nie ma ich na liście, a zapis z takim autem startuje Laguną.
+- Te auta mają wszystkie ruchome elementy z `funkcje.js`. Porsche i R8: silnik z tyłu, bagażnik z przodu. MX-5: składany dach i reflektory wysuwane razem ze światłami (`WYSUW`).
+- Nowe silniki z symulatora: b6, v10, m52, s14, b16. Wankla symulator nie umie: RX-7 gra przestrojonym s14, można podmienić na nagranie.
+- Z listy odpadły: Twingo, Master, Clio rajdowe, Megane (pobieranie wyłączone, płatne albo nieznany autor).
 
 ## Treści prywatne (2.01.2027)
 

@@ -1,3 +1,4 @@
+import { GOT } from './gotowe.js';
 // Budowa każdego auta: ile masy leży na przedniej osi, jak wysoko jest środek masy, rozstaw kół i gdzie stoi silnik. Z tego wynika reszta: bezwładność przy skręcaniu, podatność na przechył i przewrócenie, zachowanie na granicy.
 // [część masy na przodzie, wysokość środka masy w m, rozstaw kół w m (0: jak w modelu), układ: p silnik z przodu, t z tyłu, s blisko środka, b bateria w podłodze, stabilizatory: część przechyłu na przedniej osi]
 const D = {
@@ -10,6 +11,7 @@ const D = {
   autobus: [.36, 1.1, 2.1, 't', .5], citaro: [.35, 1.12, 2.1, 't', .5], ciezarowka: [.42, 1.2, 2.04, 'p', .5], smieciarka: [.4, 1.3, 2.04, 'p', .5], traktor: [.4, .82, 1.62, 'p', .5],
   radiowoz: [.61, .54, 0, 'p', .59], radiowozN: [.6, .57, 1.56, 'p', .59], radiowozC: [.59, .62, 1.59, 'p', .58], radiowozT: [.6, .55, 0, 'p', .6], radiowozB: [.53, .5, 1.62, 's', .54], radiowozV: [.55, .75, 1.63, 'p', .6], ochrona: [.61, .54, 0, 'p', .6],
 };
+for (const k in GOT) D[k] = GOT[k][7];
 const bezwl = (S, sk) => Math.round(S.m * S.wb * S.wb * S.cg * (1 - S.cg) * sk * (S.bezAbs ? .96 : 1));
 /* silnik wersji zmienia auto: V6 i diesel dociążają przód, trzy cylindry go odciążają, napęd na tylną oś i bateria przenoszą masę */
 export function zbudujWersje(S, B) { S.rn = S.pdz = S.zdr = S.ocena = S.wysB = S.pktD = undefined; const w = s => s === 'v6' || s === 'v6d' ? .02 : s === 'diesel' ? .008 : s === 'r3' ? -.012 : 0, prad = S.elek && !B.elek; S.cg = B.cg + (prad ? -.06 : w(S.snd) - w(B.snd)) + (S.drive === 'a' && B.drive !== 'a' ? -.015 : S.drive !== 'a' && B.drive === 'a' ? .015 : 0); S.hc = B.hc - (prad ? .06 : 0); S.h = S.hc * .8; if (!S.big) S.iz = Math.round(bezwl(S, B.sk || 1) * (prad ? .93 : 1)); }

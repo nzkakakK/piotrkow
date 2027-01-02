@@ -14,6 +14,9 @@ const opis={
   jz:'Rzędowa szóstka i narastający świst dwóch turbin',
   jzj:'Szybsza reakcja turbin i łagodniejsza góra',
   jzna:'Gładka wolnossąca szóstka',
+  s14:'Wysokoobrotowa czwórka z czterema przepustnicami',s14e:'Większa pojemność i ostrzejszy dolot',b16:'Lekka, chętnie kręcąca się czwórka',b18:'Pełniejszy dół tej samej rodziny',b16m:'Zwyczajny, wyciszony silnik 16V',
+  b6t:'Chłodzony powietrzem bokser z jedną dużą turbiną',b6w:'Mocniejszy bokser i głośniejszy wydech',v10:'Wysoko wkręcająca się widlasta dziesiątka',v10p:'Mocniejsza dziesiątka z otwartym wydechem',m52:'Gładka rzędowa szóstka',v6:'Spokojna widlasta szóstka',m157:'Basowa ósemka z dwiema turbinami',
+  m133:'Twarda turbodoładowana czwórka i głośny upust',t20:'Dwulitrowe turbo z wyraźnym świstem',t18:'Miękkie, wczesne doładowanie',r13:'Wankel: gęste pulsy i dwie turbiny',r13j:'Mocniejszy Wankel z Japonii',tdi:'Twardy klekot starszego diesla',cdi:'Nowszy diesel common rail',
   fa20:'Równy rytm wydechu i krótszy upust'
 };
 let stop;

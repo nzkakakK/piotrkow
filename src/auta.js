@@ -4,6 +4,8 @@ import {atlasy} from './prezentacja/atlas.js';
 import { rokAuta } from './katalog.js';
 import { T, canvas, loadBin, sstep } from './core.js';
 import { NOWE, NOWE_TYPY } from './nowe.js';
+import { GOT, PRYW } from './gotowe.js';
+import { adresPliku } from './prywatne.js';
 import { rysujTablice, WYM } from './tablica.js';
 import { zbudujKolo, osadz, DOBOR } from './kola.js';
 /* wariant: bryła bazowa, malowanie i dodatkowe bryły [część, x, y, z, długość, wysokość, szerokość]; y jako napis liczy się od dachu. el: elektryk z zieloną tablicą, kolo: wzór felgi */
@@ -58,7 +60,7 @@ export function cienBlachy(z, y, ny, gora) {
 
 /* jedno auto; wolno: przerwa po każdym kroku, żeby wczytywanie w trakcie jazdy nie zabierało całej klatki */
 export async function wczytajAuto(k, px = 2048, wolno = false) {
-  const A = {}; { const { buf, at, head } = await loadBin(`data/auta/${k}.bin.gz`), dv = new DataView(buf), lin = [...Array(256)].map((_, i) => new T.Color().setRGB(i / 255, 0, 0, T.SRGBColorSpace).r);
+  const A = {}; { const { buf, at, head } = await loadBin(PRYW.has(k) ? await adresPliku(`auta/${k}.bin.gz`) : `data/auta/${k}.bin.gz`), dv = new DataView(buf), lin = [...Array(256)].map((_, i) => new T.Color().setRGB(i / 255, 0, 0, T.SRGBColorSpace).r);
     const siatka = h => { const n = h.n, P = new Float32Array(n * 3), N = new Float32Array(n * 3), A = new Float32Array(n), C = new Float32Array(n * 4), U = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const o = at + h.v + i * 20; for (let j = 0; j < 3; j++) { P[i * 3 + j] = dv.getInt16(o + j * 2, true) / 5000; N[i * 3 + j] = dv.getInt8(o + 8 + j) / 127; C[i * 4 + j] = lin[dv.getUint8(o + 12 + j)]; } const p = dv.getUint8(o + 6); A[i] = p === 14 ? 5 : p; { let z = dv.getUint8(o + 11) / 255;
       if (p === 0 && z > .12) z = cienBlachy(z, P[i*3+1], N[i*3+1], head.top);
       C[i * 4 + 3] = dv.getUint8(o + 7) ? 1 + z * .9 : z * .45; } U[i * 2] = dv.getUint16(o + 16, true) / 65535; U[i * 2 + 1] = dv.getUint16(o + 18, true) / 65535; } return { P, N, A, C, U, I: new (h.w === 2 ? Uint16Array : Uint32Array)(buf, at + h.i, h.c) }; };
@@ -166,6 +168,7 @@ const PAL = {
 /* nowe auta: barwy ze współczesnych cenników, każde zaczyna od innej; sportowe odważniejsze, dostawcze białe */
 const DZIS = ['#e9e9e6', '#8e9398', '#1b1c1f', '#5a6067', '#7c1a1c', '#1f3f6e', '#2f5a86', '#b9bcbf', '#3b4a40', '#c9beab', '#a33a22', '#26303a'], OSTRE = ['#b3261e', '#d9a514', '#1f56a8', '#e9e9e6', '#1b1c1f', '#4c8a3f', '#c4501c', '#6d7278'], BIALE = ['#ecece9', '#ecece9', '#d8d9d8', '#8e9398', '#24497a', '#7c1a1c'];
 const WZOR = { m3e46: ['#1b3f93', '#6d7278', '#e9e9e6', '#1b1c1f', '#a5161b', '#c9a51c', '#8e9398'], supra80: ['#a5161b', '#e9e9e6', '#1b1c1f', '#8e9398', '#1c3f78', '#d07a16'], gc8: ['#1a48a4', '#e9e9e6', '#1b1c1f', '#7c1a1c'], wrxsti: ['#0f3aa6', '#e9e9e6', '#1b1c1f', '#6d7278'], evox: ['#97101a', '#e9e9e6', '#1b1c1f', '#6d7278', '#1f56a8'], mondeo5: ['#ecece9', '#7c1a1c', '#1b1c1f', '#8e9398', '#5a6067', '#1f3f6e'] };
+for (const k in GOT) WZOR[k] = GOT[k][9];
 Object.keys(NOWE).forEach((k, i) => { const l = NOWE[k][1] === 'V' || NOWE[k][1] === 'G' ? BIALE : 'RX'.includes(NOWE[k][1]) ? OSTRE : DZIS, j = i * 5 % l.length; PAL[k] = WZOR[k] || [...l.slice(j), ...l.slice(0, j)]; });
 PAL.lagunac = ['#6d7278', '#e9e9e6', '#1b1c1f', '#152a4d', '#8e9398', '#7c1a1c']; PAL.grandtour = PAL.laguna = ['#0c0d15', L.srebro, L.szary, L.biel, '#152a4d', '#4d1016'];
 export const LAKIERY = Object.fromEntries(Object.entries(PAL).map(([k, l]) => [k, l.map(c => new T.Color(c))]));

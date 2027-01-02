@@ -13,8 +13,8 @@ export const RODZAJE = {
   blok: { n: 'Terenowe stałe z blokadami', o: 'Stały napęd na cztery koła, a w terenie blokady nie pozwalają kołu w powietrzu zabrać całego napędu', sF: .45, mx: .8, szt: 200 },
   el: { n: '4×4 na dwóch silnikach', o: 'Osobny silnik na każdej osi, a elektronika w ułamku sekundy daje moment tej osi, która ma docisk', sF: .45, mx: .3, szt: 25 },
 };
-const A = { q7: 'tor', a6av: 'tor', kombi: 'tor', kombi2: 'tor', x6: 'tyl', m5f90: 'tyl', m3g80: 'tyl', gl350: 'tor', glc: 'tyl', velar: 'tyl', gensuv: 'tyl', urus: 'tor', w212: 'tyl', gc8: 'sym', wrxsti: 'sym', evox: 'sym', toyama: 'hal', hilux: 'czesc', pikap: 'czesc', pomoc: 'czesc', gklasa: 'blok' };
-export const rodzajNapedu = S => S.rn ||= S.drive === 'f' ? 'f' : S.drive === 'r' ? S.type === 'maluch' ? 't' : 'r' : S.elek ? 'el' : A[S.type] || 'hal';
+const A = { q7: 'tor', a6av: 'tor', kombi: 'tor', kombi2: 'tor', x6: 'tyl', m5f90: 'tyl', m3g80: 'tyl', gl350: 'tor', glc: 'tyl', velar: 'tyl', gensuv: 'tyl', urus: 'tor', w212: 'tyl', r8v10: 'tyl', w212e: 'tyl', passatb5: 'tor', tesla3: 'el', gc8: 'sym', wrxsti: 'sym', evox: 'sym', toyama: 'hal', hilux: 'czesc', pikap: 'czesc', pomoc: 'czesc', gklasa: 'blok' };
+export const rodzajNapedu = S => S.rn ||= S.drive === 'f' ? 'f' : S.drive === 'r' ? S.type === 'maluch' || S.type === 'p911' ? 't' : 'r' : S.elek ? 'el' : A[S.type] || 'hal';
 /* podział momentu przód:tył w zwykłej jeździe, w procentach na przód, według danych producentów; reszta bierze go z odmiany */
 const POD = { q7: 40, a6av: 40, kombi: 50, kombi2: 40, urus: 40, x6: 40, m5f90: 35, m3g80: 35, glc: 45, gl350: 50, w212: 45, velar: 40, gensuv: 40, gc8: 50, wrxsti: 41, evox: 50, gklasa: 50, elektryk: 45, model3: 45, modelsp: 45, cybert: 45, ioniq5: 40, suvE: 40, suv: 95, tucson: 95, cx5: 95, evoque: 90, countryman: 95, kompakt: 95, limuzyna: 95 };
 /* nastawy, które kierowca naprawdę ma w tych autach: [nazwa, % na przód, ile sprzęgło może przerzucić, sztywność, opis] */

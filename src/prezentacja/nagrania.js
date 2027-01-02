@@ -1,6 +1,7 @@
 // Silniki Imprezy STI i Mondeo MK5 z pętli nagranych co 400-450 obrotów. Źródło: symulator silników (tools/dzwieki/symulator).
 // Osobne pętle pod gazem i przy zdjętym gazie, mieszane według obrotów i obciążenia z fizyki.
 import { clamp, lerp, sstep } from '../core.js';
+import { GOT, dzwiekGotowego } from '../gotowe.js';
 import { prywatnySilnik, prywatnyBank } from '../prywatne.js';
 /* g: nagrania pod gazem, z: bez gazu, [bank, udział]; gora: bank powyżej zakresu głównego; for: przesunięcie barwy (rezonans rury); bas: rezonans tłumika [Hz, dB]; jasno: granica filtra na zewnątrz [cicho, pełny gaz];
    kab: to samo w kabinie; tur: [gwizd Hz, poziom, próg obrotów, narastanie 1/s]; upust: [poziom, czas]; gl: [jałowy, pełny gaz]; nar: jak bardzo dźwięk otwiera się dopiero z doładowaniem */
@@ -19,13 +20,34 @@ const S = {
   jz: { g: 'jz_g', z: 'jz_z', bas: [88, 1], sr: [620, 0], jasno: [4800, 12000], kab: [760, 2800], tur: [5600, .75, .26, 2.2], upust: [.1, .3], dol: 0, nar: .35, gl: [1.0, 2.0] },
   jzj: { g: 'jz_g', z: 'jz_z', bas: [96, 0], sr: [760, 0], jasno: [4500, 11000], kab: [720, 2600], tur: [6100, .6, .22, 2.8], upust: [.085, .26], dol: 0, nar: .28, gl: [1.0, 1.9] },
   jzna: { g: 'jzna_g', z: 'jzna_z', bas: [96, 0], sr: [640, 0], jasno: [4200, 10500], kab: [680, 2400], tur: null, upust: [0, .1], dol: 0, gl: [.9, 1.75] },
+  s14: { g: 's14_g', z: 's14_z', bas: [104, 0], sr: [760, 1], jasno: [5400, 13500], kab: [820, 3100], tur: null, upust: [0, .1], dol: 0, gl: [1.0, 1.95] },
+  s14e: { g: 's14_g', z: 's14_z', bas: [96, 1], sr: [560, 2.5], jasno: [6200, 14500], kab: [900, 3600], tur: null, upust: [0, .1], dol: 0, gl: [1.05, 2.1] },
+  b16: { g: 'b16_g', z: 'b16_z', bas: [118, 0], sr: [820, 1], jasno: [4600, 11500], kab: [900, 3200], tur: null, upust: [0, .1], dol: 0, gl: [.9, 1.8] },
+  b18: { g: 'b16_g', z: 'b16_z', bas: [104, 1], sr: [640, 1], jasno: [4700, 11800], kab: [900, 3200], tur: null, upust: [0, .1], dol: 0, gl: [.95, 1.85] },
+  b16m: { g: 'b16_g', z: 'b16_z', bas: [126, -1], sr: [900, -2], jasno: [3200, 7500], kab: [560, 1900], tur: null, upust: [0, .1], dol: 0, gl: [.8, 1.55] },
+  b6t: { g: 'b6_g', z: 'b6_z', bas: [92, 1], sr: [700, 1], jasno: [5000, 12500], kab: [820, 3000], tur: [5200, .8, .34, 1.4], upust: [.09, .34], dol: 0, nar: .4, gl: [1.0, 2.0] },
+  b6w: { g: 'b6_g', z: 'b6_z', bas: [84, 2], sr: [560, 2], jasno: [5600, 13500], kab: [900, 3400], tur: [4900, .95, .34, 1.5], upust: [.11, .36], dol: 0, nar: .4, gl: [1.05, 2.1] },
+  v10: { g: 'v10_g', z: 'v10_z', bas: [96, 0], sr: [900, 1], jasno: [6000, 15000], kab: [950, 3800], tur: null, upust: [0, .1], dol: 0, gl: [1.05, 2.15] },
+  v10p: { g: 'v10_g', z: 'v10_z', bas: [88, 1], sr: [640, 2.5], jasno: [6600, 16000], kab: [1050, 4200], tur: null, upust: [0, .1], dol: 0, gl: [1.1, 2.25] },
+  m52: { g: 'm52_g', z: 'm52_z', bas: [98, 0], sr: [700, -1], jasno: [3800, 9500], kab: [600, 2100], tur: null, upust: [0, .1], dol: 0, gl: [.85, 1.65] },
+  v6: { g: 'jzna_g', z: 'jzna_z', bas: [88, 2], sr: [420, 2], jasno: [3600, 9000], kab: [560, 2000], tur: null, upust: [0, .1], dol: 0, gl: [.8, 1.65] },
+  m157: { g: 'p60_g', z: 'p60_z', bas: [70, 4], sr: [360, 2], jasno: [5200, 13000], kab: [820, 3000], tur: [4700, .6, .22, 3], upust: [.08, .3], dol: 0, nar: .25, gl: [1.1, 2.2] },
+  m133: { g: 'eb_b_g', z: 'eb_b_z', bas: [92, 2], sr: [480, 2.5], jasno: [5600, 13500], kab: [850, 3200], tur: [6000, .9, .22, 2.6], upust: [.13, .24], dol: 0, nar: .4, gl: [1.05, 2.2] },
+  t20: { g: 'eb_b_g', z: 'eb_b_z', bas: [104, 1], sr: [620, 1], jasno: [4800, 12000], kab: [740, 2700], tur: [6300, .7, .22, 2.4], upust: [.075, .22], dol: 0, nar: .45, gl: [1.0, 2.05] },
+  t18: { g: 'eb_b_g', z: 'eb_b_z', bas: [118, 0], sr: [700, 0], jasno: [4200, 9800], kab: [640, 2200], tur: [6600, .55, .2, 2.5], upust: [.05, .2], dol: 0, nar: .4, gl: [.9, 1.8] },
+  /* Wankel: równe, gęste pulsy i dwie turbiny */
+  r13: { g: 's14_g', z: 's14_z', bas: [132, 2], sr: [420, 4], jasno: [5800, 14500], kab: [900, 3500], tur: [5900, .95, .28, 2.1], upust: [.13, .3], dol: 0, nar: .35, gl: [1.05, 2.05] },
+  r13j: { g: 's14_g', z: 's14_z', bas: [124, 3], sr: [380, 5], jasno: [6200, 15000], kab: [950, 3700], tur: [5700, 1, .26, 2.3], upust: [.15, .3], dol: 0, nar: .32, gl: [1.1, 2.15] },
+  /* starszy pompowtryskiwacz i wolnossące diesle: twardszy klekot; cdi: nowsze common rail */
+  tdi: { g: 'td_b_g', z: 'td_b_z', bas: [92, 0], sr: [1700, 3], jasno: [5600, 12000], kab: [900, 2800], tur: [7200, .85, .2, 2.1], upust: [.012, .16], dol: 0, nar: .45, gl: [1.25, 2.0] },
+  cdi: { g: 'td_b_g', z: 'td_b_z', bas: [78, 1], sr: [900, 0], jasno: [4000, 9000], kab: [760, 2300], tur: [7000, .8, .2, 2.3], upust: [.018, .17], dol: 0, nar: .48, gl: [1.1, 1.95] },
   hev: { g: 'eb_b_g', z: 'eb_b_z', bas: [120, -1.5], sr: [800, -3], jasno: [3400, 7500], kab: [520, 1700], tur: null, upust: [0, .1], dol: 0, gl: [.8, 1.5] },
 };
 const PUB = new Set(Object.values(S).flatMap(q => [q.g, q.z, q.g2?.[0], q.gora?.[0]])), bankiK = K => [...new Set([K.g, K.z, K.g2?.[0], K.gora?.[0]].filter(Boolean))];
 /* nastawy prywatne nadpisują publiczne tylko wtedy, gdy wszystkie ich nagrania są na miejscu */
 const nastawyS = id => { const p = prywatnySilnik(id); if (!p || !S[id]) return S[id]; const K = { ...S[id], ...p }; return bankiK(K).every(n => prywatnyBank(n) || PUB.has(n)) ? K : S[id]; };
 export const BANKI = id => S[id] && bankiK(nastawyS(id));
-export function odmiana(typ, opis) { if (typ === 'm3e46') return /V8/.test(opis) ? 'p60' : /CSL/.test(opis) ? 'csl' : 's54'; if (typ === 'supra80') return /Japonia/.test(opis) ? 'jzj' : /Biturbo/.test(opis) ? 'jz' : 'jzna'; if (typ === 'mondeo5') return /hybryda/.test(opis) ? 'hev' : /Biturbo/i.test(opis) ? 'td210' : /TDCi/.test(opis) ? 'td150' : /1\.5/.test(opis) ? 'eb160' : 'eb240'; if (typ === 'wrxsti') return /S208/.test(opis) ? 's208' : /2\.5/.test(opis) ? 'ej25' : 'fa20'; }
+export function odmiana(typ, opis) { if (GOT[typ]) return dzwiekGotowego(typ, opis); if (typ === 'm3e46') return /V8/.test(opis) ? 'p60' : /CSL/.test(opis) ? 'csl' : 's54'; if (typ === 'supra80') return /Japonia/.test(opis) ? 'jzj' : /Biturbo/.test(opis) ? 'jz' : 'jzna'; if (typ === 'mondeo5') return /hybryda/.test(opis) ? 'hev' : /Biturbo/i.test(opis) ? 'td210' : /TDCi/.test(opis) ? 'td150' : /1\.5/.test(opis) ? 'eb160' : 'eb240'; if (typ === 'wrxsti') return /S208/.test(opis) ? 's208' : /2\.5/.test(opis) ? 'ej25' : 'fa20'; }
 /* bank(n) -> { buf, l: [[obroty, początek, długość]] } albo null, dopóki plik się nie wczyta; wtedy wynik też jest null */
 export function nagranie(c, out, szum, id, n, P, sp, bank) {
   const K = nastawyS(id); if (!K || BANKI(id).map(bank).some(b => !b)) return null; const zr = [], t0 = c.currentTime + .03, set = (p, v, t = .035) => p.setTargetAtTime(v, c.currentTime, t), zysk = (v = 0) => { const g = c.createGain(); g.gain.value = v; return g; }, filtr = (typ, f, q = .7, g = 0) => { const b = c.createBiquadFilter(); b.type = typ; b.frequency.value = f; b.Q.value = q; b.gain.value = g; return b; };

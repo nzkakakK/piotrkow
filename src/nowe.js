@@ -1,5 +1,6 @@
 // Druga partia aut: jedna tabela dla wyglądu, fizyki, silników, dźwięku i ruchu ulicznego. Wymiary (rozstaw osi, koła, długość) pochodzą z siatki modelu: src/wymiary.json, tworzy go tools/auta.py
 import WYM from './wymiary.json';
+import { WPISY } from './gotowe.js';
 /* klasa: droga hamowania ze 100, przyczepność, przechyły, sprężystość, tłumienie, zwinność, szybkość kierownicy, wysokość środka masy, opór, skręt */
 export const KLASA = {
   A: [33, .97, 1.12, 72, 7.2, 1.16, 1.12, .55, .62, .66], B: [32, .98, 1.05, 75, 7.5, 1.12, 1.1, .54, .63, .64], C: [31, 1, .96, 80, 8.1, 1.09, 1.07, .53, .64, .62], D: [30, 1.02, .93, 79, 8.6, 1, 1.02, .53, .62, .61], E: [30, 1.03, .92, 72, 8.9, .94, .99, .54, .64, .6],
@@ -116,6 +117,6 @@ export const NOWE = {
   supra80: ['Toyama Supra', 'R', 1550, 'r', 0, 'piec', 'dziesiec', [['3.0 R6 Biturbo, 330 KM', 'V', 5.1, 255, 'r6', 330], ['3.0 R6 Biturbo Japonia, 280 KM', 'V', 5.6, 250, 'r6', 280], ['3.0 R6, 225 KM', 'V', 7.0, 230, 'r6', 225]], { roll: .78, zk: 100, zw: 1.02 }],
 };
 /* zakładka „Gotowe modele” */
-export const GOTOWE = new Set(['m3e46', 'supra80']);
+Object.assign(NOWE, WPISY); export const GOTOWE = new Set(['m3e46', 'supra80', ...Object.keys(WPISY)]);
 for (const k of Object.keys(NOWE)) if (!WYM[k]) delete NOWE[k]; /* bez modelu nie ma auta */
 export const WYMIARY = WYM, NOWE_TYPY = Object.keys(NOWE);
