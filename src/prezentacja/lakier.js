@@ -41,7 +41,7 @@ export const PIGMENT=`
    vec3 od=vec3(vDm.xy,abs(vDm.z))-srodek;
    float odleglosc=length(od);
    vec3 kolorPP=mod(floor(vFl.z),4.)==3.?vec3(1.,.51,.055):vec3(1.,.85,.61);
-   em+=kolorPP*(1.-smoothstep(.014,.042,odleglosc))*1.4;
+   em+=kolorPP*(1.-vFl.y)*(1.-smoothstep(.014,.042,odleglosc))*1.4;
  }
  if(uProfil>0. && vPn<.5){
    vec3 p=vDm.xyz;

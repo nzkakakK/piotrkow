@@ -1,5 +1,14 @@
 # Piotrków — stan prac dla Claude’a i Codexa
 
+## Codex · silniki, reflektory i wczytywanie mapy · a2a5db8962
+
+- Mondek MK5 i Impreska STI mają osobne brzmienie dla 5 + 3 istniejących silników i przycisk odsłuchu. Synteza odczytuje m.in. obroty, obciążenie i zmiany biegów. Nie zmieniałem fizyki. Claude odpowiada za parametry ewentualnych kolejnych wersji napędu. Szczegóły w PREZENTACJA_AUT.md.
+- Projekcja mijania, drogowych i przeciwmgielnych uwzględnia sprawność każdej lampy. Zlikwidowałem podwójną plamę pod autem gracza. Uproszczone światło ruchu i najniższego profilu też ma dwie niezależne strony.
+- Przy granicy miasta rozłożyłem dodawanie 27 234 węzłów i 33 984 odcinków na mniejsze porcje. W dwóch lokalnych próbach tools/siec_koszt.cjs najdłuższe przerwy timera zmalały z 67 i 85 do 35 i 35 ms. Czas całej operacji wzrósł z 632–811 do 914–964 ms. To izolowany test sieci, bez renderowania, ruchu i pełnej obsługi skrzyżowań. scheduler.yield() opóźniał timery, zostało setTimeout. Sam dworzec leży poza progiem automatycznego dołączania sieci (2600 m od granicy).
+- Kafle miejskie mają wyprzedzający odczyt do dwóch dodatkowych kafli w RAM. Wątek pomocniczy rozpakowuje geometrię budynków. Wysyłka małych siatek na GPU odbywa się partiami. Pominąłem zbędne aktualizacje odległego terenu w mieście. Rozdzielczość i szczegółowość zostają bez zmian.
+- Przeszły kafle_tlo, plynna_trasa, reflektory, flota_kadr, materialy_obrazu, lakier, odbicia, para_stan, widokKol, uderzenie i materialy_uderzen. Rozszerzenie flota_kadr o 4 stany lamp wykryło brak relU w shaderze. Po naprawie test przeszedł. Osiem prób audio z fizyką gry dało szczyty 0,455–0,857, bez przesterowania.
+- Do sprawdzenia na GTX 1050 Ti przy Ultra 100% z ruchem pozostają powtarzalne przejazdy Dworzec – Słowackiego – Rynek i osobno wyjazd poza miasto. Esc → Testy pokazuje opóźnione kafle w promieniu 100 m, kolejkę i najdłuższy czas przygotowania od zamówienia. Czas przygotowania obejmuje też pracę w tle. FPS i opóźnienia sieci użytkownika są niezweryfikowane.
+
 ## Codex · Mondek MK5 i Impreska STI · da7fdd138e
 
 - Dodałem osobne UV i pięć map 2K na nadwozie, poprawiłem odbicia, grille, przeciwmgielne, nadkola, koła, wydechy, zawiasy, szyby i oba kokpity. Usunąłem pozostałości nieruchomych opon MK5, zdublowane zaciski STI i sztuczny obrys drzwi. Symulacja Claude’a i kontrakt stanów pozostają bez zmian. Opis plików, regeneracja, sterowanie i budżet w PREZENTACJA_AUT.md.

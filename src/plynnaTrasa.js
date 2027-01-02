@@ -39,8 +39,21 @@ export function rozgrzejGeometrie(ren, zas, mini, cam, o) {
 // Jedna zmiana celu rysowania na porcję. Obiekty mogą współdzielić
 // geometrię, ale każda instancjonowana siatka ma własne macierze.
 export function rozgrzejKafle(ren, zas, mini, cam, cells) {
-  const partia=[], znane=new Set(), rt=ren.getRenderTarget();
-  function wyslij(){
+  const partia=[], znane=new Set();
+  for(const C of cells.values()){
+    C.g.traverse(o=>{
+      if(!o.isMesh || o.geometry.attributes.position?.isInterleavedBufferAttribute)return;
+      if(!o.isInstancedMesh && znane.has(o.geometry))return;
+      znane.add(o.geometry);
+      partia.push(o);
+    });
+    wyslijPartie(ren,zas,mini,cam,partia);
+    partia.length=0;
+  }
+}
+
+export function wyslijPartie(ren,zas,mini,cam,partia){
+    const rt=ren.getRenderTarget();
     if(!partia.length)return;
     const zakresy=new Map(), stan=[];
     try {
@@ -62,16 +75,5 @@ export function rozgrzejKafle(ren, zas, mini, cam, cells) {
       for(const [o,f,v,kids] of stan){o.frustumCulled=f;o.visible=v;o.children=kids;}
       for(const [g,[start,count]] of zakresy)g.setDrawRange(start,count);
       ren.setRenderTarget(rt);
-      partia.length=0;
     }
   }
-  for(const C of cells.values()){
-    C.g.traverse(o=>{
-      if(!o.isMesh || o.geometry.attributes.position?.isInterleavedBufferAttribute)return;
-      if(!o.isInstancedMesh && znane.has(o.geometry))return;
-      znane.add(o.geometry);
-      partia.push(o);
-    });
-    wyslij();
-  }
-}

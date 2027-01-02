@@ -234,3 +234,6 @@ body{--hw:min(46vw,max(400px,24vw))}
 /* ekran przed ćwiczeniem */
 :is(#lotmenu,#mlot) .cw .po{max-width:70ch;font-size:17px;color:#e3eef7}:is(#lotmenu,#mlot) .cw .inf{margin:2px 0 6px;font-size:15px;color:#8fd0ff}:is(#lotmenu,#mlot) .cw ol{grid-template-columns:repeat(2,1fr)}:is(#lotmenu,#mlot) .cw .aw{grid-template-columns:repeat(3,1fr)}:is(#lotmenu,#mlot) .cw .aw ul{margin:2px 0 0;padding-left:18px;font-size:15px;line-height:1.38;color:#c5d9ea}:is(#lotmenu,#mlot) .cw .sr{padding:0;overflow:visible}
 :is(#lotmenu,#mlot) .cwn{display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;bottom:-28px;margin-top:16px;padding:12px 0;background:linear-gradient(0deg,#0c2744 82%,transparent)}:is(#lotmenu,#mlot) .cwn .glo{padding-inline:26px}@media(max-width:820px){:is(#lotmenu,#mlot) .cw ol,:is(#lotmenu,#mlot) .cw .aw{grid-template-columns:1fr}}
+
+#budowa .odsluch{margin:10px 0 4px;padding:8px 13px;color:var(--ink);border:1px solid var(--line);border-radius:6px;background:#ffffff0b;font:inherit;cursor:pointer}
+#budowa .odsluch:hover,#budowa .odsluch:focus-visible{border-color:var(--hot);color:var(--hot)}

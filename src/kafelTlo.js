@@ -40,3 +40,29 @@ export async function loadSwiat(i, j, n) {
   const baza = new URL('data/', document.baseURI).href, gotowe = await gotowyAdres(i, j); if (w === undefined) w = uruchom(); if (!w) return daneSwiata(i, j, n, baza, gotowe);
   return new Promise((ok, zle) => { const k = ++nr; zadania.set(k, { ok, rezerwa: b => b && b !== 'wątek' ? zle(new Error(b)) : daneSwiata(i, j, n, baza, gotowe).then(ok, zle) }); try { w.postMessage({ i: k, swiat: { i, j, n, baza, gotowe } }); } catch { awaria(); } });
 }
+
+// Tylko dane w RAM. Przewidywanie kierunku jazdy nie zajmuje miejsca
+// w atlasie GPU ani nie dodaje znaków i kolizji przed wejściem kafla.
+export function wyprzedzenie(wczytaj){
+  const bufor=new Map();
+  return {
+    zamow(k,i,j){
+      if(bufor.has(k)||bufor.size>=2||!w)return;
+      const wpis={czas:performance.now()};
+      bufor.set(k,wpis);
+      wpis.dane=wczytaj(i,j).catch(()=>{
+        if(bufor.get(k)===wpis)bufor.delete(k);
+        return null;
+      });
+    },
+    async wez(k,i,j){
+      const wpis=bufor.get(k);
+      bufor.delete(k);
+      return (wpis && await wpis.dane) || wczytaj(i,j);
+    },
+    usunStare(){
+      const teraz=performance.now();
+      for(const [k,p] of bufor)if(teraz-p.czas>8500)bufor.delete(k);
+    }
+  };
+}

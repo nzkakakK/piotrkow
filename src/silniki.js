@@ -1,3 +1,4 @@
+import {odmiana,napedAudio} from './prezentacja/napedAudio.js';
 // Silniki z nagrań: pętle dla kolejnych obrotów mieszane na bieżąco, turbo, strzały z wydechu, elektryk, przejeżdżające auta i opony
 import { clamp, damp, lerp, sstep } from './core.js';
 import { SPECS, WER, losWersja, wersja } from './physics.js';
@@ -58,9 +59,23 @@ export function createSilniki(c, wyj) {
 
   /* auta w ruchu: cztery najbliższe, każde z własnym silnikiem, kołami i efektem Dopplera */
   const M = Array.from({ length: 4 }, () => { const g = zysk(0), pan = c.createStereoPanner(), lp = filtr('lowpass', 8000), s = petla(szum, 0, 2), kf = filtr('bandpass', 650, .6), kg = zysk(0); s.connect(kf).connect(kg).connect(lp); lp.connect(g).connect(pan).connect(wyj); s.start(0, Math.random()); return { g, pan, lp, kf, kg, c: null, e: null, d: 0, r: 900, a: 0, v: 0 }; }); let wyb = 0;
+  const L=[],odl2=new Float64Array(4);
   function ruch(o, dt) {
-    const cx = o.cam.x, cz = o.cam.z; if ((wyb -= dt) < 0) { wyb = .3; const L = o.cars.filter(k => !k.sunk).map(k => [Math.hypot(k.x - cx, k.z - cz), k]).filter(q => q[0] < 70).sort((a, b) => a[0] - b[0]).slice(0, 4).map(q => q[1]); for (const m of M) if (m.c && !L.includes(m.c)) { m.c = null; m.e?.stop(); m.e = null; set(m.g.gain, 0, .1); } for (const k of L) if (!M.some(m => m.c === k)) { const m = M.find(m => !m.c); if (m) { m.c = k; m.d = Math.hypot(k.x - cx, k.z - cz); m.v = k.v; m.a = 0; m.t = 0; } } }
-    for (const m of M) { const k = m.c; if (!k) continue; k.wi ??= losWersja(k.t, Math.random()); const n = (k.wi ? wersja(k.t, k.wi) : SPECS[k.t])?.hyb && Math.abs(k.v) < 13 ? 'prad' : rodzina(k.t === 'ombi' ? 'kombi' : k.t, WER[k.t]?.[k.wi - 1]?.[4]); m.e ||= nowy(n, m.lp, profil(k.t, k.wi ? WER[k.t]?.[k.wi - 1]?.[0] || '' : SPECS[k.t]?.d || '', n)); const dx = k.x - cx, dz = k.z - cz, d = Math.hypot(dx, dz), vr = clamp((d - m.d) / Math.max(dt, .005), -45, 45); m.vr = damp(m.vr || 0, vr, 8, dt); m.d = d; const v = Math.abs(k.v), a = (v - m.v) / Math.max(dt, .005); m.v = v; m.a = damp(m.a, a, 5, dt);
+    const cx=o.cam.x,cz=o.cam.z;
+    if((wyb-=dt)<0){
+      wyb=.3;
+      L.length=0;
+      // Tylko cztery miejsca w mikserze. Bez sortowania i alokacji par dla całej ulicy.
+      for(const k of o.cars){
+        if(k.sunk)continue;
+        const d=(k.x-cx)**2+(k.z-cz)**2;
+        if(d>=4900||L.length===4&&d>=odl2[3])continue;
+        let i=Math.min(L.length,3);
+        while(i>0&&d<odl2[i-1]){L[i]=L[i-1];odl2[i]=odl2[i-1];i--;}
+        L[i]=k;odl2[i]=d;
+      }
+      for (const m of M) if (m.c && !L.includes(m.c)) { m.c = null; m.e?.stop(); m.e = null; set(m.g.gain, 0, .1); } for (const k of L) if (!M.some(m => m.c === k)) { const m = M.find(m => !m.c); if (m) { m.c = k; m.d = Math.hypot(k.x - cx, k.z - cz); m.v = k.v; m.a = 0; m.t = 0; } } }
+    for (const m of M) { const k = m.c; if (!k) continue; k.wi ??= losWersja(k.t, Math.random()); const n = (k.wi ? wersja(k.t, k.wi) : SPECS[k.t])?.hyb && Math.abs(k.v) < 13 ? 'prad' : rodzina(k.t === 'ombi' ? 'kombi' : k.t, WER[k.t]?.[k.wi - 1]?.[4] || (k.t==='mondeo5'||k.t==='wrxsti'?SPECS[k.t]?.snd:undefined)); m.e ||= nowy(n, m.lp, profil(k.t, k.wi ? WER[k.t]?.[k.wi - 1]?.[0] || '' : SPECS[k.t]?.d || '', n)); const dx = k.x - cx, dz = k.z - cz, d = Math.hypot(dx, dz), vr = clamp((d - m.d) / Math.max(dt, .005), -45, 45); m.vr = damp(m.vr || 0, vr, 8, dt); m.d = d; const v = Math.abs(k.v), a = (v - m.v) / Math.max(dt, .005); m.v = v; m.a = damp(m.a, a, 5, dt);
       const kmh = v * 3.6, big = n === 'ciezki' || n === 'traktor', red = big ? 1750 : n === 'diesel' || n === 'v6d' ? 2700 : 3600, idle = big ? 620 : 850; let i = 0; while (i < PASY.length - 1 && kmh > PASY[i]) i++; const lo = i ? PASY[i - 1] : 0, w = (kmh - lo) / (PASY[i] - lo), cel = n === 'prad' ? kmh * 72 : kmh < 3 ? idle : lerp(i ? red * .55 : idle, red, w); m.r = damp(m.r, cel, 7, dt); const dop = 340 / (340 + m.vr);
       m.e?.set(m.r * dop * (.965 + ((k.nr ||= Math.random()) * 7.3 % 1) * .07), k.off ? 0 : clamp(.18 + m.a * .35, .05, 1), k.zal ? 0 : 1, false, v); const p = (dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)) / Math.max(d, 3); set(m.pan.pan, clamp(p, -1, 1) * .8, .06); set(m.g.gain, (o.kab ? .42 : .95) / (1 + (d / 7) ** 1.7) * sstep(70, 50, d), .06); set(m.lp.frequency, (o.kab ? 900 : 9000) / (1 + d / 45), .1); set(m.kf.frequency, (650 + v * 28 + o.wet * 1500) * dop, .08); set(m.kg.gain, clamp(v / 16, 0, 1.3) * (big ? .5 : .3) * (1 + o.wet * .9), .08); }
   }
@@ -69,19 +84,27 @@ export function createSilniki(c, wyj) {
   /* strzał z wydechu: głuche tąpnięcie, trzask i pogłos; zapamiętuje chwilę błysku płomienia */
   const TR = [.35, 1, 1.35], bly = []; function bum(sila, za = 0, kab = false) { const v = clamp(sila, .05, 1) * (kab ? .45 : 1), t = c.currentTime + za, q = c.createOscillator(), g = zysk(0); q.frequency.setValueAtTime(150 + Math.random() * 60, t); q.frequency.exponentialRampToValueAtTime(48, t + .07); g.gain.setValueAtTime(.55 * v, t); g.gain.exponentialRampToValueAtTime(.001, t + .11); q.connect(g).connect(wyj); q.start(t); q.stop(t + .13); syk(480 + Math.random() * 420, .62 * v, .055, 'lowpass', za); syk(1700 + Math.random() * 900, .26 * v, .028, 'bandpass', za); syk(900, .07 * v, .20, 'bandpass', za + .03); bly.push([t, clamp(sila, 0, 1)]); if (bly.length > 12) bly.shift(); }
   const blysk = () => { let m = 0; const t = c.currentTime; for (const [a, s] of bly) if (t >= a && t < a + .075) m = Math.max(m, s * (1 - (t - a) / .075 * .6)); return m; };
-  return { blysk, bum, profil, nowy, raz, ciag, gotowe: czekaj, bank, stan: () => ({ me: me?.n || null, ef: !!ef, ruch: M.filter(m => m.e).map(m => m.e.n) }),
+  return { blysk, bum, profil, nowy, raz, ciag, gotowe: czekaj, bank, stan: () => ({ me: me?.n || null, barwa:me?.id, ef: !!ef, ruch: M.filter(m => m.e).map(m => m.e.n) }),
     update(o, dt) {
-      const sp = o.sp, n = sp ? rodzina(o.typ, sp.snd) : '', op = sp?.d || '', k = n && o.typ + n + op; if (k !== klucz) { klucz = k; me?.stop(); me = null; gra = false; pobud = 0; prR = null; odp = 0; }
-      if (sp && !me) me = nowy(n, wyj, profil(o.typ, op, n));
+      const sp = o.sp, n = sp ? rodzina(o.typ, sp.snd) : '', op = sp?.d || '', k = n && o.typ + n + op; if (k !== klucz) { klucz = k; me?.stop(); me = null; gra = false; pobud = 0; prR = null; odp = 0; szg=prG=wyp=bsh=pt=0;puscil=true;odt=0;ods=false; }
+      if (sp && !me) {
+        const id=odmiana(o.typ,op),P=profil(o.typ,op,n);
+        me=id?napedAudio(c,wyj,szum,id,n,P,sp):nowy(n,wyj,P);
+      }
       const on = !!sp && o.engine; gra = on; if (sp && o.roz > 0 && !kreci) { kreci = true; if (n !== 'prad') raz(n === 'diesel' || n === 'v6d' || n === 'ciezki' || n === 'traktor' ? 'rozruch' : 'rozruch_b', o.kab ? .5 : .7, n === 'ciezki' ? .72 : n === 'maluch' ? 1.15 : 1); if (o.roz > 1.2) setTimeout(() => raz('rozruch', .6, .93), 850); } else if (!(o.roz > 0)) kreci = false;
       const thr = o.shift > .02 ? Math.min(o.thr, .06) : o.thr, odz = n === 'prad' ? clamp(-(o.ekw || 0) / 70, 0, 1) * 1.3 * sstep(1, 5, o.speed) : 0, tc = clamp(dt * .55, .012, .05);
       /* słuch łapie opóźnienie szybciej niż wzrok: obroty i gaz są podawane z niewielkim wyprzedzeniem, a wygładzanie zależy od długości klatki, więc przy spadku płynności dźwięk nie schodkuje */
       const dr = clamp((o.rpm - (prR ?? o.rpm)) / Math.max(dt, .004), -9000, 9000), dg = clamp((o.thr - prG) / Math.max(dt, .004), -8, 8); prR = o.rpm; prG = o.thr; wyp = damp(wyp, dr, 18, dt); const rm = Math.max(o.rpm + wyp * .024, 60) * (1 + Math.sin(o.t * 2.1) * .004 + Math.sin(o.t * 5.3) * .003), thr2 = clamp(thr + dg * .035, 0, 1), PP = me?.P;
       const odc = on && sp && !sp.elek && !sp.big && o.rpm > sp.red * .985 && o.thr > .75; if (odc) { odt += dt; if (odt > .07) { odt = 0; ods = !ods; if (ods && PP?.strz > .4 && Math.random() < PP.strz * .7) bum(.55 * PP.strz, 0, o.kab); } } else { ods = false; odt = 0; }
       /* hybryda: na prądzie słychać tylko napęd elektryczny i szum ostrzegawczy, a przy pracującym silniku cichy świst w tle */ if (sp?.hyb) { hev ||= nowy('prad', wyj, profil('elektryk', '', 'prad')); hev.set(o.speed * 3.6 * 78, clamp(Math.max(0, o.ekw) / sp.hyb.kw, 0, 1) * .85, o.gotowa ? (o.kab ? .5 : .7) * (o.ev ? 1 : .45) * (o.odl ?? 1) : 0, o.kab, o.speed, clamp(-o.ekw / sp.hyb.kw, 0, 1) * 1.3 * sstep(1, 5, o.speed)); } else if (hev) { hev.stop(); hev = null; }
-      if (me) me.set(rm, ods ? 0 : sp.hyb ? .12 + .88 * clamp(o.ice / sp.hyb.ice, 0, 1) : thr2, on ? (o.kab ? .62 : .8) * /* w hybrydzie silnik wchodzi i cichnie razem z obrotami */ (sp.hyb ? .8 * sstep(450, sp.idle * 1.1, o.rpm) : 1) * (ods ? .45 : 1) * (o.odl ?? 1) : 0, o.kab, o.speed, odz, tc);
+      me?.set(rm, ods ? 0 : sp.hyb ? .12 + .88 * clamp(o.ice / sp.hyb.ice, 0, 1) : thr2, on ? (o.kab ? .62 : .8) * /* w hybrydzie silnik wchodzi i cichnie razem z obrotami */ (sp.hyb ? .8 * sstep(450, sp.idle * 1.1, o.rpm) : 1) * (ods ? .45 : 1) * (o.odl ?? 1) : 0, o.kab, o.speed, odz, tc, o, dt);
       /* turbo: gwizd rośnie z doładowaniem, po ujęciu gazu syczy; w usportowionych strzela z wydechu */
-      if (sp) { const doł = !!sp.turbo, w = clamp(o.rpm / sp.red, 0, 1); pobud = damp(pobud, doł && on ? thr * sstep(.2, .55, w) : 0, thr > .3 ? 2.2 : 7, dt); const sw = PP?.sw || 0, gl = PP?.strz > .3 && doł; set(turbo.o.frequency, (PP?.swf || 2600) + pobud * (PP?.swf || 2600) * 1.9, .05); set(turbo.g.gain, pobud * .0055 * sw * (o.kab ? .7 : 1), .05); szg = Math.max(o.thr, damp(szg, 0, 1.4, dt)); if (o.thr > .5) puscil = false; /* chwila odpuszczenia gazu po mocnym przyspieszaniu */ if (!puscil && szg > .55 && o.thr < .22 && on) { puscil = true; pobud = Math.max(pobud, szg * sstep(.2, .55, w) * (doł ? .9 : 0)); if (doł && pobud > .45) { syk((PP?.swf || 2600) * .95, (gl ? .11 : .045) * (.6 + sw * .5) * pobud, gl ? .42 : .22, 'bandpass'); if (n === 'evo' || n === 'b4') for (let i = 0; i < 4; i++) syk(1500 - i * 130, .10 * pobud, .045, 'bandpass', .05 + i * .055); } if (PP?.strz && w > .5) { const s = PP.strz * TR[o.tryb ?? 1]; odp = .5 + 1.4 * s; if (Math.random() < .25 + s * .7) for (let i = 0; i < 1 + Math.random() * 3.4 * s; i++) bum((.5 + Math.random() * .5) * s, .06 + i * .085 + Math.random() * .05, o.kab); } }
+      if (me?.id) {
+        set(turbo.g.gain,0);
+        if(on && PP.strz && o.shift>.02 && bsh<=.02 && o.gear>1 && o.rpm>sp.red*.65 && pt>.6)
+          bum(me.id==='s208'?.26:.17,.028,o.kab);
+        bsh=o.shift;pt=damp(pt,o.thr,7,dt);
+      } else if (sp) { const doł = !!sp.turbo, w = clamp(o.rpm / sp.red, 0, 1); pobud = damp(pobud, doł && on ? thr * sstep(.2, .55, w) : 0, thr > .3 ? 2.2 : 7, dt); const sw = PP?.sw || 0, gl = PP?.strz > .3 && doł; set(turbo.o.frequency, (PP?.swf || 2600) + pobud * (PP?.swf || 2600) * 1.9, .05); set(turbo.g.gain, pobud * .0055 * sw * (o.kab ? .7 : 1), .05); szg = Math.max(o.thr, damp(szg, 0, 1.4, dt)); if (o.thr > .5) puscil = false; /* chwila odpuszczenia gazu po mocnym przyspieszaniu */ if (!puscil && szg > .55 && o.thr < .22 && on) { puscil = true; pobud = Math.max(pobud, szg * sstep(.2, .55, w) * (doł ? .9 : 0)); if (doł && pobud > .45) { syk((PP?.swf || 2600) * .95, (gl ? .11 : .045) * (.6 + sw * .5) * pobud, gl ? .42 : .22, 'bandpass'); if (n === 'evo' || n === 'b4') for (let i = 0; i < 4; i++) syk(1500 - i * 130, .10 * pobud, .045, 'bandpass', .05 + i * .055); } if (PP?.strz && w > .5) { const s = PP.strz * TR[o.tryb ?? 1]; odp = .5 + 1.4 * s; if (Math.random() < .25 + s * .7) for (let i = 0; i < 1 + Math.random() * 3.4 * s; i++) bum((.5 + Math.random() * .5) * s, .06 + i * .085 + Math.random() * .05, o.kab); } }
         /* hamowanie silnikiem: rzadkie trzaski, w V8 gęsty cichy bulgot; zmiana biegu na pełnym gazie: jeden mocny strzał */
         if (PP?.strz && on) { const s = PP.strz * TR[o.tryb ?? 1]; odp = Math.max(0, odp - dt); if (odp > 0 && o.thr < .1 && w > .3 && w < .9 && Math.random() < dt * (n === 'v8' ? 11 : 6.5) * s) bum((n === 'v8' ? .22 : .34) * (.6 + Math.random() * .7), 0, o.kab); if (o.shift > .02 && !(bsh > .02) && o.gear > 1 && szg > .7 && w > .45 && Math.random() < s) bum(.85 * s, .03, o.kab); } bsh = o.shift; pt = damp(pt, o.thr, o.thr < pt ? 9 : 5, dt); } else set(turbo.g.gain, 0);
       /* powietrze z hamulców i brzęczyk cofania dużych pojazdów */
