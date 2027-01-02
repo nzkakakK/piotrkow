@@ -1,6 +1,6 @@
 # Zasady projektu (ustalone z właścicielem)
 
-Obowiązują Claude'a i Codexa. Stan prac jest w `POSTEP.md`.
+Obowiązują Claude'a i Codexa. Stan prac jest w `POSTEP.md`. Sposób pracy w kilka sesji: `WSPOLPRACA.md`.
 
 ## Treści publiczne i prywatne (2.01.2027)
 
