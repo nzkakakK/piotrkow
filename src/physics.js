@@ -117,9 +117,9 @@ const TRYM = new Map(TRYB.split(' ').map(q => { const l = q.split(':'); return [
 /* hybrydy: kw = moc motoru elektrycznego, v = do ilu m/s jedzie na samym prądzie, kWh = pojemność baterii, bez = przekładnia bez stopni */
 const HYB = (k, d) => !/hybryda|Plug-in/.test(d || '') ? 0 : /Plug-in/.test(d) ? { v: 28, kwh: 8.8, bez: 1, kw: 60, ice: 72 } : k === 'niro' || k === 'radiowozN' ? { v: 22, kwh: 1.6, bez: 0, kw: 32, ice: 77 } : k === 'civic22' ? { v: 26, kwh: 1.05, bez: 1, kw: 100, ice: 105 } : { v: 20, kwh: 1.3, bez: 1, kw: 53, ice: 72 };
 for (const k in SPECS) { SPECS[k].tryby = maTryby(k, 0); SPECS[k].hyb = HYB(k, SPECS[k].d); }
-/* w tych wersjach w rzeczywistości był manual */ for (const k of ['gc8', 'wrxsti', 'evox', 'focusc', 'hilux']) SPECS[k].aut = 0;
+/* w tych wersjach w rzeczywistości był manual */ for (const k of ['gc8', 'wrxsti', 'evox', 'focusc', 'hilux', 'm3e46', 'supra80']) SPECS[k].aut = 0;
 for (const k in SPECS) { const S = SPECS[k]; S.zk ||= S.big ? 46 : 60; S.zc ||= S.big ? 5.4 : 6; S.zw ||= S.big ? .8 : .8; S.ks ||= .85; S.turbo = S.elek || [MAL, FSO, WOL].includes(S.T) ? 0 : 1; S.bezAbs = S.bezEsp && !S.big ? 1 : 0; S.wolny = S.aut ? .05 : S.bezAbs || S.big ? .3 : .19; /* przyczepność opon bez dawnego zawyżenia */ S.gr = S.big ? S.mu : S.mu / 1.42; }
-/* szpera na osi napędzanej; reszta ma zwykły mechanizm różnicowy */ for (const k of ['wrxsti', 'gc8', 'evox', 'focusc', 'm3g80', 'm5f90', 'amggt', 'mustangl', 'e90', 'urus', 'gensuv', 'hilux', 'gklasa']) if (SPECS[k]) SPECS[k].szp = 1;
+/* szpera na osi napędzanej; reszta ma zwykły mechanizm różnicowy */ for (const k of ['wrxsti', 'gc8', 'evox', 'focusc', 'm3g80', 'm5f90', 'amggt', 'mustangl', 'e90', 'urus', 'gensuv', 'hilux', 'gklasa', 'm3e46', 'supra80']) if (SPECS[k]) SPECS[k].szp = 1;
 /* dawne najprostsze modele: fizyka zostaje dla ciągników z naczepą, w menu i na ulicach ich nie ma */ for (const k of ['burtowy', 'ciezarowka', 'smieciarka']) SPECS[k].hid = SPECS[k].usun = 1;
 for (const k in SPECS) rodzajNapedu(SPECS[k]);
 zbuduj(SPECS);
@@ -139,7 +139,7 @@ export function wersja(typ, i = 0) {
   const w = WER[typ]?.[i - 1]; if (!w) return SPECS[typ]; const k = typ + '#' + i; let S = WG.get(k); if (S) return S; const [d, T, , , snd, km, zm] = w; S = { ...bezFabr(SPECS[typ]), d, T, snd, km, wer: i, red: CZER(T), petrol: [TSI, WOL, FSO, V6, R3].includes(T) ? 1 : 0, turbo: [ELE, WOL, FSO].includes(T) || snd === 'v6' && km < 300 ? 0 : 1, ...zm }; S.mu *= S.mk || 1; S.gr *= S.mk || 1; S.tryby = maTryby(typ, i); S.hyb = HYB(typ, d); if (S.hyb) S.aut = 1; if (/^(v6d|diesel)$/.test(snd)) { S.petrol = 0; S.red = Math.min(S.red, 4700); } if (KALW[k] || KALN[k]) zastroj(S, KALW[k] || KALN[k]); zbudujWersje(S, SPECS[typ]); rodzajNapedu(S); fabryczne(S, typ, i); WG.set(k, S); return S;
 }
 /* każde auto w mieście ma swój silnik: najczęściej podstawowy, mocne odmiany rzadko */
-for (const k of ['wrxsti', 'mondeo5']) if (SPECS[k]) fabryczne(SPECS[k], k, 0);
+for (const k of ['wrxsti', 'mondeo5', 'm3e46', 'supra80']) if (SPECS[k]) fabryczne(SPECS[k], k, 0);
 export const losWersja = (typ, r) => { const l = WER[typ]; if (!l) return 0; const W = [1.6, ...l.map(q => q[5] > 230 ? .12 : q[5] > 170 ? .3 : .8)]; let s = W.reduce((a, b) => a + b, 0) * r; for (let i = 0; i < W.length; i++) if ((s -= W[i]) < 0) return i; return 0; };
 
 export class Car {

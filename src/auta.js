@@ -165,7 +165,7 @@ const PAL = {
 };
 /* nowe auta: barwy ze współczesnych cenników, każde zaczyna od innej; sportowe odważniejsze, dostawcze białe */
 const DZIS = ['#e9e9e6', '#8e9398', '#1b1c1f', '#5a6067', '#7c1a1c', '#1f3f6e', '#2f5a86', '#b9bcbf', '#3b4a40', '#c9beab', '#a33a22', '#26303a'], OSTRE = ['#b3261e', '#d9a514', '#1f56a8', '#e9e9e6', '#1b1c1f', '#4c8a3f', '#c4501c', '#6d7278'], BIALE = ['#ecece9', '#ecece9', '#d8d9d8', '#8e9398', '#24497a', '#7c1a1c'];
-const WZOR = { gc8: ['#1a48a4', '#e9e9e6', '#1b1c1f', '#7c1a1c'], wrxsti: ['#0f3aa6', '#e9e9e6', '#1b1c1f', '#6d7278'], evox: ['#97101a', '#e9e9e6', '#1b1c1f', '#6d7278', '#1f56a8'], mondeo5: ['#ecece9', '#7c1a1c', '#1b1c1f', '#8e9398', '#5a6067', '#1f3f6e'] };
+const WZOR = { m3e46: ['#1b3f93', '#6d7278', '#e9e9e6', '#1b1c1f', '#a5161b', '#c9a51c', '#8e9398'], supra80: ['#a5161b', '#e9e9e6', '#1b1c1f', '#8e9398', '#1c3f78', '#d07a16'], gc8: ['#1a48a4', '#e9e9e6', '#1b1c1f', '#7c1a1c'], wrxsti: ['#0f3aa6', '#e9e9e6', '#1b1c1f', '#6d7278'], evox: ['#97101a', '#e9e9e6', '#1b1c1f', '#6d7278', '#1f56a8'], mondeo5: ['#ecece9', '#7c1a1c', '#1b1c1f', '#8e9398', '#5a6067', '#1f3f6e'] };
 Object.keys(NOWE).forEach((k, i) => { const l = NOWE[k][1] === 'V' || NOWE[k][1] === 'G' ? BIALE : 'RX'.includes(NOWE[k][1]) ? OSTRE : DZIS, j = i * 5 % l.length; PAL[k] = WZOR[k] || [...l.slice(j), ...l.slice(0, j)]; });
 PAL.lagunac = ['#6d7278', '#e9e9e6', '#1b1c1f', '#152a4d', '#8e9398', '#7c1a1c']; PAL.grandtour = PAL.laguna = ['#0c0d15', L.srebro, L.szary, L.biel, '#152a4d', '#4d1016'];
 export const LAKIERY = Object.fromEntries(Object.entries(PAL).map(([k, l]) => [k, l.map(c => new T.Color(c))]));

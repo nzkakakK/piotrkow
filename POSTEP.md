@@ -40,6 +40,12 @@ Zasady ustalone z właścicielem, w tym podział na treści publiczne i prywatne
 - Zrobione: Lipowa 12-22, Źródlana 3-26; Rysia, Górna, Częstochowska 8-12 i początek Złotej; Aleje 3 Maja 1-13 i Pasaż Rudowskiego 1-7.
 - Plik poprawek zna też: `barwy` (sama barwa bloku), `typ` domu (block, kam, office), `nowe` (mały obiekt spoza mapy), `rodzajLatarni`, trawę po jednej stronie ulicy (`strona`). Płoty: 11 mur z kamienia, 12 mur z białych bloczków.
 
+## Zakładka „Gotowe modele” (2.01.2027)
+
+- Właściciel chce osobnej listy aut z modeli zewnętrznych autorów. Obecnych aut nie ruszać, nawet jeśli to ten sam model. Pierwsze dwa: `m3e46` i `supra80` (Lexyc16, CC BY-NC). Zbiór `GOTOWE` w `src/nowe.js`: osobna zakładka w menu, brak w ruchu ulicznym i w losowym doczytywaniu (`src/flota.js`).
+- Dodanie auta: `tools/gotowe/blend_glb.py` (tylko .blend) → `tools/auta.py <katalog> <id>` z opisem w `tools/auta2.py` → wpisy w `nowe.js`, `katalog.js`, `budowa.js`, `klosze.js`, `zderzenie.js`, `physics.js` (skrzynia, szpera), dane silników w `fabryczne.js`, kolory w `auta.js`, miniatura `assets/menu/a_<id>.webp` 400 × 250, dźwięk w `prezentacja/nagrania.js` (`tools/dzwieki/symulator/szostki.py`).
+- Do zrobienia: pozostałe 16 aut z listy właściciela. Modele z licencją „Free Standard” (Passat B5, Polonez, BMW E34) i Laguna III tylko przez `piotrkow-prywatne`, wczytywanie modeli stamtąd trzeba dopisać. Z listy odpadły: Twingo, Master, Clio rajdowe, Megane (pobieranie wyłączone, płatne albo nieznany autor).
+
 ## Treści prywatne (2.01.2027)
 
 - `src/prywatne.js`: klucz GitHuba z ustawień (osobny wpis `piotrkow-klucz`, nie trafia do zapisu gry) pobiera `dzwieki/` z prywatnego repozytorium `piotrkow-prywatne`. Opis plików jest w jego `README.md`. Bez klucza albo przy błędzie grają treści publiczne.

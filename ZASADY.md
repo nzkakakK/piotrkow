@@ -6,7 +6,7 @@ Obowiązują Claude'a i Codexa. Stan prac jest w `POSTEP.md`.
 
 Gra i repozytoria `piotrkow` oraz `piotrkow-mapa-N` są publiczne. Każdy plik, który do nich trafi, jest opublikowany, także w historii gita.
 
-1. **Do repozytorium publicznego** wchodzą tylko treści własne albo z licencją, która na to pozwala (np. CC0, CC BY z podanym autorem, ODbL). Źródło i licencję wpisujemy w `README.md`.
+1. **Do repozytorium publicznego** wchodzą tylko treści własne albo z licencją, która na to pozwala (np. CC0, CC BY z podanym autorem, ODbL; CC BY-NC tylko dopóki gra jest darmowa i bez reklam). Źródło i licencję wpisujemy w `README.md`.
 2. **Gdy regulamin lub prawa autorskie budzą wątpliwości**, treść idzie do prywatnego repozytorium `piotrkow-prywatne`. Gra dołącza ją tylko na urządzeniach właściciela.
 3. Gra bez klucza działa w całości: każda treść prywatna ma publiczny odpowiednik, a brak dostępu nie powoduje błędu.
 4. Klucz dostępu (tylko odczyt, tylko jedno repozytorium) właściciel wpisuje w ustawieniach gry. Zostaje w jego przeglądarce. Nigdy nie trafia do kodu, commitów, dziennika, zgłoszeń ani czatu.

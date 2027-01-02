@@ -12,13 +12,20 @@ const S = {
   eb160: { g: 'eb_b_g', z: 'eb_b_z', bas: [132, -1], sr: [760, -1], jasno: [4200, 9500], kab: [650, 2200], tur: [6900, .5, .2, 2.8], upust: [.04, .17], dol: 0, nar: .35, gl: [.95, 1.85] },
   td150: { g: 'td_b_g', z: 'td_b_z', bas: [84, 0], sr: [1500, 0], jasno: [4200, 9000], kab: [800, 2400], tur: [7600, .8, .22, 2.0], upust: [.018, .16], dol: 0, nar: .5, gl: [1.15, 2.0] },
   td210: { g: 'td_b_g', z: 'td_b_z', bas: [76, 1], sr: [700, 1.5], jasno: [4400, 10000], kab: [850, 2700], tur: [6800, 1.1, .2, 2.5], upust: [.024, .18], dol: 0, nar: .45, gl: [1.15, 2.1] },
+  /* gotowe modele: BMW S54 i P60, Toyota 2JZ */
+  s54: { g: 's54_g', z: 's54_z', bas: [98, 0], sr: [700, 0], jasno: [5200, 13000], kab: [780, 3000], tur: null, upust: [0, .1], dol: 0, gl: [1.0, 2.0] },
+  csl: { g: 's54_g', z: 's54_z', bas: [112, -1], sr: [520, 3], jasno: [6500, 15000], kab: [950, 3900], tur: null, upust: [0, .1], dol: 0, gl: [1.05, 2.15] },
+  p60: { g: 'p60_g', z: 'p60_z', bas: [84, 1], sr: [460, 1], jasno: [5600, 14000], kab: [850, 3200], tur: null, upust: [0, .1], dol: 0, gl: [1.05, 2.1] },
+  jz: { g: 'jz_g', z: 'jz_z', bas: [88, 1], sr: [620, 0], jasno: [4800, 12000], kab: [760, 2800], tur: [5600, .75, .26, 2.2], upust: [.1, .3], dol: 0, nar: .35, gl: [1.0, 2.0] },
+  jzj: { g: 'jz_g', z: 'jz_z', bas: [96, 0], sr: [760, 0], jasno: [4500, 11000], kab: [720, 2600], tur: [6100, .6, .22, 2.8], upust: [.085, .26], dol: 0, nar: .28, gl: [1.0, 1.9] },
+  jzna: { g: 'jzna_g', z: 'jzna_z', bas: [96, 0], sr: [640, 0], jasno: [4200, 10500], kab: [680, 2400], tur: null, upust: [0, .1], dol: 0, gl: [.9, 1.75] },
   hev: { g: 'eb_b_g', z: 'eb_b_z', bas: [120, -1.5], sr: [800, -3], jasno: [3400, 7500], kab: [520, 1700], tur: null, upust: [0, .1], dol: 0, gl: [.8, 1.5] },
 };
 const PUB = new Set(Object.values(S).flatMap(q => [q.g, q.z, q.g2?.[0], q.gora?.[0]])), bankiK = K => [...new Set([K.g, K.z, K.g2?.[0], K.gora?.[0]].filter(Boolean))];
 /* nastawy prywatne nadpisują publiczne tylko wtedy, gdy wszystkie ich nagrania są na miejscu */
 const nastawyS = id => { const p = prywatnySilnik(id); if (!p || !S[id]) return S[id]; const K = { ...S[id], ...p }; return bankiK(K).every(n => prywatnyBank(n) || PUB.has(n)) ? K : S[id]; };
 export const BANKI = id => S[id] && bankiK(nastawyS(id));
-export function odmiana(typ, opis) { if (typ === 'mondeo5') return /hybryda/.test(opis) ? 'hev' : /Biturbo/i.test(opis) ? 'td210' : /TDCi/.test(opis) ? 'td150' : /1\.5/.test(opis) ? 'eb160' : 'eb240'; if (typ === 'wrxsti') return /S208/.test(opis) ? 's208' : /2\.5/.test(opis) ? 'ej25' : 'fa20'; }
+export function odmiana(typ, opis) { if (typ === 'm3e46') return /V8/.test(opis) ? 'p60' : /CSL/.test(opis) ? 'csl' : 's54'; if (typ === 'supra80') return /Japonia/.test(opis) ? 'jzj' : /Biturbo/.test(opis) ? 'jz' : 'jzna'; if (typ === 'mondeo5') return /hybryda/.test(opis) ? 'hev' : /Biturbo/i.test(opis) ? 'td210' : /TDCi/.test(opis) ? 'td150' : /1\.5/.test(opis) ? 'eb160' : 'eb240'; if (typ === 'wrxsti') return /S208/.test(opis) ? 's208' : /2\.5/.test(opis) ? 'ej25' : 'fa20'; }
 /* bank(n) -> { buf, l: [[obroty, początek, długość]] } albo null, dopóki plik się nie wczyta; wtedy wynik też jest null */
 export function nagranie(c, out, szum, id, n, P, sp, bank) {
   const K = nastawyS(id); if (!K || BANKI(id).map(bank).some(b => !b)) return null; const zr = [], t0 = c.currentTime + .03, set = (p, v, t = .035) => p.setTargetAtTime(v, c.currentTime, t), zysk = (v = 0) => { const g = c.createGain(); g.gain.value = v; return g; }, filtr = (typ, f, q = .7, g = 0) => { const b = c.createBiquadFilter(); b.type = typ; b.frequency.value = f; b.Q.value = q; b.gain.value = g; return b; };

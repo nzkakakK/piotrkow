@@ -111,6 +111,11 @@ export const NOWE = {
   wrxsti: ['Impreska STI', 'R', 1507, 'a', 1, 'grafit', 'dziesiec', [['2.5 Turbo B4, 300 KM', 'T', 5.2, 255, 'b4', 300], ['2.0 Turbo B4 S208, 329 KM', 'T', 4.8, 260, 'b4', 329, { mk: 1.06 }], ['2.0 WRX Turbo B4, 268 KM', 'T', 6.0, 240, 'b4', 268]], { roll: .72, zk: 112, zw: 1.05 }],
   evox: ['Lanser Evo X', 'R', 1590, 'a', 1, 'dwojki', 'czarna', [['2.0 MIVEC Turbo, 295 KM', 'T', 5.4, 242, 'evo', 295], ['2.0 Turbo FQ-360, 359 KM', 'T', 4.3, 250, 'evo', 359, { mk: 1.1 }], ['2.0 Turbo Final Edition, 313 KM', 'T', 5.0, 245, 'evo', 313]], { roll: .74, zk: 110, zw: 1.1, mu: 1.03 }],
   mondeo5: ['Mondek MK5', 'D', 1535, 'f', 4.8, 'satin', 'dwojki', [['2.0 TDCi EcoBlue, 150 KM', 'D', 9.4, 215, 'diesel', 150], ['1.5 EcoBoost, 160 KM', 'T', 9.2, 222, 'benzyna', 160], ['2.0 TDCi Biturbo, 210 KM', 'D', 7.9, 233, 'diesel', 210], ['2.0 EcoBoost, 240 KM', 'T', 7.9, 240, 'turbo', 240], ['2.0 hybryda, 187 KM', 'W', 9.2, 198, 'benzyna', 187]], { zw: 1.1, roll: .96 }],
+  /* gotowe modele właściciela: osobna zakładka w menu, nie jeżdżą w ruchu ulicznym (waga 0) */
+  m3e46: ['Bawaria M3 E46', 'R', 1495, 'r', 0, 'dwojki', 'czarna', [['3.2 R6, 343 KM', 'V', 5.2, 250, 'r6', 343], ['3.2 R6 CSL, 360 KM', 'V', 4.9, 260, 'r6', 360, { mk: 1.06 }], ['4.0 V8 GTR, 380 KM', 'V', 4.7, 285, 'v8', 380, { mk: 1.08 }]], { roll: .74, zk: 106, zw: 1.12 }],
+  supra80: ['Toyama Supra', 'R', 1550, 'r', 0, 'piec', 'dziesiec', [['3.0 R6 Biturbo, 330 KM', 'V', 5.1, 255, 'r6', 330], ['3.0 R6 Biturbo Japonia, 280 KM', 'V', 5.6, 250, 'r6', 280], ['3.0 R6, 225 KM', 'V', 7.0, 230, 'r6', 225]], { roll: .78, zk: 100, zw: 1.02 }],
 };
+/* zakładka „Gotowe modele” */
+export const GOTOWE = new Set(['m3e46', 'supra80']);
 for (const k of Object.keys(NOWE)) if (!WYM[k]) delete NOWE[k]; /* bez modelu nie ma auta */
 export const WYMIARY = WYM, NOWE_TYPY = Object.keys(NOWE);

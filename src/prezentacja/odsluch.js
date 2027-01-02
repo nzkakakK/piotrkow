@@ -8,6 +8,12 @@ const opis={
   hev:'Spokojny silnik spalinowy hybrydy',
   ej25:'Pulsujący bas kolektora o nierównej długości',
   s208:'Ostry dolot i szybka reakcja turbiny',
+  s54:'Wysokoobrotowa rzędowa szóstka z sześcioma przepustnicami',
+  csl:'Ostrzejszy dolot i otwarty wydech',
+  p60:'Widlasta ósemka z wyścigowej wersji',
+  jz:'Rzędowa szóstka i narastający świst dwóch turbin',
+  jzj:'Szybsza reakcja turbin i łagodniejsza góra',
+  jzna:'Gładka wolnossąca szóstka',
   fa20:'Równy rytm wydechu i krótszy upust'
 };
 let stop;

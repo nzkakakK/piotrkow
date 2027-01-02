@@ -22,7 +22,7 @@ def bank(src,g,wyj,nazwa,gi=None,gz=None):
         a=np.concatenate(out); wavfile.write(f'{wyj}/{nazwa}_{w}.wav',32000,(a*32767).astype('i2')); P[f'{nazwa}_{w}']=L; print(nazwa+'_'+w,len(L),'pętli',round(len(a)*2/1e6,2),'MB',[q[0] for q in L])
     return P
 PAS=np.array([20,150,300,1000,2000,5000,16000.])
-def uloz(X,r,n,pasma,maks,dwa,nier,rng):
+def uloz(X,r,n,pasma,maks,dwa,nier,rng,zap=2,pol=0):
     # rozkłada energię: udziały pasm jak w pasma (%), pojedynczy rząd nie więcej niż maks, rząd 2 (zapłony) nie słabszy od 4 i mocniejszych, nierówność cylindrów nier
     f=np.fft.rfftfreq(2*(len(X)-1),1/SR); cel=np.array(pasma)/100; sr=np.sqrt(PAS[1:]*PAS[:-1]); N=len(X)-1; o=np.arange(1,N//n)
     if nier: # różnice między cylindrami: wstęgi co pół rzędu wokół mocnych rzędów
@@ -32,10 +32,15 @@ def uloz(X,r,n,pasma,maks,dwa,nier,rng):
     def rz(k): return slice(max(0,int((2*k-.25)*n)),int((2*k+.25)*n)+1)
     for _ in range(14):
         p=abs(X)**2; T=p.sum(); u=np.array([p[(f>=a)&(f<b)].sum() for a,b in zip(PAS,PAS[1:])])/T; d=np.clip(cel/np.maximum(u,1e-7),.02,50)**.25; X=X*np.exp(np.interp(np.log(np.maximum(f,1)),np.log(sr),np.log(d)))
-        p=abs(X)**2; T=p.sum(); e2=p[rz(2)].sum()
+        p=abs(X)**2; T=p.sum(); e2=p[rz(zap)].sum()
+        if pol: # silniki z więcej niż czterema cylindrami: rzędy spoza wielokrotności zapłonów cicho
+            for h in range(1,82):
+                k=h/2; c_=dwa if k==zap else maks if k%zap==0 else maks*.55 if k%(zap/2)==0 else pol; z_=slice(max(0,int((h-.5)*n)),int((h+.5)*n)+1); e=p[z_].sum()
+                if e>c_*T: X[z_]*=np.sqrt(c_*T/e)
+            continue
         for k in range(1,41):
-            e=p[rz(k)].sum(); m=(dwa if k==2 else maks)*T
-            if k==4: m=min(m,max(e2*.55,.01*T))
+            e=p[rz(k)].sum(); m=(dwa if k==zap else maks)*T
+            if k==2*zap: m=min(m,max(e2*.55,.01*T))
             if e>m: X[rz(k)]*=np.sqrt(m/e)
     return X
 def narost(src,wyj,nazwa,g,gi,gz,hf,resz=.45,sila=2.6,dolne=None,prog=0,uk=None):
@@ -54,7 +59,7 @@ def narost(src,wyj,nazwa,g,gi,gz,hf,resz=.45,sila=2.6,dolne=None,prog=0,uk=None)
         if k!='i': # ton = wielokrotności pół obrotu, reszta to szum
             n=int(round(len(x)/(120/r*SR))); m=np.full(len(X),resz); m[::max(n,1)]=1; X*=m
         if uk:
-            n=int(round(len(x)/(120/r*SR))); return np.fft.irfft(uloz(X,r,n,uk['pasma'](k,r),uk['maks'],uk['dwa'],0 if k=='i' else uk['nier'],np.random.default_rng(5)),len(x))
+            n=int(round(len(x)/(120/r*SR))); return np.fft.irfft(uloz(X,r,n,uk['pasma'](k,r),uk['maks'],uk['dwa'],0 if k=='i' else uk['nier'],np.random.default_rng(5),uk.get('zap',2),uk.get('pol',0)),len(x))
         wy=f>1800; sh=1/(1+np.exp(-(np.log2(np.maximum(f,1)/1800))*3)); cel=hf(r)/100
         if k!='z':
             for _ in range(6): p=abs(X)**2; u=p[wy].sum()/p.sum(); z=np.sqrt(cel/(1-cel)*(1-u)/max(u,1e-9)); X*=1+(z-1)*sh
