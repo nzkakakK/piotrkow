@@ -30,6 +30,11 @@
 - Zrobione: Lipowa 12-22, Źródlana 3-26; Rysia, Górna, Częstochowska 8-12 i początek Złotej; Aleje 3 Maja 1-13 i Pasaż Rudowskiego 1-7.
 - Plik poprawek zna też: `barwy` (sama barwa bloku), `typ` domu (block, kam, office), `nowe` (mały obiekt spoza mapy), `rodzajLatarni`, trawę po jednej stronie ulicy (`strona`). Płoty: 11 mur z kamienia, 12 mur z białych bloczków.
 
+## Subaru Impreza STI i Mondeo MK5: dźwięk z nagrań, dane fabryczne (2.01.2027)
+
+- Na prośbę właściciela synteza (`napedAudio.js`, `rzedowyMK5.js`) zastąpiona nagraniami prawdziwych aut: `tools/dzwieki/subaru_ford.py` wycina pętle z nagrań CC0, `src/prezentacja/nagrania.js` miesza je według obrotów i obciążenia (osobno pod gazem i bez gazu). Nie wracać do syntezy bez zgody właściciela.
+- `src/fabryczne.js`: krzywa momentu, przełożenia, masa, opór i prowadzenie każdej wersji. Te auta pomijają `kalibruj.mjs`. Pomiar: `sh tools/stery.sh fabryczne.mjs`, dźwięk: `node tools/nagrania.cjs [katalog na próbki]`.
+
 ## Minimapa i nawigacja
 
 - `src/nawi.js`: najszybsza trasa (czas, z autostradami), manewry, postęp na trasie, mała mapa pochylona jak w GTA w kolorach Google, nocą ciemna. Przytrzymanie palca albo prawy przycisk ustawia lub usuwa cel, stuknięcie otwiera dużą mapę. Dwuklik na dużej mapie od razu ustawia cel.

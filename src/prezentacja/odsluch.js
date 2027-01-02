@@ -1,4 +1,4 @@
-import {odmiana,napedAudio} from './napedAudio.js';
+import { nagranie, odmiana } from './nagrania.js';
 
 const opis={
   td150:'Równy rytm wtrysku i niski szum turbiny',
@@ -31,7 +31,8 @@ export function przyciskSilnika(bud,typ,sp,dzwiek){
     const c=audio.c;
     if(!c){tekst.textContent='Brak obsługi Web Audio.';return;}
     // Osobne wyjście do ogranicznika, żeby w pauzie nie włączać miasta.
-    const sil=napedAudio(c,audio.odsluch,audio.szum,id,sp.snd,null,sp);
+    const bank=audio.bank,sil=bank&&nagranie(c,audio.odsluch,audio.szum,id,sp.snd,null,sp,bank);
+    if(!sil){tekst.textContent='Wczytuję nagranie…';setTimeout(()=>btn.isConnected&&!stop&&btn.onclick(),350);return;}
     let klatka,start=c.currentTime,last=start;
     stop=()=>{
       cancelAnimationFrame(klatka);sil.stop();reset();stop=null;

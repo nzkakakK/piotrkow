@@ -1,4 +1,4 @@
-import {odmiana,napedAudio} from './prezentacja/napedAudio.js';
+import { nagranie, odmiana } from './prezentacja/nagrania.js';
 // Silniki z nagrań: pętle dla kolejnych obrotów mieszane na bieżąco, turbo, strzały z wydechu, elektryk, przejeżdżające auta i opony
 import { clamp, damp, lerp, sstep } from './core.js';
 import { SPECS, WER, losWersja, wersja } from './physics.js';
@@ -89,7 +89,7 @@ export function createSilniki(c, wyj) {
       const sp = o.sp, n = sp ? rodzina(o.typ, sp.snd) : '', op = sp?.d || '', k = n && o.typ + n + op; if (k !== klucz) { klucz = k; me?.stop(); me = null; gra = false; pobud = 0; prR = null; odp = 0; szg=prG=wyp=bsh=pt=0;puscil=true;odt=0;ods=false; }
       if (sp && !me) {
         const id=odmiana(o.typ,op),P=profil(o.typ,op,n);
-        me=id?napedAudio(c,wyj,szum,id,n,P,sp):nowy(n,wyj,P);
+        me=id?nagranie(c,wyj,szum,id,n,P,sp,bank):nowy(n,wyj,P);
       }
       const on = !!sp && o.engine; gra = on; if (sp && o.roz > 0 && !kreci) { kreci = true; if (n !== 'prad') raz(n === 'diesel' || n === 'v6d' || n === 'ciezki' || n === 'traktor' ? 'rozruch' : 'rozruch_b', o.kab ? .5 : .7, n === 'ciezki' ? .72 : n === 'maluch' ? 1.15 : 1); if (o.roz > 1.2) setTimeout(() => raz('rozruch', .6, .93), 850); } else if (!(o.roz > 0)) kreci = false;
       const thr = o.shift > .02 ? Math.min(o.thr, .06) : o.thr, odz = n === 'prad' ? clamp(-(o.ekw || 0) / 70, 0, 1) * 1.3 * sstep(1, 5, o.speed) : 0, tc = clamp(dt * .55, .012, .05);

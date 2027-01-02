@@ -29,7 +29,7 @@ const NAST = {
   cybert: [RECZ('Auto', 45, .3, 25, 'Elektronika dzieli według docisku'), RECZ('Więcej tyłu 30:70', 30, .1, 10, 'Do zabawy na luźnym'), RECZ('Po równo 50:50', 50, .8, 200, 'W teren')],
 };
 NAST.pikap = NAST.pomoc = NAST.hilux; NAST.radiowozB = NAST.m3g80;
-export const nastawy = S => S.drive === 'a' && NAST[S.type] || null;
+export const nastawy = S => S.drive === 'a' && !S.bezNast && NAST[S.type] || null;
 /* ile procent idzie na przód w zwykłej jeździe */
 export const naPrzod = S => { const k = rodzajNapedu(S), R = RODZAJE[k]; return S.drive === 'f' ? 100 : S.drive === 'r' ? 0 : POD[S.type] !== undefined && !(k === 'hal' && POD[S.type] < 80) ? POD[S.type] : Math.round(R.sF * 100); };
 /* krótki opis przyczepności osi do karty auta */
