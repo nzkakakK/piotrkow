@@ -25,9 +25,13 @@
   {
    "nr": 3,
    "co": "RX-7: symulator nie umie Wankla, gra przestrojone s14. Podmienić, gdy właściciel da nagranie (najpierw próbka)"
+  },
+  {
+   "nr": 4,
+   "co": "Ruch uliczny poza miastem: sygnalizatory dla pieszych, przejścia pod torami i podziemne"
   }
  ],
- "nr": 3,
+ "nr": 4,
  "wiadomosci": [],
  "czytane": {},
  "dziennik": [
