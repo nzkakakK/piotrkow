@@ -47,7 +47,9 @@
    "co": "Właściciel kazał usunąć z ZASADY.md i tools/paczki/README.md zapis o Google Street View. Moja wcześniejsza uwaga o sprawdzaniu źródła paczek (punkt 8) jest nieaktualna."
   }
  ],
- "czytane": {},
+ "czytane": {
+  "pierwszy": 9
+ },
  "dziennik": [
   {
    "kto": "drugi",
