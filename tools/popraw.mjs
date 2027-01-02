@@ -1,7 +1,8 @@
-// Nanosi na gotowe kafle miasta (data/c) poprawki odczytane ze zdjęć: tools/poprawki/*.json. Użycie: sh tools/popraw.sh tools/poprawki/plik.json
-// Każdy plik nanosi się raz (ślad w W.popr kafla); żeby nanieść ponownie, przywróć kafel z gita. Kafel policzony od nowa przez kafel.py trzeba poprawić jeszcze raz.
-import fs from 'fs'; import zlib from 'zlib'; import path from 'path'; import { bryly, ST } from '../src/swiatBryly.js';
-const K = process.cwd() + '/data/', plik = process.argv[2], id = path.basename(plik, '.json'), Q = JSON.parse(fs.readFileSync(plik, 'utf8')), ZAKAZ = new Set(['0_0', '0_1', '1_0', '1_1']), H = Math.hypot, R2 = v => Math.round(v * 100) / 100;
+// Nanosi poprawki odczytane ze zdjęć właściciela na kafle miasta. Czyta publiczny data/c, a zapisuje wyłącznie w prywatnym repozytorium: mapa/c. Publicznych plików nie zmienia.
+// Użycie: sh tools/popraw.sh <ulice>  (plik mapa/poprawki/<ulice>.json w prywatnym repozytorium), sh tools/popraw.sh --od-nowa  (wszystko jeszcze raz z publicznych kafli), sh tools/popraw.sh --sprawdz
+// Każdy plik nanosi się na kafel raz (ślad w W.popr). W.baza to skrót publicznego kafla, z którego powstał prywatny: gdy publiczny się zmieni, --sprawdz o tym mówi, a --od-nowa przelicza.
+import fs from 'fs'; import zlib from 'zlib'; import path from 'path'; import { createHash } from 'crypto'; import { bryly, ST } from '../src/swiatBryly.js';
+const K = process.cwd() + '/data/', PR = process.env.PRYW + '/mapa/', plik = process.argv[2], id = path.basename(plik, '.json'), skrot = b => createHash('sha1').update(b).digest('hex').slice(0, 12), Q = JSON.parse(fs.readFileSync(plik, 'utf8')), ZAKAZ = new Set(['0_0', '0_1', '1_0', '1_1']), H = Math.hypot, R2 = v => Math.round(v * 100) / 100;
 const miasto = JSON.parse(zlib.gunzipSync(fs.readFileSync(K + 'miasto.json.gz')));
 const odc = (x, z, a, b, c, d) => { const u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1))); return H(a + u * t - x, b + v * t - z); }, wP = (x, z, p) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
 const droga = (x, z) => miasto.edges.reduce((m, e) => e[2].reduce((n, p, i) => i ? Math.min(n, odc(x, z, ...e[2][i - 1], ...p) - e[3] / 2) : n, m), 1e9);
@@ -10,7 +11,7 @@ const X = [...[...(Q.domy || []), ...(Q.nowe || []), ...(Q.barwy || [])].map(d =
 const ulice = n => miasto.edges.filter(e => miasto.names[e[7]] === n).flatMap(e => e[2].slice(1).map((p, i) => [...e[2][i], ...p, e[3]]));
 for (const k of kafle) {
   if (ZAKAZ.has(k)) { console.log(k, 'kafel chroniony, pomijam'); continue; }
-  const f = `${K}c/${k}.bin`, B = zlib.gunzipSync(fs.readFileSync(f)), n = B.readUInt32LE(0), h = JSON.parse(B.toString('utf8', 4, 4 + n)), W = h.W, at = 4 + n, [I, J] = k.split('_').map(Number), x0 = I * 400, z0 = J * 400, wew = (x, z) => x >= x0 && x < x0 + 400 && z >= z0 && z < z0 + 400; if (W.popr?.includes(id)) { console.log(k, 'już poprawiony'); continue; }
+  const pub = `${K}c/${k}.bin`, f = `${PR}c/${k}.bin`, B = zlib.gunzipSync(fs.readFileSync(fs.existsSync(f) ? f : pub)), n = B.readUInt32LE(0), h = JSON.parse(B.toString('utf8', 4, 4 + n)), W = h.W, at = 4 + n, [I, J] = k.split('_').map(Number), x0 = I * 400, z0 = J * 400, wew = (x, z) => x >= x0 && x < x0 + 400 && z >= z0 && z < z0 + 400; if (W.popr?.includes(id)) { console.log(k, 'już poprawiony'); continue; }
   const tab = (T, o, l) => { const b = B.subarray(at + o, at + o + l * T.BYTES_PER_ELEMENT); return new T(new Uint8Array(b).buffer); }, licz = {};
   /* ---- budynki ---- */
   const b = h.b, cx = x0 + 200, cz = z0 + 200; let p = tab(Int16Array, b.p, b.n * 4), q = tab(Int8Array, b.q, b.n * 4), u = tab(Int16Array, b.u, b.n * 2), F = tab(Uint8Array, b.f, b.n * 4), ix = tab(b.w ? Uint32Array : Uint16Array, b.i, b.c);
@@ -44,7 +45,7 @@ for (const k of kafle) {
       for (let i = 0; i < G.i.length; i += 3) { const T = [0, 1, 2].map(j => { const c = G.i[i + j]; return [G.p[c * 4] / 100 + G.g.x, G.p[c * 4 + 1] / 100, G.p[c * 4 + 2] / 100 + G.g.z, G.a[c * 4 + 2]]; }), la = G.a[G.i[i] * 4], up = G.a[G.i[i] * 4 + 1] === 255, x = T.map(c => c[0]), z = T.map(c => c[2]), dot = (la === 4 || la === 6) && up && L.some(l => Math.max(...x) > Math.min(l[0], l[2]) - 6 && Math.min(...x) < Math.max(l[0], l[2]) + 6 && Math.max(...z) > Math.min(l[1], l[3]) - 6 && Math.min(...z) < Math.max(l[1], l[3]) + 6); if (!dot) { nI.push(G.i[i], G.i[i + 1], G.i[i + 2]); continue; } gl0 = la; dziel(T, 0); }
       if (zm) { tr += zm; G.p = new Int16Array(nP); G.a = new Uint8Array(nA); G.g.n = v; G.g.c = nI.length; G.g.w = v > 65535 ? 1 : 0; G.i = new (G.g.w ? Uint32Array : Uint16Array)(nI); } }
     for (let j = 0; j < 512; j++) for (let i = 0; i < 512; i++) if ((ids[j * 512 + i] === 4 || ids[j * 512 + i] === 6) && wpas(x0 + (i + .5) * .78125, z0 + (j + .5) * .78125)) ids[j * 512 + i] = 13; } licz.trawa = tr;
-  (W.popr ||= []).push(id);
+  (W.popr ||= []).push(id); W.baza ||= skrot(fs.readFileSync(pub));
   /* ---- zapis ---- */
   const cz2 = []; let o = 0; const dod = a => { const c = Buffer.from(a.buffer, a.byteOffset, a.byteLength), z = o; cz2.push(c); o += c.length; if (o & 3) { const w = 4 - (o & 3); cz2.push(Buffer.alloc(w)); o += w; } return z; };
   for (const G of gr) { G.g.p = dod(G.p); G.g.a = dod(G.a); G.g.i = dod(G.i); } b.p = dod(p); b.q = dod(q); b.u = dod(u); b.f = dod(F); b.i = dod(ix);
@@ -52,4 +53,4 @@ for (const k of kafle) {
   const s2 = zlib.gzipSync(ids, { level: 9 }); for (const [a, c] of [['light'], ['surf', s2], ['lak']]) if (h[a]) { const w = c || B.subarray(at + h[a][0], at + h[a][0] + h[a][1]), z = Buffer.from(w); h[a] = [dod(z), z.length]; }
   let hj = Buffer.from(JSON.stringify(h)); hj = Buffer.concat([hj, Buffer.alloc((4 - hj.length % 4) % 4, 32)]); const gl = Buffer.alloc(4); gl.writeUInt32LE(hj.length); fs.writeFileSync(f, zlib.gzipSync(Buffer.concat([gl, hj, ...cz2]), { level: 9 })); console.log(k, licz, 'kB', fs.statSync(f).size >> 10);
 }
-if (Q.bezPasow) { const a = miasto.zebra.length; miasto.zebra = miasto.zebra.filter(z => !Q.bezPasow.some(o => H(o[0] - z[0], o[1] - z[1]) < o[2])); if (a !== miasto.zebra.length) { fs.writeFileSync(K + 'miasto.json.gz', zlib.gzipSync(JSON.stringify(miasto), { level: 9 })); console.log('zdjęte przejścia', a - miasto.zebra.length); } }
+if (Q.bezPasow) { const z = `${PR}zmiany.json`, o = fs.existsSync(z) ? JSON.parse(fs.readFileSync(z, 'utf8')) : {}; o.bezPasow ||= []; for (const q of Q.bezPasow) if (!o.bezPasow.some(w => w.join() === q.join())) o.bezPasow.push(q); fs.writeFileSync(z, JSON.stringify(o)); }
