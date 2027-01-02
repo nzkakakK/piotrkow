@@ -13,7 +13,8 @@
     "tools/prywatne.cjs",
     "ZASADY.md"
    ],
-   "t": 1798905471424
+   "t": 1798905729990,
+   "notatka": "Warstwa map ze zdjęć: kod, narzędzia i test gotowe, zostaje sprawdzenie i publikacja"
   }
  },
  "kolejka": [

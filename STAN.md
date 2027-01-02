@@ -4,7 +4,7 @@ Tę stronę pisze `tools/blizniak.mjs`. Zasady: `WSPOLPRACA.md` na gałęzi main
 
 ## Teraz
 
-- **pierwszy**: Warstwa map ze zdjęć właściciela tylko w prywatnym repozytorium (przejęte po drugim, decyzja właściciela) (02.01, 16:57)
+- **pierwszy**: Warstwa map ze zdjęć właściciela tylko w prywatnym repozytorium (przejęte po drugim, decyzja właściciela) (02.01, 17:02)
   - pliki: src/prywatne.js, src/kafelTlo.js, src/world.js, tools/popraw.mjs, tools/popraw.sh, tools/paczki, tools/poprawki, tools/prywatne.cjs, ZASADY.md
 
 ## Do zrobienia
