@@ -30,6 +30,11 @@
 - Zrobione: Lipowa 12-22, Źródlana 3-26; Rysia, Górna, Częstochowska 8-12 i początek Złotej; Aleje 3 Maja 1-13 i Pasaż Rudowskiego 1-7.
 - Plik poprawek zna też: `barwy` (sama barwa bloku), `typ` domu (block, kam, office), `nowe` (mały obiekt spoza mapy), `rodzajLatarni`, trawę po jednej stronie ulicy (`strona`). Płoty: 11 mur z kamienia, 12 mur z białych bloczków.
 
+## Minimapa i nawigacja
+
+- `src/nawi.js`: najszybsza trasa (czas, z autostradami), manewry, postęp na trasie, mała mapa pochylona jak w GTA w kolorach Google, nocą ciemna. Przytrzymanie palca albo prawy przycisk ustawia lub usuwa cel, stuknięcie otwiera dużą mapę. Dwuklik na dużej mapie od razu ustawia cel.
+- `src/map.js`: drogi całego obszaru w siatce 400 m (`widoczne`), także poza miastem. Właściciel chce mapkę małą i subtelną, ale czytelną.
+
 ## Audyt dróg całej mapy (2.01.2027)
 
 - `sh tools/audyt.sh wynik.json siec.json`: cała sieć (miasto i okolica, ok. 12,3 tys. km) złożona kodem gry. Sprawdza dojazd i wyjazd z każdego odcinka, przerwy, przecięcia bez węzła i wiaduktu, uskoki wysokości.
