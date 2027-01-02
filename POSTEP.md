@@ -24,6 +24,14 @@
 - Zrobione: Lipowa 12-22, Źródlana 3-26; Rysia, Górna, Częstochowska 8-12 i początek Złotej; Aleje 3 Maja 1-13 i Pasaż Rudowskiego 1-7.
 - Plik poprawek zna też: `barwy` (sama barwa bloku), `typ` domu (block, kam, office), `nowe` (mały obiekt spoza mapy), `rodzajLatarni`, trawę po jednej stronie ulicy (`strona`). Płoty: 11 mur z kamienia, 12 mur z białych bloczków.
 
+## Audyt dróg całej mapy (2.01.2027)
+
+- `sh tools/audyt.sh wynik.json siec.json`: cała sieć (miasto i okolica, ok. 12,3 tys. km) złożona kodem gry. Sprawdza dojazd i wyjazd z każdego odcinka, przerwy, przecięcia bez węzła i wiaduktu, uskoki wysokości.
+- `python3 tools/audyt_pasy.py siec.json <kafle okolicy> wynik.json`: każdy pas co 4 m: domy, płoty, słupy, drzewa, nawierzchnia. `tools/czysc_pasy.py` usuwa przeszkody z kafli.
+- `SKRYPT=ruch_mapa.mjs sh tools/audyt.sh "x,z;x,z" 90 1`: żywy ruch aut w dowolnych miejscach mapy.
+- Poza miastem autostrada idzie nad drogami na nasypie, chyba że droga ma w danych most (`tools/world.py`). Zielone mosty: `tools/zielone_mosty.py`. Zjazdy z węzłów leżących na rampie: `tools/galezie.py`. Kolejność po zmianie sieci: `SIEC=1 tools/swiat.py`, `tools/wiadukty.py`, `tools/zielone_mosty.py`, audyt, `tools/galezie.py`, audyt.
+- Kafle z `GW.brak` (narożniki prostokąta miasta) gra bierze z mapy okolicy.
+
 ## Cała mapa w standardzie miasta (1.01.2027)
 
 - Poza granicą miasta nie ma już ściany. Cały obszar ok. 102 x 77 km ma prawdziwe kafle 400 x 400 m, po których można jeździć i chodzić. Koniec świata leży na granicy dużej mapy (`ZAKRES` w `src/okolice.js`).

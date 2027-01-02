@@ -313,6 +313,8 @@ for r in seg:
     if r['subtype'] == 'road' and r['class'] in MAIN:
         for a, b in flags(r, 'road_flags', 'is_bridge'): BR.append((substring(r['g'], a * r['g'].length, b * r['g'].length), r['class']))
 bt = STRtree([b[0] for b in BR])
+TU = [substring(r['g'], a * r['g'].length, b * r['g'].length) for r in seg if REGION and r['subtype'] == 'road' and r['class'] not in ('motorway', 'trunk') for a, b in flags(r, 'road_flags', 'is_tunnel')]; tut = STRtree(TU)
+dolem = lambda d, p: any(TU[z].distance(p) < 3 and d['g'].distance(TU[z].interpolate(.5, normalized=True)) < 3 for z in tut.query(p.buffer(5))) # ulica idzie tu pod autostradą
 for i, e in enumerate(drive):
     for j in mt.query(e['g'], 'intersects'):
         if j <= i or {e['a'], e['b']} & {drive[j]['a'], drive[j]['b']}: continue
@@ -325,7 +327,8 @@ for i, e in enumerate(drive):
                 lk = [d['sub'] == 'link' or not d['n'] for d in (e, drive[j])]; k = (i if lk[0] else j) if lk[0] != lk[1] else (i if e['w'] < drive[j]['w'] else j) if abs(e['w'] - drive[j]['w']) > .5 else i if fl[0] and not fl[1] else j; corridor(k, q, True, 9, 'łącznica')
             elif mw[0] or mw[1]:
                 lo = j if mw[0] else i # droga miejska nad autostradą albo pod nią
-                corridor(lo, q, fl[1] if mw[0] else fl[0], 9 if drive[lo]['cl'] != 'residential' or fl[1] else 9, 'autostrada')
+                if REGION and (dolem(drive[lo], p) or not (fl[1] if mw[0] else fl[0])): corridor(i if mw[0] else j, q, True, drive[lo]['w'] / 2 + 5, 'autostrada') # poza miastem autostrada idzie nad drogą na nasypie
+                else: corridor(lo, q, fl[1] if mw[0] else fl[0], 9 if drive[lo]['cl'] != 'residential' or fl[1] else 9, 'autostrada')
             else: k = i if fl[0] and not fl[1] else j; corridor(k, q, True, 7, 'wiadukt')
 gal = []
 def wzdl2(f, n, ln): # krawędź wychodząca z węzła biegnie po osi korytarza

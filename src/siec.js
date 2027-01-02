@@ -28,6 +28,7 @@ export function createSiec({ nodes, edges, adj, rules, wpiszBliskie, znaki, nowy
       const e=edges[i];
       if(e.okol)break; // odcinki spoza miasta dopisujemy na końcu
       if((i&255)===0 && czas())await przerwa();
+      /* wiadukt tuż przy granicy podnosi też miejski koniec ulicy */ if (kor.size) { let zm = 0; const byly = new Set(); for (const [X, Z] of e.p) for (const c of kor.get(kl(Math.floor(X / 400), Math.floor(Z / 400))) || []) if (!byly.has(c)) { byly.add(c); const p0 = e.p; podnies(c, e); if (e.p !== p0) zm = 1; } if (zm) { e.s = [0]; e.L = 0; for (let k = 1; k < e.p.length; k++) e.s.push(e.L += Math.hypot(e.p[k][0] - e.p[k - 1][0], e.p[k][1] - e.p[k - 1][1])); wpiszBliskie(e); } }
       for (const n of [e.a, e.b]) if (adj[n].some(q => q.okol)) { const [x, z] = nodes[n], P = pole(Math.floor(x / POLE), Math.floor(z / POLE)); if (!P.w.includes(n)) P.w.push(n); }
     }
     gotowa = true;

@@ -138,42 +138,130 @@ def mapa(): # mapa okolicy w jasnym stylu mapy miasta (25 m na punkt) i nazwy mi
     for n, c, s, p in zip(t['names'].to_pylist(), t['class'].to_pylist(), t['subtype'].to_pylist(), g):
         if c in ('city', 'town', 'village', 'hamlet') and n and X0 < p.x < X0 + NI * TS and Z0 < p.y < Z0 + NJ * TS and not (MI[0] < p.x < MI[2] and MI[1] < p.y < MI[3] and c != 'city'): o[n['primary'], round(p.x, -3), round(p.y, -3)] = [n['primary'], round(p.x), round(p.y), dict(city=0, town=1, village=2, hamlet=3)[c]]
     open(f'{K}/data/w/nazwy.json.gz', 'wb').write(gzip.compress(json.dumps(sorted(o.values(), key=lambda q: q[3]), ensure_ascii=False, separators=(',', ':')).encode(), 9, mtime=0)); print('mapa', os.path.getsize(f'{K}/data/w/mapa.webp'), 'nazwy', len(o))
+def bezCofek(C): # w danych autostrady trafiają się odcinki, które wracają po własnym śladzie: zostaje sam przejazd do przodu
+    C = [list(map(float, p)) for p in C]; i = 1
+    while i < len(C) - 1:
+        a, p, b = C[i - 1], C[i], C[i + 1]; u, v = (p[0] - a[0], p[1] - a[1]), (b[0] - p[0], b[1] - p[1]); l1, l2 = math.hypot(*u), math.hypot(*v)
+        if l1 > .3 and l2 > .3 and (u[0] * v[0] + u[1] * v[1]) < -.5 * l1 * l2:
+            ok = 0
+            for j in range(i + 2, len(C) - 1):
+                q, r = C[j], C[j + 1]; w = (r[0] - q[0], r[1] - q[1]); L = w[0] ** 2 + w[1] ** 2 or 1; t = ((p[0] - q[0]) * w[0] + (p[1] - q[1]) * w[1]) / L
+                if -.05 <= t <= 1.05 and math.hypot(q[0] + w[0] * t - p[0], q[1] + w[1] * t - p[1]) < 16 and w[0] * u[0] + w[1] * u[1] > 0: C = C[:i + 1] + C[j + 1:]; ok = 1; break
+            if not ok and min(l1, l2) < 30: del C[i]; i = max(1, i - 1); continue
+        i += 1
+    return C
 def siec(): # sieć ulic poza miastem dla ruchu aut, pieszych, znaków i nawigacji: węzły i odcinki jak GW.nodes i GW.edges, połączone z siecią miasta
     import pyarrow.parquet as pq; from collections import defaultdict
     M = json.loads(gzip.open(K + '/data/miasto.json.gz').read()); mw = M['nodes']; md = STRtree([shapely.LineString(e[2]) for e in M['edges']]); mt = STRtree(shapely.points(mw)); tu = set()
     for e in M['edges']: tu |= {e[0], e[1]}
     t = pq.read_table(f'{D}/segment.parquet', columns=['geometry', 'subtype', 'class', 'names', 'connectors', 'access_restrictions', 'speed_limits', 'road_flags', 'road_surface']); CLS = dict(motorway=6, trunk=6, primary=5, secondary=5, tertiary=4, unclassified=3, residential=2, unknown=1, living_street=0); VD = {6: (110, 140), 5: (50, 90), 4: (50, 70), 3: (40, 60), 2: (30, 50), 1: (30, 30), 0: (20, 20)}
-    c = np.array([str(a) for a in t['class'].to_pylist()]); q = np.flatnonzero(np.isin(c, list(CLS))); t = t.take(q); c = c[q]; g = wsp(t); kn, ar, sl, fl, nn, su = (t[a].to_pylist() for a in ('connectors', 'access_restrictions', 'speed_limits', 'road_flags', 'names', 'road_surface')); ile = defaultdict(int)
-    for k in kn:
-        for a in k: ile[a['connector_id']] += 1
-    W, WI, E, NZ, mia = [], {}, [], {'': 0}, SEG['mi']
+    DOD = dict(service=1, living_street=1, track=3, pedestrian=4) # drogi dojazdowe: wchodzą tylko tam, gdzie bez nich ulica nie ma wyjazdu (MOP-y, zajezdnie, osiedla)
+    c = np.array([str(a) for a in t['class'].to_pylist()]); q = np.flatnonzero(np.isin(c, [*CLS, *DOD])); t = t.take(q); c = c[q]; g = wsp(t); kn, ar, sl, fl, nn, su = (t[a].to_pylist() for a in ('connectors', 'access_restrictions', 'speed_limits', 'road_flags', 'names', 'road_surface'))
+    OB = shapely.box(X0 - 900, Z0 - 900, X0 + NI * TS + 900, Z0 + NJ * TS + 900); gl, jd = {}, {}
+    for n in range(len(g)):
+        F = set(v for r in fl[n] or [] if not r.get('between') or r['between'][1] - r['between'][0] > .5 for v in r['values']); im = (nn[n] or {}).get('primary') or ''
+        if F & {'is_under_construction', 'is_abandoned'} or im.startswith(('LK ', 'KDP')) or not g[n].intersects(OB): continue # LK, KDP: planowane linie kolejowe
+        gl[n] = F; h_ = 0
+        for r in ar[n] or []:
+            h = (r.get('when') or {})
+            if r['access_type'] == 'denied' and h.get('heading') and not h.get('mode') and not h.get('using') and not r.get('between'): h_ = 1 if h['heading'] == 'backward' else 2
+        jd[n] = h_ or (1 if c[n] in ('motorway', 'trunk') and 'is_link' in F else 0)
+    # drogi nieznanej klasy biegnące przez domy są dopiero planowane
+    nz_ = [n for n in gl if c[n] == 'unknown']; pud = wsp(pq.read_table(f'{D}/building.parquet', columns=['geometry'])); ix, jx = STRtree(pud).query([g[n] for n in nz_], 'intersects'); plan = {nz_[i] for i, j in zip(ix.tolist(), jx.tolist()) if g[nz_[i]].intersection(pud[j]).length > 2.5}
+    for n in plan: del gl[n]
+    print('planowane drogi przez domy', len(plan))
+    # graf z drogami dojazdowymi: których z nich potrzeba, żeby z każdej ulicy dało się wyjechać i na nią wjechać
+    import heapq; wsz = defaultdict(int)
+    for n in gl:
+        for a in kn[n]: wsz[a['connector_id']] += 1
+    NA, DO, glowne, KA = defaultdict(list), defaultdict(list), set(), []
+    for n in gl:
+        pr = [a for a in kn[n] if wsz[a['connector_id']] > 1 or a['at'] in (0, 1)]; gw = c[n] in CLS and c[n] != 'living_street' or c[n] == 'living_street'
+        for a, b in zip(pr, pr[1:]):
+            u, v = a['connector_id'], b['connector_id']; d = (b['at'] - a['at']) * g[n].length; k = len(KA); KA.append((n, a, b)); ko = .001 * d if gw else d * DOD[c[n]]
+            if gw: glowne |= {u, v}
+            for x, y, ok in ((u, v, jd[n] != 2), (v, u, jd[n] != 1)):
+                if ok: NA[x].append((y, ko, k, gw)); DO[y].append((x, ko, k, gw))
+    def zasieg(G, st):
+        w, q = set(st), list(st)
+        while q:
+            for y, _, _, gw in G[q.pop()]:
+                if gw and y not in w: w.add(y); q.append(y)
+        return w
+    sw = max((n for n in gl if c[n] == 'secondary' and not jd[n]), key=lambda n: g[n].length); r0 = [kn[sw][0]['connector_id']]; GA, GB = zasieg(NA, r0), zasieg(DO, r0); RD = GA & GB; print('ulice w głównej części', len(RD & glowne), 'z', len(glowne))
+    def droga(G, brak): # najkrótsze dojścia od części głównej, potem cofanie po drogach dojazdowych
+        D_, O_, q = {x: 0 for x in RD}, {}, [(0, x) for x in RD]; heapq.heapify(q); wy = set()
+        while q:
+            d, x = heapq.heappop(q)
+            if d > D_[x]: continue
+            for y, ko, k, gw in G[x]:
+                if d + ko < D_.get(y, 2500): D_[y] = d + ko; O_[y] = (x, k); heapq.heappush(q, (d + ko, y))
+        for x in brak:
+            while x in O_: x, k = O_[x]; wy.add(k)
+        return wy
+    DB = {k for k in droga(NA, glowne - GA) | droga(DO, glowne - GB) if c[KA[k][0]] not in CLS}; print('dołączone drogi dojazdowe', len(DB), 'bez dojazdu było', len(glowne - GA), 'bez wyjazdu', len(glowne - GB))
+    ile = defaultdict(int)
+    for n in gl:
+        if c[n] in CLS:
+            for a in kn[n]: ile[a['connector_id']] += 1
+    for k in DB:
+        for a in KA[k][1:]: ile[a['connector_id']] += 1
+    dod = defaultdict(list)
+    for k in DB: dod[KA[k][0]].append(KA[k][1:])
+    W, WI, E, NZ, mia = [], {}, [], {'': 0}, SEG['mi']; CLS.update(service=0, track=0, pedestrian=0); SZ.setdefault('service', 3.6); SZ.setdefault('track', 3); SZ.setdefault('pedestrian', 3.6); mbuf = shapely.union_all([shapely.LineString(e[2]).buffer(3.5) for e in M['edges']]); stm = defaultdict(int)
+    for e in M['edges']: stm[e[0]] += 1; stm[e[1]] += 1
     def wezel(k, x, z):
         if k not in WI:
             j = mt.query(shapely.Point(x, z).buffer(1.5), 'intersects')
             if len(j): WI[k] = -1 - int(j[0])
             else: WI[k] = len(W); W.append((x, z))
         return WI[k]
-    for n in range(len(g)):
-        F = set(v for r in fl[n] or [] if not r.get('between') or r['between'][1] - r['between'][0] > .5 for v in r['values'])
-        if F & {'is_tunnel', 'is_under_construction', 'is_abandoned'}: continue
-        L = g[n]; dl = L.length; link = 'is_link' in F; cl = CLS[c[n]]; w = 5 if link else SZ[c[n]]; jed = 0
-        for r in ar[n] or []:
-            h = (r.get('when') or {})
-            if r['access_type'] == 'denied' and h.get('heading') and not h.get('mode') and not h.get('using') and not r.get('between'): jed = 1 if h['heading'] == 'backward' else 2
-        if c[n] in ('motorway', 'trunk') and link: jed = jed or 1
-        pr = [a for a in kn[n] if ile[a['connector_id']] > 1 or a['at'] in (0, 1)]; v = next((int(r['max_speed']['value']) for r in sl[n] or [] if r.get('max_speed') and not r.get('when')), 0); nm_ = (nn[n] or {}).get('primary') or ''; NZ.setdefault(nm_, len(NZ)); grunt = (su[n] or [{}])[0].get('value') in ('unpaved', 'gravel', 'dirt', 'sand')
-        for a, b in zip(pr, pr[1:]):
-            s = shapely.ops.substring(L, a['at'] * dl, b['at'] * dl)
+    xz = lambda u: W[u] if u >= 0 else mw[-1 - u]
+    for n in gl:
+        if c[n] not in ('service', 'track', 'pedestrian') or n in dod: pass
+        else: continue
+        F = gl[n]; L = g[n]; dl = L.length; link = 'is_link' in F; cl = CLS[c[n]]; w = 5 if link else SZ[c[n]]; jed = jd[n]
+        pr = [a for a in kn[n] if ile[a['connector_id']] > 1 or a['at'] in (0, 1)]; v = next((int(r['max_speed']['value']) for r in sl[n] or [] if r.get('max_speed') and not r.get('when')), 0); nm_ = (nn[n] or {}).get('primary') or ''; NZ.setdefault(nm_, len(NZ)); grunt = c[n] == 'track' or (su[n] or [{}])[0].get('value') in ('unpaved', 'gravel', 'dirt', 'sand')
+        for a, b in (zip(pr, pr[1:]) if n not in dod else dod[n]):
+            s = shapely.ops.substring(L, a['at'] * dl, b['at'] * dl); ka, kb = a['connector_id'], b['connector_id']
             if s.geom_type != 'LineString' or s.length < .6: continue
-            m = s.interpolate(.5, normalized=True); k = md.query(m.buffer(3), 'intersects')
-            if len(k) or MI[0] + 4 < m.x < MI[2] - 4 and MI[1] + 4 < m.y < MI[3] - 4: continue
-            C = np.array(s.simplify(.25).coords); ua, ub = (wezel(r['connector_id'], *C[i]) for r, i in ((a, 0), (b, -1)))
-            if ua == ub: continue
-            rb = 0
+            if cl == 6: s = shapely.LineString(bezCofek(s.coords))
+            m = s.interpolate(.5, normalized=True)
+            if MI[0] + 4 < m.x < MI[2] - 4 and MI[1] + 4 < m.y < MI[3] - 4 and s.length < 900: continue
+            if mbuf.intersects(s): # część pokryta ulicą miejską odpada, a reszta łączy się z jej końcem
+                r_ = s.difference(mbuf); r_ = max(r_.geoms, key=lambda q: q.length) if r_.geom_type == 'MultiLineString' else r_
+                if r_.is_empty or r_.length < 5: continue
+                if s.length - r_.length > 12:
+                    nk = {}
+                    for kon, zn in ((0, 'a'), (-1, 'b')):
+                        if shapely.Point(r_.coords[kon]).distance(shapely.Point(s.coords[kon])) > 6:
+                            j = [int(q) for q in mt.query(shapely.Point(r_.coords[kon]).buffer(9), 'intersects')]; nk[zn] = min(j, key=lambda q: math.dist(mw[q], r_.coords[kon])) if j else None
+                    if nk and None not in nk.values(): # wspólny przebieg z ulicą miejską; gdy końca miejskiego nie ma, to tylko skrzyżowanie na różnych poziomach
+                        for zn, j in nk.items():
+                            k_ = f'miasto{j}'; WI[k_] = -1 - j
+                            if zn == 'a': ka = k_
+                            else: kb = k_
+                        s = r_
+                elif len(md.query(m.buffer(3), 'intersects')): continue
+            C = np.array(s.simplify(.25).coords)
+            C = np.array(bezCofek(C))
+            ua, ub = wezel(ka, *C[0]), wezel(kb, *C[-1])
+            if ua == ub and s.length < 40: continue
+            C[0], C[-1] = xz(ua), xz(ub); rb = 0
             if jed and 8 < s.length < 170 and len(s.coords) > 3: # łuk o stałym promieniu 6-38 m: rondo
                 Q = np.array(s.coords); A_ = np.column_stack([2 * Q, np.ones(len(Q))]); sol, *_ = np.linalg.lstsq(A_, (Q ** 2).sum(1), rcond=None); r_ = math.sqrt(max(0, sol[2] + sol[0] ** 2 + sol[1] ** 2)); rb = int(6 < r_ < 38 and np.abs(np.hypot(*(Q - sol[:2]).T) - r_).max() < .7 and s.length / r_ > .5)
             if jed == 2: C = C[::-1]; ua, ub = ub, ua
             mi_ = int(len(mia.query(m, 'intersects')) > 0); E.append((ua, ub, cl, w, 1 if jed else 0, rb, v or VD[cl][0 if mi_ else 1], NZ[nm_], mi_, int(grunt), C))
+    # oderwane kawałki dróg nieznanej klasy (bez połączenia z resztą) nie wchodzą do sieci
+    sk = {}
+    def kor(u):
+        while sk.setdefault(u, u) != u: sk[u] = sk[sk[u]]; u = sk[u]
+        return u
+    for e in E: sk[kor(e[0])] = kor(e[1])
+    for u in [u for u in sk if u < 0]: sk[kor(u)] = kor(min(sk)) # węzły miasta są jedną całością
+    dlu = defaultdict(float)
+    for e in E: dlu[kor(e[0])] += shapely.LineString(e[10]).length
+    naj = max(dlu, key=dlu.get); o = len(E); E = [e for e in E if kor(e[0]) == naj or max(x[2] for x in (e,)) > 1]; uz = sorted({u for e in E for u in e[:2] if u >= 0}); nowy = {u: k for k, u in enumerate(uz)}; W = [W[u] for u in uz]; E = [(nowy.get(e[0], e[0]), nowy.get(e[1], e[1]), *e[2:]) for e in E]; WI = {k: v for k, v in WI.items()}; print('odrzucone oderwane odcinki', o - len(E))
     P = Pas()
     for x, z in W: a, b = math.floor(x / 400), math.floor(z / 400); P.b('wi', a, b); P.b('wx', round((x - a * 400) * 20)); P.b('wz', round((z - b * 400) * 20))
     for ua, ub, cl, w, jed, rb, v, nz, mi_, gr, C in sorted(E, key=lambda e: (round(e[10][0][0] / 1600), round(e[10][0][1] / 1600))):
