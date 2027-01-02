@@ -90,3 +90,7 @@ Obrysy budynków i układ ulic pochodzą z mapy. Elewacje, ogrodzenia i zieleń 
 ## Nazwy i znaki firm
 
 Położenie lokali i sklepów: Overture Maps (places). Nazwy i znaki towarowe widoczne w grze należą do ich właścicieli i służą wyłącznie wiernemu odwzorowaniu miasta; projekt nie jest z nimi powiązany ani przez nie wspierany.
+
+### Model SZD-55-1
+
+Geometria, malowanie, oznaczenia i animacje są własną pracą projektu, udostępnioną na zasadach kodu gry. Powstają proceduralnie w `src/lotnictwo/modelSzd55.js`, `bryla55.js` i `poszycie55.js`. Źródła wymiarów i przybliżenia opisano w `LOTNICTWO.md` oraz `szd55.js`. Znaki SP-3655 i wystrój kabiny są interpretacją na potrzeby gry. Bez importowanych zdjęć i siatek.

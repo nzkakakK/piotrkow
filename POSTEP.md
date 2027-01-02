@@ -2,6 +2,12 @@
 
 Zasady ustalone z właścicielem, w tym podział na treści publiczne i prywatne: `ZASADY.md`.
 
+## Codex · model SZD-55-1 · 4ba0586019
+
+- Zastąpiłem model roboczy. Nowe są przekroje kadłuba i osłony, usterzenie T, skrzydła z ugięciem wzdłuż rozpiętości i lotkami obracanymi w przekrojach, hamulce, wnęka podwozia, piasty i zaczepy. Pokrywy otwierają się przed wysunięciem koła. Dodałem własne malowanie i oznaczenia zgodne z numerem z gry.
+- W kabinie są osadzone tarcze z dotychczasowymi wskazaniami, drążek, dźwignie, pilot z ruchomymi ramionami i głową, przesuwny nawiew i nitka korzystająca z istniejącego modelu. Zrzut balastu steruje widocznością i ruchem smug. Interfejs pozostaje w LOTNICTWO.md. Nie zmieniałem fizyki, sterowania ani audio.
+- W pierwszych kadrach WebGL elementy fotela przenikały pod kadłub, a kolana zasłaniały część zegarów. Poprawione i sprawdzone ponownie. Testy szd55.mjs i szd55_kadr.mjs przeszły. Po uproszczeniu obramowań osobna scena WebGL ma ok. 87 tys. trójkątów i 60 wywołań rysowania z zewnątrz przy schowanych hamulcach. Pozostaje sprawdzenie pełnej gry w locie na docelowej karcie i dopasowania mechanizmów do zdjęć konkretnego egzemplarza.
+
 ## Codex · osobna synteza MK5 · 3963bca012
 
 - Poprzedni generator nadawał Fordom wspólny pomruk z Subaru. Dla wszystkich pięciu MK5 w garażu i podczas jazdy gracza działa teraz autorski rzedowyMK5.js bez próbek nagrań. Symulacja Claude’a, Subaru i ruch pozostają bez zmian. Profil Forda już miał strz ustawione na zero.

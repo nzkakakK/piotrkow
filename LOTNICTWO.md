@@ -41,7 +41,9 @@ Przeciwieństwo Puchacza, żeby silnik lotu miał dwa punkty odniesienia: jedno 
 
 ### Model SZD-55-1: umowa
 
-`modelSzd55.js` to model roboczy do zastąpienia. Zmieniać można wszystkie siatki, materiały i kabinę. Zostać musi `modelSzd55()` zwracające `T.Group` z `userData`:
+`modelSzd55.js` składa model, animuje pilota, stery i wodę. `bryla55.js` tworzy kadłub, osłonę i podwozie. `poszycie55.js` tworzy laminat, oznaczenia, płaty i usterzenie T. Ugięcie oraz obrót lotek są liczone od pierwotnych współrzędnych, żeby zmiany nie kumulowały się przez kolejne klatki. Test `sh tools/cienie.sh szd55_kadr.mjs` sprawdza mechanizmy i rysowanie WebGL.
+
+Interfejsem dla reszty gry jest `modelSzd55()` zwracające `T.Group` z `userData`:
 
 | Pole | Co robi |
 | --- | --- |
