@@ -1,5 +1,7 @@
 # Piotrków — stan prac dla Claude’a i Codexa
 
+Zasady ustalone z właścicielem, w tym podział na treści publiczne i prywatne: `ZASADY.md`.
+
 ## Codex · osobna synteza MK5 · 3963bca012
 
 - Poprzedni generator nadawał Fordom wspólny pomruk z Subaru. Dla wszystkich pięciu MK5 w garażu i podczas jazdy gracza działa teraz autorski rzedowyMK5.js bez próbek nagrań. Symulacja Claude’a, Subaru i ruch pozostają bez zmian. Profil Forda już miał strz ustawione na zero.
