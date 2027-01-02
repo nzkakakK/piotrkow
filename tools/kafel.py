@@ -1105,8 +1105,9 @@ def lawki(): # ławka stoi równolegle do ulicy albo ścieżki, przodem do przej
                 if not road.is_empty and road.distance(Point(x + nx * m, z + nz * m)) < .7: m += .2
             if BU.distance(Point(x + nx * m, z + nz * m)) > .5: x, z = x + nx * m, z + nz * m
             f = math.atan2(nx, nz)
+        elif LAWT_.nearest(p) is None: f = 0 # w okolicy nie ma żadnej ulicy
         else: # na skwerze i w parku: przodem do najbliższej ścieżki
-            g = FOOT_[int(LAWF_.nearest(p))] if LAWF_ is not None else None; g = g if g is not None and g.distance(p) < 14 else edges[int(LAWT_.nearest(p))]['g']; t = g.project(p); q = g.interpolate(t); dx, dz = q.x - x, q.y - z; a = dirat(g, t); nx, nz = -math.sin(a), math.cos(a)
+            g = FOOT_[int(LAWF_.nearest(p))] if LAWF_ is not None and LAWF_.nearest(p) is not None else None; g = g if g is not None and g.distance(p) < 14 else edges[int(LAWT_.nearest(p))]['g']; t = g.project(p); q = g.interpolate(t); dx, dz = q.x - x, q.y - z; a = dirat(g, t); nx, nz = -math.sin(a), math.cos(a)
             if dx * nx + dz * nz < 0: nx, nz = -nx, -nz
             f = math.atan2(nx, nz)
         o.append([R2(x), R2(z), round(f, 2)])

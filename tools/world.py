@@ -732,7 +732,7 @@ def odporne(): # rzadkie błędy GEOS na stykających się krawędziach: druga p
         def w(a, b, grid_size=None, f=f, n=n):
             try: return f(a, b, grid_size=grid_size)
             except shapely.errors.GEOSException:
-                k = lambda g: shapely.union_all([q for q in shapely.get_parts(shapely.set_precision(g, .01)) if q.geom_type == 'Polygon'], grid_size=.01) if g.geom_type in ('Polygon', 'MultiPolygon', 'GeometryCollection') else g
+                k = lambda g: shapely.union_all([q for q in shapely.get_parts(shapely.set_precision(g if g.is_valid else shapely.make_valid(g), .01)) if q.geom_type == 'Polygon'], grid_size=.01) if g.geom_type in ('Polygon', 'MultiPolygon', 'GeometryCollection') else g
                 return getattr(shapely, n)(k(a), k(b), grid_size=.01)
         setattr(gb.BaseGeometry, n, w)
 odporne()
