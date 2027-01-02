@@ -4,7 +4,8 @@ Tę stronę pisze `tools/blizniak.mjs`. Zasady: `WSPOLPRACA.md` na gałęzi main
 
 ## Teraz
 
-Nikt nic nie robi.
+- **pierwszy**: A1 ze zdjęć właściciela: wiadukty, węzły, ekrany, przejezdność (02.01, 17:40)
+  - pliki: data/w/wiadukty.json.gz, data/w/siec.bin.gz, src/siec.js, src/world.js, tools/paczki, tools/trasa_a1.mjs
 
 ## Do zrobienia
 

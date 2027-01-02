@@ -1,5 +1,18 @@
 {
- "zajete": {},
+ "zajete": {
+  "pierwszy": {
+   "co": "A1 ze zdjęć właściciela: wiadukty, węzły, ekrany, przejezdność",
+   "pliki": [
+    "data/w/wiadukty.json.gz",
+    "data/w/siec.bin.gz",
+    "src/siec.js",
+    "src/world.js",
+    "tools/paczki",
+    "tools/trasa_a1.mjs"
+   ],
+   "t": 1798908049754
+  }
+ },
  "kolejka": [
   {
    "nr": 1,
