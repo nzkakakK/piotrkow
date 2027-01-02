@@ -13,8 +13,13 @@
    "t": 1798904513693
   }
  },
- "kolejka": [],
- "nr": 0,
+ "kolejka": [
+  {
+   "nr": 1,
+   "co": "Ocena właściciela: brzmienie 15 nowych aut (jeszcze nie słyszał). Poprawki po jego uwagach"
+  }
+ ],
+ "nr": 1,
  "wiadomosci": [],
  "czytane": {},
  "dziennik": [

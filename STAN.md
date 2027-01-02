@@ -9,7 +9,7 @@ Tę stronę pisze `tools/blizniak.mjs`. Zasady: `WSPOLPRACA.md` na gałęzi main
 
 ## Do zrobienia
 
-Pusto.
+1. Ocena właściciela: brzmienie 15 nowych aut (jeszcze nie słyszał). Poprawki po jego uwagach
 
 ## Zrobione ostatnio
 
