@@ -1,5 +1,6 @@
 // Druga partia aut: jedna tabela dla wyglądu, fizyki, silników, dźwięku i ruchu ulicznego. Wymiary (rozstaw osi, koła, długość) pochodzą z siatki modelu: src/wymiary.json, tworzy go tools/auta.py
 import WYM from './wymiary.json';
+import { WPISY } from './gotowe.js';
 /* klasa: droga hamowania ze 100, przyczepność, przechyły, sprężystość, tłumienie, zwinność, szybkość kierownicy, wysokość środka masy, opór, skręt */
 export const KLASA = {
   A: [33, .97, 1.12, 72, 7.2, 1.16, 1.12, .55, .62, .66], B: [32, .98, 1.05, 75, 7.5, 1.12, 1.1, .54, .63, .64], C: [31, 1, .96, 80, 8.1, 1.09, 1.07, .53, .64, .62], D: [30, 1.02, .93, 79, 8.6, 1, 1.02, .53, .62, .61], E: [30, 1.03, .92, 72, 8.9, .94, .99, .54, .64, .6],
@@ -35,7 +36,6 @@ export const NOWE = {
   mazda6: ['Kaiko 6', 'D', 1350, 'f', 4, 'siodemka', 'dziesiec', [['2.0, 155 KM', 'W', 9.3, 214, 'benzyna', 155], ['2.2 D, 163 KM', 'D', 8.8, 212, 'diesel', 163], ['2.5, 170 KM', 'W', 8, 220, 'benzyna', 170]], { zw: 1.05 }],
   prius: ['Prymus', 'C', 1370, 'f', 3.6, 'aero', 'kolpak', [['1.8 hybryda, 136 KM', 'W', 10.4, 180, 'benzyna', 136], ['Plug-in, 136 KM', 'W', 11.4, 180, 'benzyna', 136, { m: 1425 }]], { mu: .97 }],
   sprinter2: ['Sprint', 'V', 2200, 'r', 4, 'kolpak9', 'stal', [['2.2 CDI, 129 KM', 'D', 15.5, 151, 'diesel', 129], ['3.0 CDI V6, 190 KM', 'V', 11, 162, 'v6d', 190]]],
-  citaro: ['Autobus Cytar', 'G', 11200, 'r', 0, 'ciezar', 'ciezar', [['12 m, 299 KM', 'H', 28, 82, 'ciezki', 299]], { kor: 'autobus' }],
   mini_s: ['Mikrus S', 'A', 1140, 'f', 2.4, 'siodemka', 'piec', [['1.6 Turbo, 175 KM', 'T', 7.1, 225, 'turbo', 175, { mk: 1.05 }], ['1.6, 120 KM', 'W', 9.1, 203, 'benzyna', 120], ['1.6 Turbo JCW, 211 KM', 'T', 6.5, 238, 'turbo', 211, { mk: 1.12 }]], { zk: 112, zc: 11, roll: .74, zw: 1.34, ks: 1.28 }],
   cayenne: ['Pieprz', 'S', 2355, 'a', 1.4, 'dwojki', 'dziesiec', [['4.5 V8 Turbo, 450 KM', 'V', 5.6, 266, 'v8', 450], ['3.2 V6, 250 KM', 'V', 9.1, 214, 'v6', 250], ['3.0 V6 Diesel, 240 KM', 'V', 8.3, 214, 'v6d', 240]], { roll: 1.1, zk: 74 }],
   velar: ['Welar', 'S', 1890, 'a', 1.6, 'dwojki', 'czarna', [['2.0 D, 180 KM', 'D', 8.9, 209, 'diesel', 180], ['3.0 V6, 380 KM', 'V', 5.7, 250, 'v6', 380], ['2.0 D, 240 KM', 'D', 7.3, 217, 'diesel', 240]]],
@@ -49,7 +49,6 @@ export const NOWE = {
   x6: ['Bawaria X6', 'S', 2100, 'a', 1.2, 'czarna', 'dwojki', [['3.0 R6 d, 286 KM', 'V', 6.1, 230, 'v6d', 286], ['4.4 V8 M, 625 KM', 'V', 3.8, 290, 'v8', 625, { mk: 1.1 }]], { roll: 1.05, zk: 80, zw: 1 }],
   a3l: ['Kwadro 3', 'C', 1320, 'f', 4.4, 'dwojki', 'igrek', [['1.5 TFSI, 150 KM', 'T', 8.4, 232, 'benzyna', 150], ['2.0 TDI, 150 KM', 'D', 8.4, 232, 'diesel', 150], ['S, 2.0 TFSI, 310 KM, 4×4', 'T', 4.8, 250, 'turbo', 310, { drive: 'a', mk: 1.08 }]]],
   suvc: ['Miejski SUV', 'K', 1310, 'f', 3, 'kolpak', 'siodemka', [['1.5, 110 KM', 'W', 11.8, 178, 'benzyna', 110], ['1.5 D, 105 KM', 'd', 12.4, 175, 'diesel', 105]]],
-  kangoo: ['Kangur', 'V', 1330, 'f', 4, 'stal', 'kolpak9', [['1.5 dCi, 90 KM', 'd', 14, 160, 'diesel', 90], ['1.6 16V, 105 KM', 'W', 13.3, 170, 'benzyna', 105]], { roll: 1.4, zw: .92, ks: .95, dh: 35, mu: .92, h: .66, cda: .95 }],
   m5f90: ['Bawaria 5 Sport', 'R', 1855, 'a', .8, 'czarna', 'dwojki', [['4.4 V8 Biturbo, 600 KM', 'V', 3.4, 305, 'v8', 600], ['4.4 V8 Competition, 625 KM', 'V', 3.3, 305, 'v8', 625, { mk: 1.04 }]], { zw: 1.12, roll: .74 }],
   modelsp: ['Volt S', 'E', 2160, 'a', .9, 'aero', 'dwojki', [['670 KM, 100 kWh', 'E', 3.2, 250, 'prad', 670], ['Plaid, 1020 KM', 'E', 2.3, 280, 'prad', 1020, { mk: 1.14 }]], { h: .44, roll: .66, zk: 94 }],
   e90: ['Bawaria 3', 'D', 1430, 'r', 5, 'piec', 'dziesiec', [['2.0d, 177 KM', 'D', 7.9, 230, 'diesel', 177], ['2.0i, 150 KM', 'W', 9, 220, 'benzyna', 150], ['3.0i R6, 272 KM', 'V', 6.1, 250, 'r6', 272, { mk: 1.05 }]], { zw: 1.1, zk: 90 }],
@@ -110,9 +109,14 @@ export const NOWE = {
   mondeo: ['Mondek', 'D', 1450, 'f', 4.6, 'dziesiec', 'siodemka', [['2.0 TDCi, 140 KM', 'D', 9.5, 210, 'diesel', 140], ['1.6, 125 KM', 'W', 12.3, 195, 'benzyna', 125], ['2.5 Turbo, 220 KM', 'V', 7.5, 245, 'v6', 220], ['1.8 TDCi, 125 KM', 'd', 10.9, 200, 'diesel', 125]], { zw: 1.08 }],
   logan: ['Logan', 'C', 975, 'f', 5, 'kolpak', 'stal', [['1.4, 75 KM', 'W', 13, 162, 'benzyna', 75], ['1.5 dCi, 70 KM', 'd', 14.7, 158, 'diesel', 70], ['1.6, 87 KM', 'W', 11.5, 175, 'benzyna', 87]], { roll: 1.24, zk: 60, mu: .95 }],
   gc8: ['Impreska WRX', 'R', 1235, 'a', 1, 'piec', 'czarna', [['2.0 Turbo B4, 218 KM', 'T', 6.1, 231, 'b4', 218], ['2.0 STI Turbo B4, 280 KM', 'T', 5.0, 240, 'b4', 280, { mk: 1.08 }], ['2.0 GL B4, 115 KM', 'W', 10.7, 187, 'b4', 115]], { roll: 1.02, zk: 82, zw: 1.0 }],
-  wrxsti: ['Impreska STI', 'R', 1507, 'a', 1, 'czarna', 'dziesiec', [['2.5 Turbo B4, 300 KM', 'T', 5.2, 255, 'b4', 300], ['2.0 Turbo B4 S208, 329 KM', 'T', 4.8, 260, 'b4', 329, { mk: 1.06 }], ['2.0 WRX Turbo B4, 268 KM', 'T', 6.0, 240, 'b4', 268]], { roll: .72, zk: 112, zw: 1.05 }],
+  wrxsti: ['Impreska STI', 'R', 1507, 'a', 1, 'grafit', 'dziesiec', [['2.5 Turbo B4, 300 KM', 'T', 5.2, 255, 'b4', 300], ['2.0 Turbo B4 S208, 329 KM', 'T', 4.8, 260, 'b4', 329, { mk: 1.06 }], ['2.0 WRX Turbo B4, 268 KM', 'T', 6.0, 240, 'b4', 268]], { roll: .72, zk: 112, zw: 1.05 }],
   evox: ['Lanser Evo X', 'R', 1590, 'a', 1, 'dwojki', 'czarna', [['2.0 MIVEC Turbo, 295 KM', 'T', 5.4, 242, 'evo', 295], ['2.0 Turbo FQ-360, 359 KM', 'T', 4.3, 250, 'evo', 359, { mk: 1.1 }], ['2.0 Turbo Final Edition, 313 KM', 'T', 5.0, 245, 'evo', 313]], { roll: .74, zk: 110, zw: 1.1, mu: 1.03 }],
-  mondeo5: ['Mondek MK5', 'D', 1535, 'f', 4.8, 'dziesiec', 'dwojki', [['2.0 TDCi EcoBlue, 150 KM', 'D', 9.4, 215, 'diesel', 150], ['1.5 EcoBoost, 160 KM', 'T', 9.2, 222, 'benzyna', 160], ['2.0 TDCi Biturbo, 210 KM', 'D', 7.9, 233, 'diesel', 210], ['2.0 EcoBoost, 240 KM', 'T', 7.9, 240, 'turbo', 240], ['2.0 hybryda, 187 KM', 'W', 9.2, 198, 'benzyna', 187]], { zw: 1.1, roll: .96 }],
+  mondeo5: ['Mondek MK5', 'D', 1535, 'f', 4.8, 'satin', 'dwojki', [['2.0 TDCi EcoBlue, 150 KM', 'D', 9.4, 215, 'diesel', 150], ['1.5 EcoBoost, 160 KM', 'T', 9.2, 222, 'benzyna', 160], ['2.0 TDCi Biturbo, 210 KM', 'D', 7.9, 233, 'diesel', 210], ['2.0 EcoBoost, 240 KM', 'T', 7.9, 240, 'turbo', 240], ['2.0 hybryda, 187 KM', 'W', 9.2, 198, 'benzyna', 187]], { zw: 1.1, roll: .96 }],
+  /* gotowe modele właściciela: osobna zakładka w menu, nie jeżdżą w ruchu ulicznym (waga 0) */
+  m3e46: ['Bawaria M3 E46', 'R', 1495, 'r', 0, 'dwojki', 'czarna', [['3.2 R6, 343 KM', 'V', 5.2, 250, 'r6', 343], ['3.2 R6 CSL, 360 KM', 'V', 4.9, 260, 'r6', 360, { mk: 1.06 }], ['4.0 V8 GTR, 380 KM', 'V', 4.7, 285, 'v8', 380, { mk: 1.08 }]], { roll: .74, zk: 106, zw: 1.12 }],
+  supra80: ['Toyama Supra', 'R', 1550, 'r', 0, 'piec', 'dziesiec', [['3.0 R6 Biturbo, 330 KM', 'V', 5.1, 255, 'r6', 330], ['3.0 R6 Biturbo Japonia, 280 KM', 'V', 5.6, 250, 'r6', 280], ['3.0 R6, 225 KM', 'V', 7.0, 230, 'r6', 225]], { roll: .78, zk: 100, zw: 1.02 }],
 };
+/* zakładka „Gotowe modele” */
+Object.assign(NOWE, WPISY); export const GOTOWE = new Set(['m3e46', 'supra80', ...Object.keys(WPISY)]);
 for (const k of Object.keys(NOWE)) if (!WYM[k]) delete NOWE[k]; /* bez modelu nie ma auta */
 export const WYMIARY = WYM, NOWE_TYPY = Object.keys(NOWE);

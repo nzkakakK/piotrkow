@@ -1,7 +1,7 @@
 // Uruchom przez node tools/przyciecia.mjs
 import assert from 'node:assert/strict';
 import { createPlynnosc } from '../src/plynnosc.js';
-import { createPrzyciecia } from '../src/przyciecia.js';
+import { createPrzyciecia, CZAS } from '../src/przyciecia.js';
 
 let gotowe = false, niewazne = false, wynik = 18;
 const gl = {
@@ -36,3 +36,30 @@ for (let i = 0; i < 3; i++) klatka();
 klatka(.06);
 assert.doesNotMatch(dziennik.lista.at(-1).c, /GPU/);
 console.log('OK – opóźnienie, ponowne użycie zapytania, równe czasy i nieważny pomiar');
+
+CZAS.kadr = 123;
+dziennik.cisza(1.5);
+assert.equal(CZAS.kadr, 0);
+dziennik.czysc();
+assert.deepEqual(dziennik.rozklad(), []);
+for (let i = 0; i < 100; i++) {
+  CZAS.ruch = i === 99 ? 7 : 2;
+  CZAS.kadr = 3;
+  klatka();
+}
+assert.match(dziennik.tekst(), /Ruch i piesi .*zwykle 2.0.*co 100. 7.0/);
+assert.match(dziennik.tekst(), /Przygotowanie kadru .*zwykle 3.0/);
+
+dziennik.czysc();
+for (let i = 0; i < 100; i++) {
+  CZAS.kafel = 1.5;
+  klatka(i < 3 ? .05 : .033333);
+}
+assert.match(dziennik.tekst(), /Powyżej 34 ms: 3 z 100/);
+assert.match(dziennik.tekst(), /Doczytywanie miasta .*zwykle 1.5/);
+
+dziennik.czysc();
+for (let i=0;i<60;i++) dziennik.klatka(.03333,8,null,14);
+dziennik.klatka(.05,8,null,31);
+assert.match(dziennik.tekst(), /Przerwa poza pętlą gry: zwykle 14.0.*co 100. 31.0/);
+assert.match(dziennik.lista.at(-1).c, /oczekiwanie na przeglądarkę 31 ms/);

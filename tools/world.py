@@ -8,14 +8,14 @@ from shapely.geometry import Polygon, MultiPolygon, LineString, Point, box, Mult
 from shapely.ops import unary_union, substring, polygonize, linemerge
 from shapely.affinity import rotate, translate
 from PIL import Image
-SRC = sys.argv[1]; OUT = __file__.rsplit('/', 2)[0] + '/data/'; HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
+SRC = sys.argv[1]; OUT = os.environ.get('WYNIK') or __file__.rsplit('/', 2)[0] + '/data/'; REGION = [int(v) for v in os.environ['REGION'].split(',')] if os.environ.get('REGION') else None; HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
 random.seed(7); np.random.seed(7)
 LON0, LAT0 = 19.66259, 51.41733
 KX = 111320 * math.cos(math.radians(LAT0)); KY = 111250
-CS = 400; I0, I1, J0, J1 = -7, 25, -10, 12 # zakres kafli (włącznie)
+CS = 400; I0, I1, J0, J1 = REGION or (-7, 25, -10, 12) # zakres kafli (włącznie)
 B0, Z0, B1, Z1 = I0 * CS, J0 * CS, (I1 + 1) * CS, (J1 + 1) * CS; DOM = box(B0, Z0, B1, Z1)
 MIASTO = Polygon(json.load(open(os.path.join(HERE, 'granice.json')))) # granice administracyjne miasta
-JEST = lambda i, j: i <= 16 and j >= -6 or MIASTO.intersects(box(i * CS - 90, j * CS - 90, (i + 1) * CS + 90, (j + 1) * CS + 90)) # kafle, które powstają
+JEST = lambda i, j: REGION or i <= 16 and j >= -6 or MIASTO.intersects(box(i * CS - 90, j * CS - 90, (i + 1) * CS + 90, (j + 1) * CS + 90)) # kafle, które powstają
 proj = lambda g: transform(g, lambda a: np.column_stack([(a[:, 0] - LON0) * KX, -(a[:, 1] - LAT0) * KY]))
 nm = lambda r: (r.get('names') or {}).get('primary')
 tag = lambda r: dict(r.get('source_tags') or [])
@@ -61,9 +61,11 @@ import miejsca as MJ
 seg = load('segment'); infra = load('infrastructure'); land = load('land'); use = load('land_use'); water = load('water'); bld = [r for r in load('building') if r['g'].area > 8 and code(r['g'].centroid) != 'x']
 # stacje paliw, pylony i maszty; budynek z danych leżący pod wiatą stacji to właśnie ta wiata, więc znika i rysuje ją src/firmy.js
 FIRMY = [l.split() for l in open(os.path.join(HERE, 'firmy.txt'), encoding='utf8') if l[0] in 'WCTM']; WIATY = []
+if REGION: import lokale_regionu as LR; R_SZY, R_LOK, FIRMY, R_SLU = LR.zbierz(load('place'), bld); print('szyldy', len(R_SZY), 'lokale', len(R_LOK), 'stacje', len(FIRMY))
 for q in FIRMY:
     if q[0] == 'W': x_, z_, a_, b_ = map(float, q[2:6]); WIATY.append(rotate(box(x_ - a_ / 2, z_ - b_ / 2, x_ + a_ / 2, z_ + b_ / 2), float(q[6])))
 LOKALE = [(float(q[0]), float(q[1]), q[2], q[3].strip()) for q in (l.split(' ', 3) for l in open(os.path.join(HERE, 'lokale.txt'), encoding='utf8') if l[0] != '#')]
+if REGION: LOKALE = R_LOK
 wiaty_ = unary_union(WIATY).buffer(1.2); n_b = len(bld); bld = [r for r in bld if not (r['g'].centroid.within(wiaty_) and r['g'].intersection(wiaty_).area > .6 * r['g'].area)]; print('wiaty stacji zastąpiły budynki:', n_b - len(bld))
 seg = [r for r in seg if not MJ.bez(r['g']) or r['class'] not in ('service', 'footway', 'path', 'pedestrian', 'steps', 'cycleway')]; land, water = [[r for r in l if not MJ.bez(r['g'])] for l in (land, water)]; use, infra = [[r for r in l if not MJ.bez(r['g'], 1)] for l in (use, infra)] # miejsca, których już nie ma
 print('wczytano', len(bld), 'budynków', round(time.time() - T0))
@@ -122,13 +124,6 @@ for r in water: # rowy i strumyki idą pod węzłem przepustem
     if r['g'].geom_type.endswith('LineString') and r['g'].intersects(WEZLY): r['g'] = r['g'].difference(WEZLY.buffer(12))
 water = [r for r in water if not r['g'].is_empty]
 use = [r for r in use if not r['g'].is_empty]; land = [r for r in land if not r['g'].is_empty]; MJ.PUSTE.append(WEZLY.buffer(-1)) if isinstance(MJ.PUSTE, list) else setattr(MJ, 'PUSTE', list(MJ.PUSTE) + [WEZLY.buffer(-1)])
-# ośrodek doskonalenia jazdy za WORD-em: teren bez pól, krzaków i ścieżek, dojazd od Glinianej
-import osrodek as OSR
-for l_ in (use, land):
-    for r in l_:
-        if r['g'].intersects(OSR.OBSZAR): r['g'] = r['g'].buffer(0).difference(OSR.OBSZAR)
-use = [r for r in use if not r['g'].is_empty]; land = [r for r in land if not r['g'].is_empty]; MJ.PUSTE.append(OSR.OBSZAR.buffer(1)); foots = [e for e in foots if not e['g'].intersects(OSR.TEREN)]; edges = [e for e in edges if e['cl'] not in ('service', 'track') or not e['g'].intersects(OSR.TEREN)]
-edges.append(dict(a=node('osr0', Point(OSR.O['dojazd'][0])), b=node('osr1', Point(OSR.O['dojazd'][-1])), cl='service', sub=None, w=6.4, ow=False, n=None, g=OSR.DOJAZD, rb=False, deny=False, sid='osr', lim=20, surf=[], tun=False))
 # place magazynów: przejazdy szerokie na ciągnik z naczepą, bez domków z błędnych danych na placach
 MAGJ = json.load(open(os.path.join(HERE, '..', 'src', 'magazyny.json'))); MAGL = unary_union([LineString(t['p']) for t in MAGJ['tory'].values()]); MAGB = [(p[1], p[2]) for p in MAGJ['bramy']]
 MAGP = unary_union([MAGL.buffer(6)] + [Polygon([d['a'], d['b'], (d['b'][0] + 24 * nx_, d['b'][1] + 24 * nz_), (d['a'][0] + 24 * nx_, d['a'][1] + 24 * nz_)]) for d in MAGJ['docki'] for L_ in [math.dist(d['a'], d['b'])] for nx_, nz_ in [(-(d['b'][1] - d['a'][1]) / L_, (d['b'][0] - d['a'][0]) / L_)]])
@@ -318,6 +313,8 @@ for r in seg:
     if r['subtype'] == 'road' and r['class'] in MAIN:
         for a, b in flags(r, 'road_flags', 'is_bridge'): BR.append((substring(r['g'], a * r['g'].length, b * r['g'].length), r['class']))
 bt = STRtree([b[0] for b in BR])
+TU = [substring(r['g'], a * r['g'].length, b * r['g'].length) for r in seg if REGION and r['subtype'] == 'road' and r['class'] not in ('motorway', 'trunk') for a, b in flags(r, 'road_flags', 'is_tunnel')]; tut = STRtree(TU)
+dolem = lambda d, p: any(TU[z].distance(p) < 3 and d['g'].distance(TU[z].interpolate(.5, normalized=True)) < 3 for z in tut.query(p.buffer(5))) # ulica idzie tu pod autostradą
 for i, e in enumerate(drive):
     for j in mt.query(e['g'], 'intersects'):
         if j <= i or {e['a'], e['b']} & {drive[j]['a'], drive[j]['b']}: continue
@@ -330,7 +327,8 @@ for i, e in enumerate(drive):
                 lk = [d['sub'] == 'link' or not d['n'] for d in (e, drive[j])]; k = (i if lk[0] else j) if lk[0] != lk[1] else (i if e['w'] < drive[j]['w'] else j) if abs(e['w'] - drive[j]['w']) > .5 else i if fl[0] and not fl[1] else j; corridor(k, q, True, 9, 'łącznica')
             elif mw[0] or mw[1]:
                 lo = j if mw[0] else i # droga miejska nad autostradą albo pod nią
-                corridor(lo, q, fl[1] if mw[0] else fl[0], 9 if drive[lo]['cl'] != 'residential' or fl[1] else 9, 'autostrada')
+                if REGION and (dolem(drive[lo], p) or not (fl[1] if mw[0] else fl[0])): corridor(i if mw[0] else j, q, True, drive[lo]['w'] / 2 + 5, 'autostrada') # poza miastem autostrada idzie nad drogą na nasypie
+                else: corridor(lo, q, fl[1] if mw[0] else fl[0], 9 if drive[lo]['cl'] != 'residential' or fl[1] else 9, 'autostrada')
             else: k = i if fl[0] and not fl[1] else j; corridor(k, q, True, 7, 'wiadukt')
 gal = []
 def wzdl2(f, n, ln): # krawędź wychodząca z węzła biegnie po osi korytarza
@@ -379,6 +377,10 @@ def lift(x, z, up=None):
         return c['H'] * t * t * (3 - 2 * t)
     return 0
 for c in cor: print('korytarz', 'góra' if c['up'] else 'dół', drive[c['e']]['n'] or drive[c['e']]['cl'], [round(v) for v in c['p']], 'dł', round(c['g'].length), 'rampy', round(c['f0']), round(c['g'].length - c['f1']), 'pół szer', round(c['h'], 1), c['why'])
+if REGION: cor = [c for c in cor if c['up']]
+if REGION: # wiadukty okolicy idą do osobnego spisu; gra dołącza je razem z siecią ulic (src/siec.js)
+    json.dump([dict(p=[[R2(x), R2(z)] for x, z in c['g'].simplify(.05).coords], f0=R2(c['f0']), f1=R2(c['f1']), H=R2(c['H']), h=R2(c['h']), w=R2(c['w']), mw=int(c['mw']), **({'gal': 1} if c.get('gal') else {})) for c in cor], open(OUT + 'cor.json', 'w'))
+    if os.environ.get('SAME_WIADUKTY'): sys.exit()
 DOWN = unary_union([c['poly'] for c in cor if not c['up']]) if cor else Polygon(); UPC = unary_union([c['poly'] for c in cor if c['up']]) if cor else Polygon()
 
 # przejazdy kolejowe w poziomie
@@ -575,7 +577,9 @@ def cand(p, on):
         for rev in ([0] if e['ow'] else [0, 1]):
             pen = d * 3 + (0 if on or d < 1 or (side > 0) == (not rev) else 260) + (60 if e['cl'] in ('residential', 'unknown', 'living_street') else 0); o.append((k, rev, s, pen))
     if not o: # pętle poza jezdnią: najbliższa ulica
-        j = int(okt.nearest(p)); k = okb[j]; e = drive[k]; d = e['g'].distance(p)
+        j = okt.nearest(p)
+        if j is None: return o
+        j = int(j); k = okb[j]; e = drive[k]; d = e['g'].distance(p)
         if d < 110: o = [(k, r_, min(max(e['g'].project(p), .5), e['g'].length - .5), d + 60) for r_ in ([0] if e['ow'] else [0, 1])]
     return sorted(o, key=lambda t: t[3])[:4]
 FC = dict(secondary=1, tertiary=1, primary=1, residential=1.35, unclassified=1.15, living_street=2.5, unknown=2)
@@ -713,6 +717,11 @@ if len(sys.argv) < 3 or sys.argv[2] == 'g':
 # ---------------------------------------------------------------- kafle
 Tlamp = None
 SZYLDY = [(float(x), float(z), n.strip()) for x, z, n in (q.split(' ', 2) for q in open(HERE + '/szyldy.txt', encoding='utf8') if q[0] != '#')]
+if REGION: # pylony i tablice stają przy najbliższej drodze, po stronie sklepu
+    SZYLDY = R_SZY
+    for t_, m_, x_, z_, h_ in R_SLU:
+        e_ = drive[int(mt.nearest(Point(x_, z_)))]; q_ = e_['g'].interpolate(e_['g'].project(Point(x_, z_))); d_ = math.hypot(x_ - q_.x, z_ - q_.y)
+        if 5 < d_ < 120: k_ = (e_['w'] / 2 + 4.2) / d_; FIRMY.append([t_, m_, f'{q_.x + (x_ - q_.x) * k_:.1f}', f'{q_.y + (z_ - q_.y) * k_:.1f}', str(h_)])
 DRZ = np.load(SRC + '/drzewa.npy') # drzewa z mapy wysokości koron (tools/drzewa.py)
 class T_: # indeks przestrzenny listy rekordów
     def __init__(s, l, g=lambda r: r['g']): s.l = l; s.t = STRtree([g(r) for r in l])
@@ -726,7 +735,7 @@ def odporne(): # rzadkie błędy GEOS na stykających się krawędziach: druga p
         def w(a, b, grid_size=None, f=f, n=n):
             try: return f(a, b, grid_size=grid_size)
             except shapely.errors.GEOSException:
-                k = lambda g: shapely.union_all([q for q in shapely.get_parts(shapely.set_precision(g, .01)) if q.geom_type == 'Polygon'], grid_size=.01) if g.geom_type in ('Polygon', 'MultiPolygon', 'GeometryCollection') else g
+                k = lambda g: shapely.union_all([q for q in shapely.get_parts(shapely.set_precision(g if g.is_valid else shapely.make_valid(g), .01)) if q.geom_type == 'Polygon'], grid_size=.01) if g.geom_type in ('Polygon', 'MultiPolygon', 'GeometryCollection') else g
                 return getattr(shapely, n)(k(a), k(b), grid_size=.01)
         setattr(gb.BaseGeometry, n, w)
 odporne()
@@ -737,8 +746,8 @@ def cell(ij):
     return ij, ns['SIZE'], time.time() - t, ns['INFO']
 if __name__ == '__main__':
     import multiprocessing as mpr
-    todo = [tuple(map(int, a.split(','))) for a in sys.argv[2:] if a != '--'] or [(i, j) for i in range(I0, I1 + 1) for j in range(J0, J1 + 1) if JEST(i, j)]
-    with mpr.get_context('fork').Pool(4, maxtasksperchild=12) as pool:
+    todo = [tuple(map(int, a.split(','))) for a in sys.argv[2:] if a != '--'] or [(i, j) for i in range(I0, I1 + 1) for j in range(J0, J1 + 1) if JEST(i, j) and not (REGION and -7 <= i <= 25 and -10 <= j <= 12)] # kafli miasta nie liczy się drugi raz
+    with mpr.get_context('fork').Pool(int(os.environ.get('PROCESY', 4)), maxtasksperchild=12) as pool:
         res = []
         for r in pool.imap_unordered(cell, todo):
             res.append(r)

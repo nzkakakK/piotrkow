@@ -1,7 +1,11 @@
+import {detale,oczysc} from './prezentacja/nadwozie.js';
+import {atlasy} from './prezentacja/atlas.js';
 // Dane nowych modeli aut: wczytanie, tablice rejestracyjne, malowania służb i części dodane do wariantów
 import { rokAuta } from './katalog.js';
-import { T, canvas, loadBin } from './core.js';
+import { T, canvas, loadBin, sstep } from './core.js';
 import { NOWE, NOWE_TYPY } from './nowe.js';
+import { GOT, PRYW } from './gotowe.js';
+import { adresPliku } from './prywatne.js';
 import { rysujTablice, WYM } from './tablica.js';
 import { zbudujKolo, osadz, DOBOR } from './kola.js';
 /* wariant: bryła bazowa, malowanie i dodatkowe bryły [część, x, y, z, długość, wysokość, szerokość]; y jako napis liczy się od dachu. el: elektryk z zieloną tablicą, kolo: wzór felgi */
@@ -46,19 +50,49 @@ function lampy(m, L) {
   const p = zb([5], (x, y, z) => x > .9 && y > .45 && y < 1.35 && z > .25), t = zb([6], (x, y, z) => x < -1.1 && y > .55 && z > .3 && y < 1.6), [a, b, c, d, e, f] = L;
   return [p ? p[0] + .05 : a, p ? p[1] : b, p ? p[2] : c, t ? t[0] - .03 : d, t ? t[1] : e, t ? t[2] : f ?? c * 1.05]; }
 const chwila = () => new Promise(r => setTimeout(r, 0));
+// Nad szybą pojedynczy wierzchołek ze szczeliny potrafi zaciemnić
+// wielki trójkąt dachu. Korygujemy wyłącznie odsłonięty, górny lakier.
+// Wykonuje się raz przy odczycie modelu, przed uproszczeniem siatek.
+export function cienBlachy(z, y, ny, gora) {
+  const dach = sstep(gora-.32, gora-.12, y) * sstep(.62, .91, ny);
+  return z - dach * Math.max(0, z-.12);
+}
+
 /* jedno auto; wolno: przerwa po każdym kroku, żeby wczytywanie w trakcie jazdy nie zabierało całej klatki */
 export async function wczytajAuto(k, px = 2048, wolno = false) {
-  const A = {}; { const { buf, at, head } = await loadBin(`data/auta/${k}.bin.gz`), dv = new DataView(buf), lin = [...Array(256)].map((_, i) => new T.Color().setRGB(i / 255, 0, 0, T.SRGBColorSpace).r);
-    const siatka = h => { const n = h.n, P = new Float32Array(n * 3), N = new Float32Array(n * 3), A = new Float32Array(n), C = new Float32Array(n * 4), U = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const o = at + h.v + i * 20; for (let j = 0; j < 3; j++) { P[i * 3 + j] = dv.getInt16(o + j * 2, true) / 5000; N[i * 3 + j] = dv.getInt8(o + 8 + j) / 127; C[i * 4 + j] = lin[dv.getUint8(o + 12 + j)]; } const p = dv.getUint8(o + 6); A[i] = p === 14 ? 5 : p; { const z = dv.getUint8(o + 11) / 255; C[i * 4 + 3] = dv.getUint8(o + 7) ? 1 + z * .9 : z * .45; } U[i * 2] = dv.getUint16(o + 16, true) / 65535; U[i * 2 + 1] = dv.getUint16(o + 18, true) / 65535; } return { P, N, A, C, U, I: new (h.w === 2 ? Uint16Array : Uint32Array)(buf, at + h.i, h.c) }; };
-    const lods = []; for (const h of head.lods.slice(px < 1024 && head.lods.length > 3 ? 1 : 0)) { if (wolno) await chwila(); lods.push(siatka(h)); } if (wolno) await chwila(); A[k] = { ...head, lods, kolo: head.kolo.map(siatka), wn: null, tex: head.tex ? await wczytajObraz(`assets/auta/${k}.webp`, px) : null }; if (wolno) await chwila(); if (rokAuta(k) >= 1996 && !BEZ3.has(k) && !ma3(A[k].lods[0]) && !wlasne3(A[k].lods)) { const q = trzecie(A[k].lods[0]); if (q) A[k].lods = A[k].lods.map((g, i) => i < 3 ? { ...g, ...doloz(g, [], [q]) } : g); } A[k].lamps = lampy(A[k].lods[0], LAMPY_TEX[k] || A[k].lamps); for (const w of ['w', 'wheels']) if (A[k][w]) A[k][w] = osadz(A[k].kolo[0], A[k][w]); if (!A[k].wl) A[k].kolo = [0, 1].map(i => zbudujKolo(DOBOR[k], i)); if (k === 'liftback') for (const g of A[k].lods) for (let i = 0; i < g.I.length; i += 3) { /* czarna klapa bagażnika w barwie nadwozia */ const t = [g.I[i], g.I[i + 1], g.I[i + 2]]; const sr = j => (g.P[t[0] * 3 + j] + g.P[t[1] * 3 + j] + g.P[t[2] * 3 + j]) / 3; if (t.every(q => g.A[q] === 3 || g.A[q] === 0) && sr(0) < -1.8 && sr(1) > .62 && sr(1) < 1.07) for (const q of t) g.A[q] = 0; }
+  const A = {}; { const { buf, at, head } = await loadBin(PRYW.has(k) ? await adresPliku(`auta/${k}.bin.gz`) : `data/auta/${k}.bin.gz`), dv = new DataView(buf), lin = [...Array(256)].map((_, i) => new T.Color().setRGB(i / 255, 0, 0, T.SRGBColorSpace).r);
+    const siatka = h => { const n = h.n, P = new Float32Array(n * 3), N = new Float32Array(n * 3), A = new Float32Array(n), C = new Float32Array(n * 4), U = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const o = at + h.v + i * 20; for (let j = 0; j < 3; j++) { P[i * 3 + j] = dv.getInt16(o + j * 2, true) / 5000; N[i * 3 + j] = dv.getInt8(o + 8 + j) / 127; C[i * 4 + j] = lin[dv.getUint8(o + 12 + j)]; } const p = dv.getUint8(o + 6); A[i] = p === 14 ? 5 : p; { let z = dv.getUint8(o + 11) / 255;
+      if (p === 0 && z > .12) z = cienBlachy(z, P[i*3+1], N[i*3+1], head.top);
+      C[i * 4 + 3] = dv.getUint8(o + 7) ? 1 + z * .9 : z * .45; } U[i * 2] = dv.getUint16(o + 16, true) / 65535; U[i * 2 + 1] = dv.getUint16(o + 18, true) / 65535; } return { P, N, A, C, U, I: new (h.w === 2 ? Uint16Array : Uint32Array)(buf, at + h.i, h.c) }; };
+    const lods = []; for (const h of head.lods.slice(px < 1024 && head.lods.length > 3 ? 1 : 0)) { if (wolno) await chwila(); lods.push(siatka(h)); }
+    let pbr;
+    if((k==='mondeo5'||k==='wrxsti')&&px>=1024){
+      try{pbr=await atlasy(k,lods[0]);}
+      catch(e){console.warn('Używam bazowego materiału '+k,e);}
+    }
+    if(k==='mondeo5'||k==='wrxsti'){
+      for(const lod of lods)oczysc(lod,k==='wrxsti',head.wheels,px>=1024&&lod===lods[0]);
+      if(px>=1024)lods[0]=detale(lods[0],k==='wrxsti');
+    }
+    if (wolno) await chwila(); A[k] = { ...head, pbr, lods, kolo: head.kolo.map(siatka), wn: null, tex: head.tex ? await wczytajObraz(`assets/auta/${k}.webp`, px) : null }; if (wolno) await chwila(); if (rokAuta(k) >= 1996 && !BEZ3.has(k) && !ma3(A[k].lods[0]) && !wlasne3(A[k].lods)) { const q = trzecie(A[k].lods[0]); if (q) A[k].lods = A[k].lods.map((g, i) => i < 3 ? { ...g, ...doloz(g, [], [q]) } : g); } A[k].lamps = lampy(A[k].lods[0], LAMPY_TEX[k] || A[k].lamps); for (const w of ['w', 'wheels']) if (A[k][w]) A[k][w] = osadz(A[k].kolo[0], A[k][w]); if (!A[k].wl || k==='wrxsti') A[k].kolo = [0, 1].map(i => zbudujKolo(DOBOR[k], i)); if (k === 'liftback') for (const g of A[k].lods) for (let i = 0; i < g.I.length; i += 3) { /* czarna klapa bagażnika w barwie nadwozia */ const t = [g.I[i], g.I[i + 1], g.I[i + 2]]; const sr = j => (g.P[t[0] * 3 + j] + g.P[t[1] * 3 + j] + g.P[t[2] * 3 + j]) / 3; if (t.every(q => g.A[q] === 3 || g.A[q] === 0) && sr(0) < -1.8 && sr(1) > .62 && sr(1) < 1.07) for (const q of t) g.A[q] = 0; }
     if (k === 'suv') { /* opony wtopione w nadwozie znikają, zostają obracające się koła */ const w = A[k].wheels; for (const g of A[k].lods) { const I = []; for (let i = 0; i < g.I.length; i += 3) { const t = [g.I[i], g.I[i + 1], g.I[i + 2]], ko = [w[0], w[1]].some(x => t.every(q => Math.hypot(g.P[q * 3] - x, g.P[q * 3 + 1] - .355) < .362 && Math.abs(g.P[q * 3 + 2]) > .58)); if (!ko) I.push(...t); } g.I = new g.I.constructor(I); } w[2] = .345; }
     if (k === 'maluch') A[k].lods = A[k].lods.map(q => doloz(q, [], [[3, 1.0, .575, 0, .70, .07, 1.16], [3, -1.02, .43, 0, .56, .34, .86], [3, .1, .235, 0, 2.3, .05, 1.02], [3, .98, .46, 0, .5, .34, .84]])); /* komora silnika, podłoga i bagażnik: bez nich nadwozie było na wylot */ }
   return A[k];
 }
 /* dokłada do siatki tablice (część 24) i bryły wariantu */
-export function doloz(g, tab, bry = []) {
+export function doloz(g, tab, bry = [], grill = false) {
   const P = [...g.P], N = [...g.N], A = [...g.A], C = [...g.C], U = [...g.U], I = [...g.I], quad = (v, n, p, uv = [[0, 0], [1, 0], [1, 1], [0, 1]]) => { const b = A.length; v.forEach((q, i) => { P.push(...q); N.push(...n); A.push(p); C.push(...KOL[p] || [0, 0, 0], 0); U.push(...uv[i]); }); I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
-  const KOL = { 2: [.02, .02, .024], 3: [.01, .01, .012] };
+  const KOL = { 2: [.02, .02, .024], 3: [.01, .01, .012], 4: [.15,.16,.17] };
+  // Przekrój dolnego wlotu Grandtoura. Listwy z fazą, połączone
+  // z buforem zderzaka, więc gną się i rzucają cień wraz z autem.
+  if (grill) for (const [x,y,w] of [[2.378,.354,.267],[2.382,.391,.277],[2.391,.428,.288],[2.381,.598,.306],[2.365,.638,.318]]) {
+    const pkt = (z,dx,dy) => [x+dx-.105*z*z,y+dy,z];
+    for (let j=-3;j<3;j++) {
+      const a=w*j/3,b=w*(j+1)/3;
+      quad([pkt(b,0,-.006),pkt(a,0,-.006),pkt(a,0,.002),pkt(b,0,.002)],[1,0,.105*(a+b)],2);
+      quad([pkt(b,0,.002),pkt(a,0,.002),pkt(a,-.009,.006),pkt(b,-.009,.006)],[.406,.914,0],4);
+    }
+  }
   tab.forEach(([x, y, z], i) => { const s = i ? -1 : 1, { w, h } = WYM; quad([[x, y - h, z + s * w], [x, y - h, z - s * w], [x, y + h, z - s * w], [x, y + h, z + s * w]], [s, 0, 0], 24); });
   for (const [p, x, y, z, a, b, c] of bry) { const g = new T.BoxGeometry(a, b, c), q = g.attributes.position.array, n = g.attributes.normal.array, o = A.length; for (let i = 0; i < 24; i++) { P.push(q[i * 3] + x, q[i * 3 + 1] + y, q[i * 3 + 2] + z); N.push(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]); A.push(p); C.push(...KOL[p] || [0, 0, 0], 0); U.push(0, 0); } for (const i of g.index.array) I.push(i + o); }
   return { P: new Float32Array(P), N: new Float32Array(N), A: new Float32Array(A), C: new Float32Array(C), U: new Float32Array(U), I: A.length > 65535 ? new Uint32Array(I) : new Uint16Array(I) };
@@ -133,7 +167,8 @@ const PAL = {
 };
 /* nowe auta: barwy ze współczesnych cenników, każde zaczyna od innej; sportowe odważniejsze, dostawcze białe */
 const DZIS = ['#e9e9e6', '#8e9398', '#1b1c1f', '#5a6067', '#7c1a1c', '#1f3f6e', '#2f5a86', '#b9bcbf', '#3b4a40', '#c9beab', '#a33a22', '#26303a'], OSTRE = ['#b3261e', '#d9a514', '#1f56a8', '#e9e9e6', '#1b1c1f', '#4c8a3f', '#c4501c', '#6d7278'], BIALE = ['#ecece9', '#ecece9', '#d8d9d8', '#8e9398', '#24497a', '#7c1a1c'];
-const WZOR = { gc8: ['#1a48a4', '#e9e9e6', '#1b1c1f', '#7c1a1c'], wrxsti: ['#0f3aa6', '#e9e9e6', '#1b1c1f', '#6d7278'], evox: ['#97101a', '#e9e9e6', '#1b1c1f', '#6d7278', '#1f56a8'], mondeo5: ['#ecece9', '#7c1a1c', '#1b1c1f', '#8e9398', '#5a6067', '#1f3f6e'] };
+const WZOR = { m3e46: ['#1b3f93', '#6d7278', '#e9e9e6', '#1b1c1f', '#a5161b', '#c9a51c', '#8e9398'], supra80: ['#a5161b', '#e9e9e6', '#1b1c1f', '#8e9398', '#1c3f78', '#d07a16'], gc8: ['#1a48a4', '#e9e9e6', '#1b1c1f', '#7c1a1c'], wrxsti: ['#0f3aa6', '#e9e9e6', '#1b1c1f', '#6d7278'], evox: ['#97101a', '#e9e9e6', '#1b1c1f', '#6d7278', '#1f56a8'], mondeo5: ['#ecece9', '#7c1a1c', '#1b1c1f', '#8e9398', '#5a6067', '#1f3f6e'] };
+for (const k in GOT) WZOR[k] = GOT[k][9];
 Object.keys(NOWE).forEach((k, i) => { const l = NOWE[k][1] === 'V' || NOWE[k][1] === 'G' ? BIALE : 'RX'.includes(NOWE[k][1]) ? OSTRE : DZIS, j = i * 5 % l.length; PAL[k] = WZOR[k] || [...l.slice(j), ...l.slice(0, j)]; });
 PAL.lagunac = ['#6d7278', '#e9e9e6', '#1b1c1f', '#152a4d', '#8e9398', '#7c1a1c']; PAL.grandtour = PAL.laguna = ['#0c0d15', L.srebro, L.szary, L.biel, '#152a4d', '#4d1016'];
 export const LAKIERY = Object.fromEntries(Object.entries(PAL).map(([k, l]) => [k, l.map(c => new T.Color(c))]));

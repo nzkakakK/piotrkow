@@ -1,4 +1,5 @@
 import { zdarz } from './przyciecia.js';
+import { ustawCien, modelSwiatla } from './swiatlo.js';
 // Niebo, słońce, chmury, mgła, pogoda i opady
 import { T, U, NOISE, lerp, sstep, clamp, damp } from './core.js';
 const C = (...h) => h.map(x => new T.Color(x));
@@ -30,16 +31,69 @@ export function createSky(scene, renderer, Q) {
     void main(){ vec2 o=vec2(w.x+w.y,w.x-w.y)*.5; vec3 v=normalize(vec3(o.x,max(1.-abs(o.x)-abs(o.y),0.),o.y)), E=vec3(0.); float T=1., dv=1.-min(ov,1.), s=max(dot(v,sun),0.);
 ${CHMURY}
       gl_FragColor=vec4(E,T); }` })), ms = mapa && new T.Scene(), mc = mapa && new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); let pasek = 0, pelna = true; const ps = new T.Vector3(), pw = [0, 0]; if (mapa) { mq.frustumCulled = false; ms.add(mq); }
-  const chmury = () => { if (!mapa) return; const d = u.sun.value; if (d.dot(ps) < .9995 || Math.abs(u.cl.value - pw[0]) + Math.abs(u.ov.value - pw[1]) > .06) pelna = true; const t0 = renderer.getRenderTarget(), ac = renderer.autoClear, sh = renderer.shadowMap.autoUpdate; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; if (pelna) { ps.copy(d); pw[0] = u.cl.value; pw[1] = u.ov.value; mapa.scissorTest = false; pelna = false; } else { const h = MAPA / PASKI; mapa.scissorTest = true; mapa.scissor.set(0, pasek * h, MAPA, h); if (++pasek >= PASKI) { pasek = 0; ps.copy(d); pw[0] = u.cl.value; pw[1] = u.ov.value; } } renderer.setRenderTarget(mapa); renderer.render(ms, mc); renderer.setRenderTarget(t0); renderer.autoClear = ac; renderer.shadowMap.autoUpdate = sh; };
+  const chmury = () => {
+    if (!mapa) return;
+    const d = u.sun.value, kat = d.dot(ps);
+    const zmiana = Math.abs(u.cl.value - pw[0]) + Math.abs(u.ov.value - pw[1]);
+    // Pełna mapa tylko na start i po skoku czasu. Wcześniej narastający
+    // deszcz wielokrotnie wymuszał przeliczenie całych 2048 × 2048 naraz.
+    if (pelna || kat < .995) {
+      mapa.scissorTest = false;
+      pelna = false;
+      pasek = 0;
+    } else {
+      const h = MAPA / PASKI;
+      const ile = Math.min(PASKI-pasek, zmiana>.045 || kat<.9998 ? 4 : zmiana>.014 ? 2 : 1);
+      mapa.scissorTest = true;
+      mapa.scissor.set(0, pasek*h, MAPA, ile*h);
+      pasek = (pasek+ile)%PASKI;
+    }
+    if (!pasek) {
+      ps.copy(d); pw[0]=u.cl.value; pw[1]=u.ov.value;
+    }
+    const t0 = renderer.getRenderTarget(), ac = renderer.autoClear, sh = renderer.shadowMap.autoUpdate;
+    renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
+    try { renderer.setRenderTarget(mapa); renderer.render(ms, mc); }
+    finally { renderer.setRenderTarget(t0); renderer.autoClear = ac; renderer.shadowMap.autoUpdate = sh; }
+  };
   /* niebo malowane płasko: gradient, dwutonowe chmury i pasma lasu na horyzoncie */
   const dome = new T.Mesh(new T.SphereGeometry(4000, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: u, vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
     fragmentShader: `varying vec3 d; ${MAPA ? 'uniform sampler2D uCh;' : ''} uniform vec3 top,hor,haze,sunC,sun; uniform float cl,ov,t,night,flash,alt,uPr; ${NOISE}
     float den(vec2 p){ return fbm(p)*.50+fbm(p*2.7+5.)*.27+fbm(p*7.1+9.)*.15+fbm(p*17.+2.)*.08; }
     void main(){ vec3 v=normalize(d); float y=max(v.y,0.), dv=1.-min(ov,1.); vec3 c=mix(hor,top,smoothstep(0.,.62,y)*.85+.15*smoothstep(0.,.12,y)); float s=max(dot(v,sun),0.);
-      c+=sunC*(pow(s,5.)*.16+pow(s,40.)*.2)*dv; c=mix(c,sunC*1.15+vec3(.12),smoothstep(.9988,.9991,s)*dv);
-      if(night>.01){ vec2 q=v.xz/(v.y+.3)*46.; float r=h21(floor(q)); c+=vec3(.9,.92,1.)*step(.985,r)*smoothstep(.22,.1,length(fract(q)-.5))*(.35+.65*fract(r*97.))*night*(1.-cl)*smoothstep(.03,.25,y); float mo=dot(v,normalize(vec3(-.45,.5,.55))); c=mix(c,vec3(.98,.95,.84),smoothstep(.99915,.99935,mo)*night*dv); c+=vec3(.3,.36,.5)*pow(max(mo,0.),60.)*.35*night*dv; }
+      // Ciepły pas przy słońcu, chłodniejszy horyzont po przeciwnej stronie.
+      float nisko=1.-smoothstep(.04,.48,sun.y);
+      float pas=(1.-smoothstep(.0,.32,y))*nisko*dv*(1.-night);
+      // Zmierzch po stronie przeciwnej do słońca ma chłodniejszy dolny pas
+      // i wąską różową poświatę powyżej cienia Ziemi.
+      float przeciw=max(0.,-dot(v,sun));
+      float zmierzch=(1.-smoothstep(.015,.23,abs(sun.y)))*dv*przeciw*(1.-night);
+      float luk=1.-smoothstep(.015,.105,abs(y-.105));
+      c=mix(c,top,(.19*pas+.34*zmierzch)*(1.-s));
+      c=mix(c,vec3(.78,.32,.35),zmierzch*luk*.34);
+      float s2=s*s,s5=s2*s2*s,s10=s5*s5,s20=s10*s10;
+      c+=sunC*(s5*(.14+.26*pas)+s20*s20*.23)*dv;
+      // Tarcza i szersza poświata. Wygładzanie tarczy w skali piksela.
+      float odl=length(v-sun), pxSl=max(.0004,.6*fwidth(odl));
+      float tarcza=1.-smoothstep(.005-pxSl,.005+pxSl,odl);
+      c+=sunC*dv*(.33/(1.+1750.*odl*odl)+1.55*tarcza);
+      if(night>.01){
+        vec2 q=v.xz/(y+.3)*46.;
+        float r=h21(floor(q));
+        float filtr=clamp(length(fwidth(q))*.45,.035,.28);
+        float punkt=1.-smoothstep(.15-filtr,.15+filtr,length(fract(q)-.5));
+        c+=vec3(.9,.92,1.)*step(.985,r)*punkt*(.35+.65*fract(r*97.))*night*(1.-cl)*smoothstep(.03,.25,y);
+        vec3 ks=normalize(vec3(-.45,.5,.55));
+        float dystans=length(v-ks), szer=max(.0004,.6*fwidth(dystans));
+        float tarczaK=1.-smoothstep(.0046-szer,.0046+szer,dystans);
+        c+=vec3(.32,.43,.69)*(.09/(1.+120.*dystans*dystans)+.21/(1.+2400.*dystans*dystans))*night*dv;
+        c=mix(c,vec3(1.,.96,.84),tarczaK*night*dv);
+      }
       ${MAPA ? 'if(v.y>.004){ vec2 q=v.xz/(abs(v.x)+v.y+abs(v.z)); vec4 ch=textureLod(uCh,vec2(q.x+q.y,q.x-q.y)*.5+.5,0.); c=c*ch.a+ch.rgb; }' : CHMURY.replace('float ma=m*mix(.94,.75,night); E=mix(E,mix(dk,lit,l),ma); T*=1.-ma;', 'c=mix(c,mix(dk,lit,l),m*mix(.94,.75,night));').replace('fa*=1.-night; E=mix(E,k,fa); T*=1.-fa;', 'c=mix(c,mix(k,c,night),fa);')}
-      if(alt<1.){ float az=atan(v.z,v.x)*5.0929; float h1=.016+.02*fbm(vec2(az*1.,2.))+.006*vn(vec2(az*22.,5.)), h2=.006+.014*fbm(vec2(az*1.6,9.))+.005*vn(vec2(az*34.,1.)); float k=1.-alt; c=mix(c,mix(hor,haze,.38),step(v.y,h1*k)); c=mix(c,mix(hor,haze,.72),step(v.y,h2*k)); }
+      if(alt<1.){ float az=atan(v.z,v.x)*5.0929; float h1=.016+.02*fbm(vec2(az*1.,2.))+.006*vn(vec2(az*22.,5.)), h2=.006+.014*fbm(vec2(az*1.6,9.))+.005*vn(vec2(az*34.,1.)); float k=1.-alt;
+        float px=max(.0004,fwidth(v.y)*.7);
+        c=mix(c,mix(hor,haze,.38),1.-smoothstep(h1*k-px,h1*k+px,v.y));
+        c=mix(c,mix(hor,haze,.72),1.-smoothstep(h2*k-px,h2*k+px,v.y)); }
       c+=vec3(.75,.82,1.)*flash; if(v.y<0.) c=mix(hor,haze,.3); gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`.replace('+.0*l2(v.xz)', '') }));
@@ -51,12 +105,24 @@ ${CHMURY}
   const NP = Q.rain, rg = new T.BufferGeometry(), rp = new Float32Array(NP * 6), rs = new Float32Array(NP * 2); for (let i = 0; i < NP; i++) { const a = [Math.random(), Math.random(), Math.random()]; rp.set(a, i * 6); rp.set(a, i * 6 + 3); rs[i * 2 + 1] = 1; } rg.setAttribute('position', new T.BufferAttribute(rp, 3)); rg.setAttribute('e', new T.BufferAttribute(rs, 1));
   const ru = { t: U.uTime, cam: U.uCamR, a: { value: 0 }, col: { value: new T.Color() }, vel: { value: new T.Vector3() } };
   const rain = new T.LineSegments(rg, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: ru, vertexShader: 'attribute float e; uniform float t; uniform vec3 cam,vel; varying float o; void main(){ vec3 B=vec3(34.,18.,34.); vec3 fall=vec3(2.,-15.,.8)*(.85+.3*position.x); vec3 p=position*B+fall*t; p=cam+(fract((p-cam)/B)-.5)*B; p-=(fall-vel)*e*.026; o=(1.-e)*.8+.2; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }', fragmentShader: 'uniform float a; uniform vec3 col; varying float o; void main(){ gl_FragColor=vec4(col,a*o);\n#include <colorspace_fragment>\n}' })); rain.frustumCulled = false; rain.visible = false; scene.add(rain);
-  const sg = new T.BufferGeometry(), sp = new Float32Array(NP * 3).map(() => Math.random()); sg.setAttribute('position', new T.BufferAttribute(sp, 3)); const snow = new T.Points(sg, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...ru, px: { value: 1 } }, vertexShader: 'uniform float t,px; uniform vec3 cam; void main(){ vec3 B=vec3(30.,16.,30.); vec3 p=position*B+vec3(.8+sin(t*.7+position.z*20.)*.6,-1.5-position.x,.4+cos(t*.6+position.y*20.)*.6)*t*vec3(1.,1.,1.); p=cam+(fract((p-cam)/B)-.5)*B; vec4 m=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*m; gl_PointSize=px*clamp(26./-m.z,1.,7.); }', fragmentShader: 'uniform float a; uniform vec3 col; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(col*1.4,a*smoothstep(.5,.15,d)); \n#include <colorspace_fragment>\n}' })); snow.frustumCulled = false; snow.visible = false; scene.add(snow);
+  const sg = new T.BufferGeometry(), sp = new Float32Array(NP * 3).map(() => Math.random()); sg.setAttribute('position', new T.BufferAttribute(sp, 3)); const snow = new T.Points(sg, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...ru, px: { value: 1 } }, vertexShader: 'uniform float t,px; uniform vec3 cam; void main(){ vec3 B=vec3(30.,16.,30.); vec3 p=position*B+vec3(.8+sin(t*.7+position.z*20.)*.6,-1.5-position.x,.4+cos(t*.6+position.y*20.)*.6)*t*vec3(1.,1.,1.); p=cam+(fract((p-cam)/B)-.5)*B; vec4 m=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*m; gl_PointSize=px*clamp(26./-m.z,1.,7.); }', fragmentShader: 'uniform float a; uniform vec3 col; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(col*1.4,a*smoothstep(.5,.15,d));\n#include <colorspace_fragment>\n}' })); snow.frustumCulled = false; snow.visible = false; scene.add(snow);
   const S = { hour: 15.5, speed: 1, w: { ...WEATHER.slonecznie }, id: 'slonecznie', wet: 0, snow: 0, elev: 30, flashT: 6, thunder: null, expo: 1 };
   const top = new T.Color(), hor = new T.Color(), sc = new T.Color(), gray = new T.Color(); const hz = new T.Color(), sh = new T.Color();
-  let fc = null; const dal = () => { if (!far || !fc) return; const d = U.uSun.value, now = performance.now(), m = Math.hypot(fc.x - fq.x, fc.z - fq.z); if (m < 85 && d.dot(fq.d) > .99996 && now - fq.t < (now - fq.t0 < 9000 ? 900 : 4000)) return; if (m > 300) fq.t0 = now; fq.x = fc.x; fq.z = fc.z; fq.t = now; fq.d.copy(d); { /* przesunięcie o pełne oczka mapy: ten sam dom rzuca po odświeżeniu ten sam cień */ const tx = D * 2 / 2048, kx = Math.round(fc.x / 256) * 256, kz = Math.round(fc.z / 256) * 256, r = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), d).normalize(), g = new T.Vector3().crossVectors(d, r), v = new T.Vector3(fc.x - kx, 0, fc.z - kz); far.target.position.copy(r).multiplyScalar(Math.round(v.dot(r) / tx) * tx).addScaledVector(g, Math.round(v.dot(g) / tx) * tx).addScaledVector(d, v.dot(d)); far.target.position.x += kx; far.target.position.z += kz; } far.position.copy(far.target.position).addScaledVector(d, 700); far.target.updateMatrixWorld(); far.updateMatrixWorld(); far.shadow.needsUpdate = true; zdarz('daleki cień'); };
+  const swiatlo = modelSwiatla(sun,hemi,u,S,Q);
+  const celDali = new T.Vector3();
+  let fc = null;
+  const dal = () => {
+    if (!far || !fc) return;
+    const d = U.uSun.value, now = performance.now(), m = Math.hypot(fc.x - fq.x, fc.z - fq.z);
+    if (m < 85 && d.dot(fq.d) > .99996 && now - fq.t < (now - fq.t0 < 9000 ? 900 : 4000)) return;
+    if (m > 300) fq.t0 = now;
+    fq.x = fc.x; fq.z = fc.z; fq.t = now; fq.d.copy(d);
+    ustawCien(far,d,celDali.set(fc.x,0,fc.z),D*2/2048,700);
+    far.shadow.needsUpdate = true;
+    zdarz('daleki cień');
+  };
   return { swiatla: { scena: scene, kier: far ? [sun, far] : [sun], polsf: hemi, refl: null }, get dalCzeka() { return !!far?.shadow.needsUpdate; }, chmury, dome, S, sun, hemi, snowPts: snow, dal,
-    set(id, now) { S.id = id; if (now) { S.w = { ...WEATHER[id] }; S.wet = S.w.wet; S.snow = S.w.snow; } },
+    set(id, now) { if (!WEATHER[id]) id = 'slonecznie'; /* nieznana nazwa ze starego zapisu */ S.id = id; if (now) { S.w = { ...WEATHER[id] }; S.wet = S.w.wet; S.snow = S.w.snow; } },
     update(dt, cam, focus) {
       fc = focus; S.hour = (S.hour + dt * S.speed / 60) % 24; const g = WEATHER[S.id]; for (const k of ['cl', 'ov', 'fog', 'rain', 'snow', 'wind']) S.w[k] = damp(S.w[k], g[k], .5, dt); S.wet = damp(S.wet, g.wet, g.wet > S.wet ? .2 : .05, dt); S.snow = damp(S.snow, g.snow, g.snow > S.snow ? .12 : .2, dt);
       const lat = .897, dec = .27, H = (S.hour - 12.7) / 12 * Math.PI, sy = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H), sx = -Math.cos(dec) * Math.sin(H), sz = Math.sqrt(Math.max(0, 1 - sy * sy - sx * sx)) * (Math.cos(H) * Math.cos(dec) * Math.sin(lat) - Math.sin(dec) * Math.cos(lat) > 0 ? 1 : -1); u.sun.value.set(sx, sy, sz).normalize(); const el = S.elev = Math.asin(sy) * 180 / Math.PI;
@@ -64,10 +130,10 @@ ${CHMURY}
       gray.setRGB(L * .74 * dk, L * .84 * dk, L * .92 * dk); hor.lerp(gray, ov * .85); gray.multiplyScalar(.72); top.lerp(gray, ov * .88); hz.lerp(gray, ov * .8); if (night > 0) { /* łuna miasta na chmurach */ hor.lerp(gray.set('#4c3f42'), night * ov * .7); hz.lerp(gray.set('#292730'), night * ov * .6); top.lerp(gray.set('#191a24'), night * ov * .7); }
       S.flash = Math.max(0, (S.flash || 0) - dt * 5); if (S.id === 'burza' && S.w.rain > .6 && (S.flashT -= dt) < 0) { S.flash = 1; S.flashT = 5 + Math.random() * 12; S.thunder?.(); }
       U.uTop.value.copy(top); U.uHor.value.copy(hor); U.uHaze.value.copy(hz); u.alt.value = sstep(60, 500, cam.position.y); u.sunC.value.copy(sc).multiplyScalar(Math.min(1, si / 2.5)); u.cl.value = S.w.cl; u.ov.value = S.w.ov; u.t.value += dt * S.w.wind; u.night.value = night; u.flash.value = S.flash * S.flash * .7;
-      const moon = night * .75 * (1 - ov * .8); sun.intensity = si * (1 - ov * .9) + moon; sun.color.copy(si > .01 ? sc : gray.set(0x9db4e0)); const dir = si > .01 ? u.sun.value : new T.Vector3(-.45, .5, .55).normalize(); U.uSun.value.copy(dir); U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity);
-      const tx = Q.shadowR * 2 / (Q.shadow || 1); const rgt = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), dir).normalize(), up = new T.Vector3().crossVectors(dir, rgt), kot = new T.Vector3(Math.round(focus.x / 48) * 48, 0, Math.round(focus.z / 48) * 48), f = focus.clone().sub(kot); /* siatka cienia zaczepiona blisko gracza: zaczepiona w środku miasta przesuwała się z każdym ruchem słońca i krawędzie cieni drżały */ const p = rgt.clone().multiplyScalar(Math.round(f.dot(rgt) / tx) * tx).addScaledVector(up, Math.round(f.dot(up) / tx) * tx).addScaledVector(dir, f.dot(dir)).add(kot); sun.target.position.copy(p); sun.position.copy(p).addScaledVector(dir, 260); sun.target.updateMatrixWorld();
-      U.uGlow.value.copy(sc).multiplyScalar(.34 * (1 - ov) * Math.min(1, si)); const mg = 1 + 1.1 * sstep(-7, 1, el) * sstep(15, 5, el); U.uFog.value.set(S.w.fog * (Q.fogK || 1) * mg, .97); scene.fog.color.copy(hor); scene.fog.density = S.w.fog * (Q.fogK || 1) * .9;
-      hemi.intensity = amb * (Q.post ? 1.36 + night * 1.5 : 1 + night * .15) * (1 + ov * .35 * (1 - night)) * (1 - .30 * U.uPr.value * (1 - night)) + S.flash * 2; hemi.color.copy(sh).lerp(gray.setRGB(.82, .86, .92), ov * .7 * (1 - night)); hemi.groundColor.copy(hz).multiplyScalar(Q.post ? .60 : .55); S.expo = 1;
+      const dir = swiatlo(dt,el,si,amb,sc,sh,ov,night,L);
+      ustawCien(sun,dir,focus,2*R/(Q.shadow || 1),260);
+      const mg = 1 + 1.1 * sstep(-7, 1, el) * sstep(15, 5, el); U.uFog.value.set(S.w.fog * (Q.fogK || 1) * mg, .97); scene.fog.color.copy(hor); scene.fog.density = S.w.fog * (Q.fogK || 1) * .9;
+      S.expo = 1;
       U.uLamp.value = sstep(1.5, -3, el - ov * 2.2) * (Q.post ? 2 : 1.3); U.uNight.value = sstep(3, -4, el - ov * 2); U.uWet.value = S.wet; U.uSnow.value = S.snow; U.uWind.value = S.w.wind;
       ru.col.value.copy(hor).multiplyScalar(1.1).addScalar(.02 + U.uLamp.value * .03); ru.a.value = S.w.rain * .42; rain.visible = S.w.rain > .03; snow.visible = S.w.snow > .03; snow.material.uniforms.a.value = 0; ru.a.value = Math.max(S.w.rain * .42, S.w.snow * .85); snow.material.uniforms.px.value = renderer.getPixelRatio();
       S.night = night; S.amb = amb;

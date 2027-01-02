@@ -87,10 +87,10 @@ def lodn(s, ile, err):
         x.P = P[j]; x.N = s.N[f][j]; x.U = s.U.reshape(-1, 3, 3)[ok].reshape(-1, 3) if k < .02 else s.U[f][j]; x.C = s.C.reshape(-1, 3, 3)[ok].reshape(-1, 3); x.A = s.A[f][j]; r = lod1(x, ile, err, 1); k *= 1.45
     return r
 
-def kolo_wl(k, barwa):
+def kolo_wl(k, barwa, ciemne=0):
     """własne koło autora: barwa felgi, ciemna opona, zasłonięcie szczelin i dwa poziomy szczegółu"""
     from widok import cien_szczelin
-    k.U[:] = 0; op = k.A == 11; k.C = np.where(op[:, None], 24., np.array(K(barwa), float)); r = np.hypot(k.P[:, 0], k.P[:, 1]); t = np.repeat((r.reshape(-1, 3).max(1) < .20) & (k.P[:, 2].reshape(-1, 3).mean(1) < .02), 3) & ~op; k.C[t] = (70, 72, 75); zr = k.P.copy(); w = [lodn(k, 7000, .004), lodn(k, 1100, .02)]; return [cien_szczelin(*q, zr) for q in w]
+    k.U[:] = 0; op = k.A == 11; cie = np.repeat((k.C.reshape(len(k.P), -1).mean(1).reshape(-1, 3).mean(1) < 40), 3) & ~op if ciemne else np.zeros(len(op), bool); k.C = np.where(op[:, None], 24., np.array(K(barwa), float)); k.C[cie] = 11; r = np.hypot(k.P[:, 0], k.P[:, 1]); t = np.repeat((r.reshape(-1, 3).max(1) < .20) & (k.P[:, 2].reshape(-1, 3).mean(1) < .02), 3) & ~op; k.C[t] = (70, 72, 75); zr = k.P.copy(); w = [lodn(k, 7000, .004), lodn(k, 1100, .02)]; return [cien_szczelin(*q, zr) for q in w]
 
 def lod1(s, ile, err, grubo=0): # nadmiar drobnych części w dalekich siatkach zdejmuje uproszczenie bez pilnowania połączeń
     """scala wierzchołki i upraszcza, pilnując granic części, barw i tekstury"""
@@ -282,7 +282,7 @@ def zrob(a):
         D_.P = D_.P - D_.N * .024; D_.A[:] = 3; D_.C[:] = 6; D_.U[:] = 0
         for x_ in 'PNUCA': setattr(B, x_, np.concatenate([getattr(B, x_), getattr(D_, x_)]))
     wn = B.A.reshape(-1, 3)[:, 0] == 13; Wn = B.maska(wn); N = B.maska(~wn)
-    bh, ih = lod1(N, 48000, .0007); ih, bh = (ih, bh) if len(ih) < 95000 * 3 else lodn(N, 60000, .002)[::-1]; b0, i0 = lodn(N, 17000, .003) if o.get('n2p') else lod(N, BUD['n0'], .004); b1, i1 = lodn(N, 4300, .02) if o.get('n2p') else lod(N, BUD['n1'], .02); b2, i2 = (lodn if o.get('n2p') else lod)(N.maska(np.isin(N.A.reshape(-1, 3)[:, 0], (0, 1, 3, 5, 6, 2))), BUD['n2'], .03); (k0, j0), (k1, j1) = (kolo_wl(kolo, o['wl'])) if o.get('wl') else [(lambda r: (r[0], r[1][:1500]))(lod1(kolo, 500, .05, 1))] * 2 if o.get('n2p') else (lod(kolo, BUD['k0'], .01), lod(kolo, BUD['k1'], .05)); w0 = lod(Wn, BUD['w0'], .01) if wn.any() else None
+    bh, ih = lod1(N, 48000, .0007); ih, bh = (ih, bh) if len(ih) < 95000 * 3 else lodn(N, 60000, .002)[::-1]; b0, i0 = lodn(N, 17000, .003) if o.get('n2p') else lod(N, BUD['n0'], .004); b1, i1 = lodn(N, 4300, .02) if o.get('n2p') else lod(N, BUD['n1'], .02); b2, i2 = (lodn if o.get('n2p') else lod)(N.maska(np.isin(N.A.reshape(-1, 3)[:, 0], (0, 1, 3, 5, 6, 2))), BUD['n2'], .03); (k0, j0), (k1, j1) = (kolo_wl(kolo, o['wl'], o.get('wlc'))) if o.get('wl') else [(lambda r: (r[0], r[1][:1500]))(lod1(kolo, 500, .05, 1))] * 2 if o.get('n2p') else (lod(kolo, BUD['k0'], .01), lod(kolo, BUD['k1'], .05)); w0 = lod(Wn, BUD['w0'], .01) if wn.any() else None
     from widok import cien_szczelin
     (bh, ih), (b0, i0), (b1, i1), (b2, i2) = [cien_szczelin(*q_, N.maska(N.A[::3] != 4).P if o.get('chrombez') else N.P) for q_ in ((bh, ih), (b0, i0), (b1, i1), (b2, i2))]
     if o.get('chrombez'): # listwy drzwi leżą na blasze: bez cienia szczeliny na samej listwie
@@ -293,7 +293,7 @@ def zrob(a):
         if not len(q): return [sg * o['L'] / 2 * .95, .7, .6]
         return [float(q[:, 0].max() if sg > 0 else q[:, 0].min()), float(np.median(q[:, 1])), float(np.median(abs(q[:, 2])))]
     fl, rl = lampa([5, 14, 8], 1), lampa([6, 7], -1); H = float(np.percentile(N.P[N.A == 0][:, 1] if not o.get('n2p') else N.P[abs(N.P[:, 2]) < .5][:, 1], 99.7)); sz = N.P[(N.A == 1) & (N.P[:, 1] > H * .62)]; hw = float(np.percentile(abs(N.P[N.A == 0][:, 2]), 97 if o['f'] != 'ducato' else 93)); x0, x1 = float(np.percentile(sz[:, 0], 1)), float(np.percentile(sz[:, 0], 99))
-    meta = dict(wheels=[xf, xr, rad, tz], hl=o['L'] / 2, hw=hw, seat=[x1 - (1.15 if o['L'] > 4 else .95) if o['f'] != 'ducato' else x1 - 1.0, H * .8, hw * .42, 1 if o['f'] == 'ducato' else 2], lamps=[fl[0], fl[1], fl[2], rl[0], rl[1], rl[2]], top=H, belt=float(np.percentile(sz[:, 1], 3)), szyba=[x0, x1], tab=tab, **(dict(klo=o['wk']) if o.get('wk') else {}), **(dict(lin=o['li']) if o.get('li') else {}), **(dict(wl=1) if o.get('wl') else {}))
+    hw = o.get('hw', hw); meta = dict(wheels=[xf, xr, rad, tz], hl=o['L'] / 2, hw=hw, seat=[x1 - (1.15 if o['L'] > 4 else .95) if o['f'] != 'ducato' else x1 - 1.0, H * .8, hw * .42, 1 if o['f'] == 'ducato' else 2], lamps=[fl[0], fl[1], fl[2], rl[0], rl[1], rl[2]], top=H, belt=float(np.percentile(sz[:, 1], 3)), szyba=[x0, x1], tab=tab, **(dict(klo=o['wk']) if o.get('wk') else {}), **(dict(lin=o['li']) if o.get('li') else {}), **(dict(wl=1) if o.get('wl') else {}))
     meta = json.loads(json.dumps(meta), parse_float=lambda v: round(float(v), 3)); img = None
     if duze: img = np.concatenate([np.clip(A, 0, 255), 255 - mask[..., None] * 155], 2).astype(np.uint8) # maska lakieru w kanale przezroczystości: 255 zwykła tekstura, 100 lakier
     return name, meta, (bh, ih), (b0, i0), (b1, i1), (b2, i2), (k0, j0), (k1, j1), w0, img, round(time.time() - T0, 1)

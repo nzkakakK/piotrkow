@@ -69,7 +69,7 @@ OLD = box(1540, 560, 2900, 1720); small = unary_union([p.buffer(13) for p, r in 
 STN = Polygon([(1536, 900), (1547, 780), (1556, 640), (1604, 640), (1604, 700), (1668, 712), (1665, 806), (1655, 820), (1619, 820), (1617, 846), (1636, 880), (1636, 905)])
 BUSY = Polygon([(1629, 772), (1643, 758), (1648, 711), (1667, 713), (1663.5, 760), (1660, 806), (1653, 819), (1620, 818.5), (1624, 806), (1626, 790)]) # plac manewrowy Powiatowego Centrum Przesiadkowego
 yard = unary_union([lawn.buffer(15).buffer(-9).difference(small), unary_union([p for p, _ in bl if OLD.contains(p.centroid)]).buffer(9).buffer(-6.5), STN]); yard = pg(pg(yard).difference(green))
-CEN = SRODEK(Point(CX, CZ)); cem = pg(U(lambda r: r['class'] == 'cemetery')) if CEN else Polygon(); hale = pg(unary_union([p for p, r in bl if (code(r['g'].centroid) or 'h')[0] in 'ir' and p.area > 240])) if CEN else Polygon()
+CEN = SRODEK(Point(CX, CZ)); cem = pg(U(lambda r: r['class'] == 'cemetery')) if CEN else Polygon(); HAN_ = U(lambda r: r['class'] in ('industrial', 'commercial', 'retail')) if REGION else None; hale = pg(unary_union([p for p, r in bl if ((r['class'] in ('retail', 'commercial', 'supermarket', 'industrial', 'warehouse', 'hangar') or r['class'] in (None, 'yes') and HAN_.contains(p.centroid)) if REGION else (code(r['g'].centroid) or 'h')[0] in 'ir') and p.area > 240])) if CEN else Polygon()
 if CEN and not hale.is_empty: yard = pg(unary_union([yard, hale.buffer(8), hale.buffer(24).intersection(U(lambda r: r['class'] in ('industrial', 'commercial', 'retail')))]).difference(green)) # place wokół hal i sklepów
 # zieleń i utwardzenie sprawdzone na zdjęciu satelitarnym kafla (katalog kom, tools/zdjecia.py): puste działki zostają trawą, prawdziwe place i parkingi dostają nawierzchnię
 def satelita():
@@ -154,7 +154,7 @@ if not ZIEL.is_empty: yard = pg(yard.difference(ZIEL))
 if not SZARY.is_empty: yard = pg(unary_union([yard, SZARY.difference(unary_union([U(lambda r: r['class'] in ('pitch', 'playground', 'cemetery', 'farmland', 'allotments', 'railway')), unary_union([p for r in load('water') for p in polys(make_valid(r['g']))] or [Polygon()]).buffer(4), unary_union([g.buffer(6) for g, _ in railc]) if railc else Polygon()]))]).buffer(-.8).buffer(.8))
 if not PASY.is_empty: yard = pg(yard.union(PASY))
 if DOM.intersects(PLACZ): yard = pg(yard.difference(PLACZ).union(Polygon([(-286.2, 712.4), (-286.0, 709.4), (-276.7, 709.4), (-274.8, 712.2), (-259.9, 714.4), (-259.9, 712.3), (-239.6, 714.7), (-239.6, 716.8), (-244.1, 717.0), (-259.9, 714.9), (-274.8, 713.0)]))); pasy_ = pasy_
-yard = pg(yard.union(unary_union([w_.buffer(4) for w_ in WIATY if w_.intersects(CELL)] or [Polygon()]).difference(BU).difference(road)))
+yard = pg(yard.union(unary_union([w_.buffer(11 if REGION else 4, join_style='mitre') for w_ in WIATY if w_.intersects(CELL)] or [Polygon()]).difference(BU).difference(road)))
 if not cem.is_empty: yard = pg(yard.union(cem))
 yard = pg(yard.union(Polygon([(608.865 + u * .9824 - v * .1866, 293.505 + u * .1866 + v * .9824) for u, v in [(-22, -8.6), (1, -8.6), (1, 9.4), (-14, 9.4), (-22, 4)]]).difference(BU).difference(road))) # dojazd do warsztatu przy Kostromskiej
 # pasy dzielące: szeroka część w całości zielona, zwężenia i końce w całości brukowane; chodnik zostaje tylko na przejściach
@@ -327,12 +327,6 @@ RYN_ = lambda c: math.hypot(c.x - 2364, c.y - 975) < 270 # stare miasto ma włas
 bk_ = [(e, 1 if e['n'] == 'Liściasta' else 3) for e in drive + serv if 'paving_stones' in e['surf'] or e['n'] == 'Liściasta']; bk_ = [(e, k) for e, k in bk_ if e['g'].intersects(BIG) and not RYN_(e['g'].centroid)]
 BRJ = {k: unary_union([e['g'].buffer(e['w'] / 2 + .6, cap_style='flat') for e, q in bk_ if q == k] or [Polygon()]) for k in (1, 3)}; BRJ[3] = BRJ[3].difference(BRJ[1])
 cho_ = lambda e: 2 if e['n'] == 'Liściasta' else (2, 4, 0, 4, 2)[sum(map(ord, e['n'] or 'x')) % 5]
-import osrodek as OSR
-if OSR.TEREN.intersects(BIG): # plac i tor ośrodka jazdy: jednolity asfalt, reszta terenu to krótka trawa
-    A_ = OSR.ASFALT.intersection(DOM)
-    for n_ in list(layers):
-        if not layers[n_].is_empty and layers[n_].intersects(OSR.TEREN): layers[n_] = pg(layers[n_].difference(OSR.TEREN if n_ not in ('asphalt', 'svc') else A_))
-    layers['svc'] = pg(unary_union([layers['svc'], A_])); layers['grass'] = pg(unary_union([layers['grass'], OSR.TEREN.intersection(DOM).difference(unary_union([layers['svc'], layers['asphalt']]))]))
 BRC = {k: unary_union([e['g'].buffer(11 if e['n'] == 'Liściasta' else e['w'] / 2 + 5, cap_style='flat') for e in drive if e['cl'] in ('residential', 'living_street', 'unclassified') and e['g'].intersects(BIG) and not RYN_(e['g'].centroid) and cho_(e) == k] or [Polygon()]) for k in (2, 4)}; BRC[4] = BRC[4].difference(BRC[2])
 def brukuj(n, g):
     B_ = BRJ if n in ('asphalt', 'svc') else BRC if n == 'paving' else {}; o = []
@@ -1111,8 +1105,9 @@ def lawki(): # ławka stoi równolegle do ulicy albo ścieżki, przodem do przej
                 if not road.is_empty and road.distance(Point(x + nx * m, z + nz * m)) < .7: m += .2
             if BU.distance(Point(x + nx * m, z + nz * m)) > .5: x, z = x + nx * m, z + nz * m
             f = math.atan2(nx, nz)
+        elif LAWT_.nearest(p) is None: f = 0 # w okolicy nie ma żadnej ulicy
         else: # na skwerze i w parku: przodem do najbliższej ścieżki
-            g = FOOT_[int(LAWF_.nearest(p))] if LAWF_ is not None else None; g = g if g is not None and g.distance(p) < 14 else edges[int(LAWT_.nearest(p))]['g']; t = g.project(p); q = g.interpolate(t); dx, dz = q.x - x, q.y - z; a = dirat(g, t); nx, nz = -math.sin(a), math.cos(a)
+            g = FOOT_[int(LAWF_.nearest(p))] if LAWF_ is not None and LAWF_.nearest(p) is not None else None; g = g if g is not None and g.distance(p) < 14 else edges[int(LAWT_.nearest(p))]['g']; t = g.project(p); q = g.interpolate(t); dx, dz = q.x - x, q.y - z; a = dirat(g, t); nx, nz = -math.sin(a), math.cos(a)
             if dx * nx + dz * nz < 0: nx, nz = -nx, -nz
             f = math.atan2(nx, nz)
         o.append([R2(x), R2(z), round(f, 2)])
@@ -1125,6 +1120,7 @@ W = dict(firmy=firmy, lok=lok, swiat=swiat, graves=graves, marks=[m for m in cl2
 if not mall.is_empty and ctr(mall): W['mall'] = [[R2(v) for v in c] for c in mall.simplify(.3).exterior.coords]
 if OS.napisy: W['napisy'] = OS.napisy
 if TARASY: W['tarasy'] = TARASY
+if REGION: W['zebra'] = [[R2(z[0]), R2(z[1]), round(float(z[2]), 3), z[3]] for z in zebra if inC(z[0], z[1])]
 W = {k_: v for k_, v in W.items() if v}
 hd = dict(W=W, g=GH, b=BH, d=DH, light=[gb.add(lb), len(lb)], surf=[gb.add(sb), len(sb)], lak=[gb.add(lk), len(lk)]); h_ = json.dumps(hd, ensure_ascii=False, separators=(',', ':')).encode(); h_ += b' ' * (-len(h_) % 4)
 raw = gzip.compress(struct.pack('<I', len(h_)) + h_ + bytes(gb.b), 7, mtime=0); open(OUT + f'c/{CI}_{CJ}.bin', 'wb').write(raw); SIZE = len(raw); INFO = dict(bud=len(colliders), drz=len(trees), tris=sum(q['c'] for q in GH) // 3 + BH.get('c', 0) // 3)
