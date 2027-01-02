@@ -14,6 +14,7 @@ const [js] = buildSync({ entryPoints: [process.env.TEST], bundle: true, write: f
     const p = await b.newPage();
     p.on('pageerror', console.error);
     await p.addScriptTag({ content: js.text });
+    await p.evaluate(() => window.koniecTestu);
     const wynik = await p.textContent('body');
     if (!wynik.startsWith('OK ')) throw Error(wynik || 'Brak wyniku');
     console.log(wynik);

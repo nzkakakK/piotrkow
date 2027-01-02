@@ -1,13 +1,9 @@
+import {rzedowyMK5} from "./rzedowyMK5.js";
 // Tylko odsłuch silnika prowadzonego auta. Okres przebiegu to 720° wału.
 // Przesunięcia impulsów wydechu modelują drogę przez kolektor, nie zapłon.
 // [rezonans tłumików, dolot, blok, ostrość impulsu, opóźnienie gałęzi,
 //  poziom mechaniki, poziom wydechu, turbo, narastanie, upust, czas upustu]
 const strojenie={
-  td150:[127,490,1630,.215,.008,.38,.49,1680,4.6,.035,.18],
-  td210:[111,615,1960,.176,.013,.32,.61,1380,6.8,.048,.22],
-  eb160:[162,760,1160,.202,.005,.14,.56,2110,5.5,.085,.20],
-  eb240:[132,635,955,.147,.012,.16,.71,1720,4.3,.12,.27],
-  hev:[153,510,1190,.264,.003,.11,.46,0,0,0,.1],
   ej25:[96,415,795,.136,.092,.19,.82,1310,3.8,.19,.32],
   s208:[137,805,1040,.104,.012,.21,.76,1950,5.2,.22,.25],
   fa20:[120,570,910,.166,.019,.16,.66,1550,6.1,.14,.24]
@@ -30,6 +26,7 @@ function fala(c,ost,delta,akcent){
   return c.createPeriodicWave(re,im);
 }
 export function napedAudio(c,out,szum,id,n,P,sp){
+  if(!strojenie[id])return rzedowyMK5(c,out,id,n,P,sp);
   const [bas,wlot,blok,ost,delta,mechanika,wydech,turbo,wzrost,syk,czas]=strojenie[id];
   const diesel=id.startsWith('td'),sport=n==='b4',bit=id==='td210';
   const kw=.7355*(sp.km || Number(sp.d?.match(/(\d+) KM/)?.[1]) || 0);

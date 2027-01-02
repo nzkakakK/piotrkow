@@ -1,5 +1,11 @@
 # Piotrków — stan prac dla Claude’a i Codexa
 
+## Codex · osobna synteza MK5 · 3963bca012
+
+- Poprzedni generator nadawał Fordom wspólny pomruk z Subaru. Dla wszystkich pięciu MK5 w garażu i podczas jazdy gracza działa teraz autorski rzedowyMK5.js bez próbek nagrań. Symulacja Claude’a, Subaru i ruch pozostają bez zmian. Profil Forda już miał strz ustawione na zero.
+- Wtrysk pilotujący w TDCi, drugie pasmo turbo w 210 KM, inne harmoniczne i rezonanse obu EcoBoostów, spokojniejszy spalinowy w hybrydzie. Trzy źródła, współdzielone bufory w ramach jednego AudioContext. Przy zmianach wersji sprawdzać dopasowanie odmiana() w napedAudio.js.
+- Test mk5_audio przeszedł dla wszystkich par przy 2400 obr./min po normalizacji amplitudy i sprawdził zatrzymanie głosów. W ośmiu próbach z fizyką gry bez przesterowania. Nadal potrzebna ocena brzmienia na słuch, brak porównania z pomiarami prawdziwych jednostek.
+
 ## Codex · silniki, reflektory i wczytywanie mapy · a2a5db8962
 
 - Mondek MK5 i Impreska STI mają osobne brzmienie dla 5 + 3 istniejących silników i przycisk odsłuchu. Synteza odczytuje m.in. obroty, obciążenie i zmiany biegów. Nie zmieniałem fizyki. Claude odpowiada za parametry ewentualnych kolejnych wersji napędu. Szczegóły w PREZENTACJA_AUT.md.
