@@ -1,13 +1,13 @@
-// Silniki Imprezy STI i Mondeo MK5 z nagrań prawdziwych aut (tools/dzwieki/subaru_ford.py, Freesound CC0). Osobne pętle pod gazem i przy zdjętym gazie,
-// mieszane według obrotów i obciążenia z fizyki; z generatora pochodzą tylko doładowanie, upust i cichy dół wydechu.
+// Silniki Imprezy STI i Mondeo MK5 z pętli nagranych co 400-450 obrotów. Subaru z symulatora silników (tools/dzwieki/symulator), Mondeo z nagrań (tools/dzwieki/subaru_ford.py, Freesound CC0).
+// Osobne pętle pod gazem i przy zdjętym gazie, mieszane według obrotów i obciążenia z fizyki.
 import { clamp, lerp, sstep } from '../core.js';
 import { prywatnySilnik, prywatnyBank } from '../prywatne.js';
 /* g: nagrania pod gazem, z: bez gazu, [bank, udział]; gora: bank powyżej zakresu głównego; for: przesunięcie barwy (rezonans rury); bas: rezonans tłumika [Hz, dB]; jasno: granica filtra na zewnątrz [cicho, pełny gaz];
    kab: to samo w kabinie; tur: [gwizd Hz, poziom, próg obrotów, narastanie 1/s]; upust: [poziom, czas]; gl: [jałowy, pełny gaz] */
 const S = {
-  ej25: { g: 'ej_g', z: 'ej_z', bas: [92, 4.5], sr: [420, 2], jasno: [1500, 6200], kab: [420, 1250], tur: [5200, .5, .34, 1.9], upust: [.10, .30], dol: .30, gl: [1.0, 1.95] },
-  s208: { g: 'ej_g', z: 'ej_z', bas: [118, 3.2], sr: [760, 3], jasno: [1900, 8200], kab: [480, 1600], tur: [6100, .7, .38, 2.5], upust: [.12, .26], dol: .22, gl: [1.05, 2.0] },
-  /* FA20 ma kolektor o równych długościach: mniej bulgotu, dlatego domieszka równej czwórki */ fa20: { g: 'ej_g', g2: ['ecob', .55], z: 'ej_z', bas: [104, 2.6], sr: [520, 1.5], jasno: [1500, 5600], kab: [400, 1150], tur: [5600, .5, .27, 2.6], upust: [.08, .24], dol: .18, gl: [1.05, 2.0] },
+  ej25: { g: 'ej25_g', z: 'ej25_z', bas: [92, 3], sr: [420, 0], jasno: [5200, 13000], kab: [750, 2700], tur: [5200, .35, .34, 1.9], upust: [.07, .30], dol: 0, gl: [1.0, 1.95] },
+  s208: { g: 's208_g', z: 's208_z', bas: [118, .5], sr: [760, 0], jasno: [6000, 14000], kab: [850, 3200], tur: [6100, .45, .38, 2.5], upust: [.09, .26], dol: 0, gl: [1.05, 2.0] },
+  fa20: { g: 'fa20_g', z: 'fa20_z', bas: [104, .5], sr: [520, 0], jasno: [5000, 12000], kab: [700, 2500], tur: [5600, .35, .27, 2.6], upust: [.06, .24], dol: 0, gl: [1.05, 2.0] },
   eb240: { g: 'ecob', gora: ['turbo', 4300], z: 'benzyna', bas: [108, 3], sr: [620, -1.5], jasno: [1100, 5200], kab: [340, 1000], tur: [6400, .42, .25, 2.9], upust: [.055, .2], dol: .2, gl: [0.78, 1.95] },
   eb160: { g: 'ecob', gora: ['benzyna', 4300], z: 'benzyna', bas: [132, 2], sr: [700, -2.5], jasno: [950, 4300], kab: [310, 880], tur: [6900, .3, .22, 3.3], upust: [.035, .17], dol: .13, gl: [0.75, 1.75] },
   td150: { g: 'hdi', gora: ['diesel', 2400], z: 'hdi', bas: [84, 3], sr: [1500, -1.5], jasno: [2300, 4400], kab: [400, 900], tur: [7600, .55, .3, 2.5], upust: [.018, .16], dol: .18, gl: [1.0, 1.45] },

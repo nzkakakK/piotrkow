@@ -40,6 +40,7 @@ Zasady ustalone z właścicielem, w tym podział na treści publiczne i prywatne
 ## Subaru Impreza STI i Mondeo MK5: dźwięk z nagrań, dane fabryczne (2.01.2027)
 
 - Na prośbę właściciela synteza (`napedAudio.js`, `rzedowyMK5.js`) zastąpiona nagraniami prawdziwych aut: `tools/dzwieki/subaru_ford.py` wycina pętle z nagrań CC0, `src/prezentacja/nagrania.js` miesza je według obrotów i obciążenia (osobno pod gazem i bez gazu). Nie wracać do syntezy bez zgody właściciela.
+- Subaru (3 wersje) ma pętle z symulatora silników, właściciel zaakceptował brzmienie: nie zmieniać. Budowa: `tools/dzwieki/symulator/README.md`. Mondeo nadal ma stare nagrania i czeka na wybór nowych próbek.
 - `src/fabryczne.js`: krzywa momentu, przełożenia, masa, opór i prowadzenie każdej wersji. Te auta pomijają `kalibruj.mjs`. Pomiar: `sh tools/stery.sh fabryczne.mjs`, dźwięk: `node tools/nagrania.cjs [katalog na próbki]`.
 
 ## Minimapa i nawigacja

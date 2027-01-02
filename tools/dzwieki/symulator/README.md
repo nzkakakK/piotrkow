@@ -6,4 +6,6 @@ Symulator: https://github.com/kadaxo/engine-sim-community-ultimate (MIT, AngeThe
 - `engine-sim-export --script wersje/ej25.mr --es-dir es --out wy1/ej25 --clips idle,pulls,revs --formats wav --wav-bits 16 --normalize set`
 - `obrob.py ej25 ...`: wyrównanie barwy do widma prawdziwych nagrań i głośności.
 
-Stan 2.01.2027: próbki czekają na ocenę właściciela, w grze nic z tego nie ma.
+- `petle.py`: pętle pod grę (zgodna faza zapłonów, 32 kHz), `subaru.py`: banki Subaru, `fordy.py`: warianty Forda do oceny.
+
+Stan 2.01.2027: Subaru w grze, zaakceptowane przez właściciela. Ford w próbach.
