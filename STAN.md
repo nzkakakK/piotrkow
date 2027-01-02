@@ -4,8 +4,7 @@ Tę stronę pisze `tools/blizniak.mjs`. Zasady: `WSPOLPRACA.md` na gałęzi main
 
 ## Teraz
 
-- **pierwszy**: Warstwa map ze zdjęć właściciela tylko w prywatnym repozytorium (przejęte po drugim, decyzja właściciela) (02.01, 17:08)
-  - pliki: src/prywatne.js, src/kafelTlo.js, src/world.js, tools/popraw.mjs, tools/popraw.sh, tools/paczki, tools/poprawki, tools/prywatne.cjs, ZASADY.md
+Nikt nic nie robi.
 
 ## Do zrobienia
 
@@ -19,6 +18,7 @@ Tę stronę pisze `tools/blizniak.mjs`. Zasady: `WSPOLPRACA.md` na gałęzi main
 
 ## Zrobione ostatnio
 
+- 02.01, 17:10 **pierwszy**: Mapa ze zdjęć właściciela tylko w prywatnym repozytorium: kod, narzędzia, test tools/prywatna_mapa.cjs, zasady i instrukcja
 - 02.01, 17:08 **pierwszy**: Opublikowane: Mapa ze zdjęć właściciela tylko z prywatnego repozytorium, publiczna bez tych poprawek
 - 02.01, 16:47 **drugi**: Usunięty zapis o Street View
 - 02.01, 16:47 **drugi**: Opublikowane: Zasady i instrukcja paczek: usunięty zapis o Street View na prośbę właściciela

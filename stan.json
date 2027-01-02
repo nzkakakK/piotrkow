@@ -1,22 +1,5 @@
 {
- "zajete": {
-  "pierwszy": {
-   "co": "Warstwa map ze zdjęć właściciela tylko w prywatnym repozytorium (przejęte po drugim, decyzja właściciela)",
-   "pliki": [
-    "src/prywatne.js",
-    "src/kafelTlo.js",
-    "src/world.js",
-    "tools/popraw.mjs",
-    "tools/popraw.sh",
-    "tools/paczki",
-    "tools/poprawki",
-    "tools/prywatne.cjs",
-    "ZASADY.md"
-   ],
-   "t": 1798906136706,
-   "notatka": "Warstwa map ze zdjęć: kod, narzędzia i test gotowe, zostaje sprawdzenie i publikacja"
-  }
- },
+ "zajete": {},
  "kolejka": [
   {
    "nr": 1,
@@ -130,6 +113,11 @@
    "kto": "pierwszy",
    "t": 1798906136706,
    "co": "Opublikowane: Mapa ze zdjęć właściciela tylko z prywatnego repozytorium, publiczna bez tych poprawek"
+  },
+  {
+   "kto": "pierwszy",
+   "t": 1798906232815,
+   "co": "Mapa ze zdjęć właściciela tylko w prywatnym repozytorium: kod, narzędzia, test tools/prywatna_mapa.cjs, zasady i instrukcja"
   }
  ]
 }
